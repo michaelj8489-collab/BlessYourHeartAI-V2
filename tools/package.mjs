@@ -59,6 +59,7 @@ export function validateRuntimeSourceGraph({gate,app,authority}={}) {
     // Scan the entire residual source, not only line starts. This rejects
     // ;import, /*comment*/ import and even import inside comments/strings.
     // False positives are preferable to silently authorizing new code edges.
+    if(where==='authority') rest=rest.replaceAll('import.meta.url','');
     if(/\bimport\b|\bexport\s*(?:\/\*[\s\S]*?\*\/\s*)?(?:\*|\{)/.test(rest))
       throw new Error(where+': unapproved import/re-export token');
     if(/\b(?:require|eval|fetch|Function)\b/.test(rest) ||
