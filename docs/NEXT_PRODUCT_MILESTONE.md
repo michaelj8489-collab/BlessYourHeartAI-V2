@@ -21,3 +21,9 @@ Round 7.2 had an offline host-controller with explicit tone consent, one active 
 - `HALT_ALL` is a synthetic host instruction, not semantic detection of emergencies or a functioning sitewide kill switch.
 - Pausing does not cancel any external work because no external work exists.
 - The older canonical CORE and Round 7.2 source remain in the *separate* historical repo, with no operational dependency.
+
+## Mock conversation integration checkpoint
+
+A brand-new non-runtime path now connects `workbench/conversation.mjs` to `workbench/mock-provider.mjs` through `workbench/mock-host.mjs`, with an independently authored exact-match fixture checker `workbench/mock-safety.mjs`. `npm run demo:mock` demonstrates FIFO turns, challenge-not-demean personality, four narrow simulated boundary blocks, and fail-closed behavior. **This is not a real LLM, generalized safety classifier, or production output gate.** Live integration, real trusted screening and constitutional ratification remain unapproved and unimplemented.
+
+Next: a provider-neutral port contract and more realistic mocked cancellation/timeout + asynchronous race tests; then privacy-first state management before any real users.

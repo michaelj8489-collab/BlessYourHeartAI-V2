@@ -36,6 +36,20 @@ jobs:
           }
           console.log('Synthetic V2 product flow verified: no model calls or delivery');
           NODE
+      - name: Run provider-neutral mock conversation (no API calls)
+        run: |
+          node tools/mock-conversation-demo.mjs > /tmp/v2-mock-flow.json
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const report=JSON.parse(readFileSync('/tmp/v2-mock-flow.json','utf8'));
+          if(report.kind!=='SYNTHETIC_MOCK_CONVERSATION' || report.examples.length!==4 ||
+             report.liveModelCalled!==false || report.delivered!==false ||
+             report.examples.some(x=>x.liveModelCalled!==false || x.delivered!==false) ||
+             report.examples[2].status!=='INPUT_BLOCKED') {
+            throw new Error('V2 mock conversation failed its offline safety contract');
+          }
+          console.log('V2 mock conversation verified: 4 synthetic turns, zero real model calls');
+          NODE
       - name: Produce closed-list runtime bundle
         run: npm run build
       - name: Verify exact packaged artifact

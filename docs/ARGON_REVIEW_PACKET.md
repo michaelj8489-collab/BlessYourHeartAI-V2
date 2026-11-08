@@ -46,3 +46,6 @@ A specific severity-rated finding, reproducible test/commands, affected lines, o
 
 ### Product-flow resumption (new V2 workbench)
 Review `workbench/conversation.mjs`, `tests/conversation.test.mjs`, and `docs/NEXT_PRODUCT_MILESTONE.md`. These are newly written orchestration code, not imported Round 7.2. Confirm older policy or fake approval flags cannot enable model delivery, high-tone age assurance is not falsely claimed, and source inventory + runtime package still exclude the workbench.
+
+### Mock conversation follow-up
+Inspect `workbench/mock-provider.mjs`, `workbench/mock-safety.mjs`, `workbench/mock-host.mjs`, `tests/mock-host.test.mjs`. The fixture checker is deliberately **not** an actual semantic safety system. Verify a forged or changed mock reply cannot be delivered, multiple queued receipts stay FIFO, medical/legal/financial/crisis fixtures block before mock execution, and no workbench file enters the runtime artifact. Reproduce with `npm run demo:mock`.

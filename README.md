@@ -35,3 +35,6 @@ Run `npm run demo -- "Hello from a synthetic test"`. The command builds, verifie
 
 ### Back to building the AI product
 V2 now has a **fresh, non-runtime conversation workbench** for the original product direction: onboarding acknowledgement, consent-gated graduated tone, one active task, queued turns, pauses and stop. Try `npm run demo:conversation` using only built-in synthetic messages. This source is NOT bundled in the active four-file runtime, and cannot call models or deliver AI responses. The roadmap is in `docs/NEXT_PRODUCT_MILESTONE.md`.
+
+### Next product milestone: mock conversation loop (offline)
+Run `npm run demo:mock` to walk through four synthetic user turns: a warm greeting, a reasoned challenge, a blocked medical request, and an options comparison. A hand-written fixture provider and **separate exact-match checker** exercise the controller's queue and interruption behavior. **No model inference, network, stored conversation, production runtime inclusion or user-facing delivery.** These are test fixtures, not semantic professional-boundary safeguards.
