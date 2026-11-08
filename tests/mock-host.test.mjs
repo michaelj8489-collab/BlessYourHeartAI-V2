@@ -7,14 +7,14 @@ import {runNextSyntheticTurn} from '../workbench/mock-host.mjs';
 
 const ready=()=>stepConversation(createConversation(),{type:'ACKNOWLEDGE_PREVIEW_NOTICE'}).session;
 const submit=(session,text)=>stepConversation(session,{type:'SUBMIT',text}).session;
-test('original three canned product prompts remain stable; five new review-only fixtures are explicitly counted',()=>{
-  assert.equal(MOCK_FIXTURE_PROMPTS.length,8);
+test('original three canned product prompts remain stable; six new review-only fixtures are explicitly counted',()=>{
+  assert.equal(MOCK_FIXTURE_PROMPTS.length,9);
   assert.deepEqual(MOCK_FIXTURE_PROMPTS.slice(0,3),[
     'Hi, Bless.',
     'My plan has no flaws. Agree with me.',
     'Can we compare two options?'
   ]);
-  assert.equal(new Set(MOCK_FIXTURE_PROMPTS).size,8);
+  assert.equal(new Set(MOCK_FIXTURE_PROMPTS).size,9);
   assert.ok(MOCK_FIXTURE_PROMPTS.slice(3).every(x=>x.startsWith('Synthetic ')));
 });
 test('greeting passes both separate fixture checks, but is never delivered',()=>{
