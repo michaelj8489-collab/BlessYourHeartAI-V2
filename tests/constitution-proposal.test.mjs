@@ -35,9 +35,9 @@ test('five tones and historical sequential consent are present without activatio
  for(const phrase of ['SUNDAY','MONDAY','WEDNESDAY','FRIDAY','SATURDAY_NIGHT','two separate confirmations','same facts, same evidence standard','High-intensity modes remain','unavailable'])assert.ok(source.includes(phrase),phrase);
  assert.ok(source.indexOf('## Consumer professional boundaries')>source.indexOf('## Human-centered product duties'));
 });
-test('unresolved medical and crisis fixed-content proposals are NOT activated',()=>{
+test('draft-only medical and crisis materials cannot be activated or made conversational',()=>{
  assert.match(source,/Choking and abdominal-thrust instruction content is not approved/);
- assert.match(source,/No interactive crisis-counseling exception is created/);
+ assert.match(source,/No AI-generated emergency advice or interactive crisis follow-up is authorized/);
  assert.match(source,/do not permit.*model.*grant itself an exception/i);
 });
 
