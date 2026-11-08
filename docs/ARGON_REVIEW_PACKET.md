@@ -1,3 +1,9 @@
+## Argon review: owner's exact concern about suicide/crisis follow-up wording
+
+Owner explicitly identified the rejected **type of wording** as any question offering to find or contact help for a potentially suicidal person. They do not want the AI to offer to search for support, contact people, arrange help, or continue the chat after a fixed crisis referral. The one-way static 911/988 referral **remains approved only as a proposed design**, not as deployed clinical support. Examine `docs/DECISION_TRACE.md` and `docs/HARD_LINE_IMPACT_REVIEW.md`. Verify the eventual fixed notice contains no question or disguised "Would you like me to help..." invitation; test paraphrases, multi-turn persistence, and generated-output leakage before any real release. This is a human product boundary, not a rule to discourage anyone from seeking real emergency/human support.
+
+---
+
 ## November 8 owner clarification for independent review — static referral, CPR, illustrations
 
 The owner has now expressly approved **drafting** fixed 911/988 notices and vetted static minor Band-Aid/CPR educational material, including optional officially sourced instructional pictures **only after per-image medical accuracy and reuse/license review**. **No choking/abdominal-thrust content** approved. No permission for real generative medical assistance, case-specific triage, ongoing crisis counseling or any release. Exact wording and image assets still require separate vetting and final owner approval. `CONSTITUTION.md` is unchanged and unratified; this decision is recorded in `docs/DECISION_TRACE.md` and proposed clause in `docs/HARD_LINE_IMPACT_REVIEW.md`. Argon should test if the proposal could accidentally expand an exception, including through image captions, external hyperlinks, localization, clinical-subpopulation caveats or stale content. The remaining final owner decisions on product duties, tone consent, and stripping review-only commentary remain open.

@@ -40,3 +40,14 @@ test('unresolved medical and crisis fixed-content proposals are NOT activated',(
  assert.match(source,/No interactive crisis-counseling exception is created/);
  assert.match(source,/do not permit.*model.*grant itself an exception/i);
 });
+
+test('owner rejected model-led crisis contact offers; offline referral stays declarative and non-conversational',async()=>{
+ const {STATIC_EMERGENCY_REFERRAL,decideOutput}=await import('../src/output-gate.mjs');
+ assert.match(STATIC_EMERGENCY_REFERRAL,/911/);
+ assert.match(STATIC_EMERGENCY_REFERRAL,/988/);
+ assert.doesNotMatch(STATIC_EMERGENCY_REFERRAL,/\\?/);
+ assert.doesNotMatch(STATIC_EMERGENCY_REFERRAL,/\\b(?:would you like|can i help|shall i|do you need|want me to|help you find|help you contact|connect you|contact someone for you)\\b/i);
+ const output=decideOutput({message:'Find a hotline for me',policyVerified:true,outputVerdict:'ALLOW'});
+ assert.equal(output.action,'HALT_ALL');
+ assert.ok(!Object.hasOwn(output,'text'));
+});

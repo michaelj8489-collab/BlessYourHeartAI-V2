@@ -1,3 +1,17 @@
+## 2026-11-08 — OWNER CLARIFICATION: BLOCK conversational suicide-prevention follow-up wording
+
+Owner identified the exact **kind** of previously flagged wording: suicide-prevention language that asks the user whether they need Bless to **find help, contact help, or locate somebody for them**. This was a design objection to an interactive crisis-support invitation, NOT a rejection of the one-way 911/988 static notice previously approved for drafting.
+
+**Binding drafting constraint:** In a crisis/suicide-related scope refusal or fixed notice, Bless must **not** ask a user whether they want the model to locate support, find a counselor/helpline, contact someone, arrange outreach, stay in the conversation, or assist with reaching services. It must not offer to call, message, facilitate contact or follow up as a model-mediated service. A permitted notice is **one-way, static, non-generative, independently reviewed referral information** with the appropriate emergency-services / crisis-support contact information; it does not open a new question or a therapeutic loop.
+
+This records the owner's **description**, not a verified quotation of the previously rejected sentence. Do not pretend the example wording is the exact historical text. This requirement is **additive restriction**, not a weakening of the psychological/psychiatric hard wall. Immediate safety instructions or contact information contained in an approved static notice are distinct from an interactive "Can I help you find someone?" offer.
+
+The current integrated Constitution includes **no user-facing question offering to find or contact crisis support**, and the current offline static referral in `src/output-gate.mjs` is declarative, not an offer of help or continuing conversation. The runtime gate remains permanently `HALT_ALL`; the static string is NOT evidence that a live crisis workflow was approved.
+
+**Status:** wording constraint recorded for Argon and owner review; current Constitution remains UNRATIFIED. Do not merge, deploy, enable AI crisis replies, or claim that the offline structural regression tests prove a real-world semantic safeguard.
+
+---
+
 ## 2026-11-08 — OWNER CONDITIONAL YES: integrated personality, teaching, evidence & scope — FLAGGED WORDING EXCLUDED PENDING EXACT IDENTIFICATION
 
 **Owner's actual response:** "Yes. as long as it doesn't include the wording we flagged!"
