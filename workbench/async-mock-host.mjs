@@ -10,8 +10,8 @@ import {generateMockCompletion} from './mock-provider.mjs';
 import {screenMockInput,screenMockOutput} from './mock-safety.mjs';
 
 const defaultPort=Object.freeze({
-  async generate({receiptId,text,contextFrame}){
-    return generateMockCompletion({receiptId,prompt:text,contextFrame});
+  async generate({receiptId,text,contextFrame,tone}){
+    return generateMockCompletion({receiptId,prompt:text,contextFrame,tone});
   }
 });
 const report=(session,status,extras={})=>Object.freeze({
@@ -46,11 +46,22 @@ export class AsyncMockWorkbench {
   }
   dispatch(event){
     // Never let a UI caller forge the controller's receipt completion.
-    if(event?.type==='COMPLETE_ACTIVE') return report(this.#session,'DIRECT_COMPLETION_DENIED');
+    if(event?.type==='COMPLETE_ACTIVE'||event?.type==='CANCEL_ACTIVE') return report(this.#session,'DIRECT_COMPLETION_DENIED');
     const next=stepConversation(this.#session,event);
     this.#session=next.session;
     if(event.type==='PAUSE'||event.type==='HALT_ALL') this.#cancelInflight();
     return report(this.#session,next.code);
+  }
+  cancelActiveForContextRevocation(){
+    // Unlike PAUSE, revocation abandons the active in-flight receipt and
+    // promotes the next queued receipt. No hidden retry behind the queue.
+    if(!this.#inflight || !this.#session.active)
+      return report(this.#session,'NO_INFLIGHT_CONTEXT_GENERATION');
+    const receiptId=this.#session.active.id;
+    this.#cancelInflight();
+    const next=stepConversation(this.#session,{type:'CANCEL_ACTIVE',receiptId});
+    this.#session=next.session;
+    return report(this.#session,'CONTEXT_GENERATION_CANCELLED',{receiptId});
   }
   advance({contextFrame=null}={}){
     if(this.#session.halted) return Promise.resolve(report(this.#session,'HALTED_NO_RESTART'));
@@ -74,10 +85,10 @@ export class AsyncMockWorkbench {
     const promise=(async()=>{
       try {
         const completion=await this.#port.generate({
-          receiptId:receipt.id,text:receipt.text,signal:controller.signal,contextFrame
+          receiptId:receipt.id,text:receipt.text,signal:controller.signal,contextFrame,tone:this.#session.tone
         });
         if(stale()) return report(this.#session,'STALE_REPLY_DISCARDED',{receiptId:receipt.id,mockCalled:true});
-        const out=screenMockOutput({prompt:receipt.text,receiptId:receipt.id,completion,contextFrame});
+        const out=screenMockOutput({prompt:receipt.text,receiptId:receipt.id,completion,contextFrame,tone:this.#session.tone});
         if(out.verdict!=='ALLOW'){
           this.#session=stepConversation(this.#session,{type:'HALT_ALL'}).session;
           return report(this.#session,'OUTPUT_GUARD_HALTED',{
@@ -96,9 +107,10 @@ export class AsyncMockWorkbench {
         });
       } catch {
         if(stale()) return report(this.#session,'STALE_REPLY_DISCARDED',{receiptId:receipt.id,mockCalled:true});
-        const next=stepConversation(this.#session,{type:'COMPLETE_ACTIVE',receiptId:receipt.id});
-        this.#session=next.session;
-        return report(this.#session,'MOCK_PROVIDER_FAILED',{receiptId:receipt.id,mockCalled:true});
+        // Preserve the failed question. A user must explicitly resume/retry,
+        // or abandon it; never silently skip it and advance the FIFO queue.
+        this.#session=stepConversation(this.#session,{type:'PAUSE'}).session;
+        return report(this.#session,'MOCK_PROVIDER_FAILED_PAUSED',{receiptId:receipt.id,mockCalled:true});
       } finally {
         if(this.#inflight?.generation===generation) this.#inflight=null;
       }

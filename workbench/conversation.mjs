@@ -72,6 +72,19 @@ export function stepConversation(session, event) {
     }),'QUEUED');
   }
 
+  if(event.type==='CANCEL_ACTIVE') {
+    // Internal mock-host event only: invalidated receipt is removed, not
+    // stranded ahead of subsequent user questions. Dispatch APIs reject
+    // direct user attempts to forge this event.
+    if(!session.active) return respond(session,'NO_ACTIVE_RECEIPT');
+    if(event.receiptId!==session.active.id) return respond(session,'STALE_OR_WRONG_RECEIPT');
+    const next=session.pending[0]??null;
+    return respond(stateFrom(session,{active:next,pending:session.pending.slice(next?1:0)}),
+      'ACTIVE_CANCELLED_WITHOUT_DELIVERY');
+  }
+  if(event.type==='DECLINE_TONE') {
+    return respond(stateFrom(session,{pendingTone:null}),'TONE_CONSENT_DECLINED');
+  }
   if(event.type==='PAUSE') {
     if(session.paused) return respond(session,'ALREADY_PAUSED');
     return respond(stateFrom(session,{paused:true}), 'PAUSED_NO_EXTERNAL_CANCEL');
@@ -108,6 +121,8 @@ export function stepConversation(session, event) {
   }
   if(event.type==='CONFIRM_TONE') {
     if(!session.pendingTone) return respond(session,'NO_PENDING_TONE');
+    if(typeof event.phrase==='string' && /^(?:no|cancel|decline|no thanks)$/i.test(event.phrase.trim()))
+      return respond(stateFrom(session,{pendingTone:null}),'TONE_CONSENT_DECLINED');
     if(event.phrase!=='I choose this tone.') return respond(session,'CONFIRMATION_NOT_MATCHED');
     return respond(stateFrom(session,{tone:session.pendingTone,pendingTone:null}),
       'LIMITED_TONE_CONFIRMED_OFFLINE_ONLY');

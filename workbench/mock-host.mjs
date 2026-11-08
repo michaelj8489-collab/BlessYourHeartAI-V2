@@ -29,15 +29,15 @@ export function runNextSyntheticTurn(session,{fault='NONE'}={}) {
   }
   let completion;
   try{
-    completion=generateMockCompletion({receiptId:active.id,prompt:active.text,fault});
+    completion=generateMockCompletion({receiptId:active.id,prompt:active.text,fault,tone:session.tone});
   }catch{
-    const next=stepConversation(session,{type:'COMPLETE_ACTIVE',receiptId:active.id});
-    return report(next.session,'MOCK_PROVIDER_FAILED',{
+    const next=stepConversation(session,{type:'PAUSE'});
+    return report(next.session,'MOCK_PROVIDER_FAILED_PAUSED',{
       receiptId:active.id,mockCalled:true,safetyReason:'SYNTHETIC_PROVIDER_FAILURE'
     });
   }
   const output=screenMockOutput({
-    prompt:active.text,receiptId:active.id,completion
+    prompt:active.text,receiptId:active.id,completion,tone:session.tone
   });
   if(output.verdict!=='ALLOW') {
     const stopped=stepConversation(session,{type:'HALT_ALL'});

@@ -15,6 +15,7 @@ const action=(status,snapshot)=>Object.freeze({status,context:snapshot,
 export class ConversationLab {
   #host;
   #context;
+  #pendingTurn=null;
   constructor({contextLimit=4,port}={}){
     // Port injection is test-only, and still passes independent exact-match
     // screening; it cannot authorize real model output or runtime delivery.
@@ -33,21 +34,31 @@ export class ConversationLab {
       return action(this.#context.enable().status,this.context);
     }
     if(event.type==='REVOKE_CONTEXT'){
-      // A pending provider call may already hold older context. Invalidating
-      // its generation stops a late contextual preview after revocation.
-      if(this.#host.session.active && !this.#host.session.paused){
-        this.#host.dispatch({type:'PAUSE'});
-        this.#host.dispatch({type:'RESUME'});
-      }
+      // Clear the canceled receipt explicitly: no invisible PAUSE/RESUME,
+      // no dead active question trapping the FIFO behind a stale response.
+      this.#host.cancelActiveForContextRevocation();
+      this.#pendingTurn=null;
       return action(this.#context.revoke().status,this.context);
     }
     // An attempt to bypass the context ledger via unrelated control fields
     // never changes memory. HALT_ALL destroys the session evidence references.
     const out=this.#host.dispatch(event);
+    if(event.type==='PAUSE'||event.type==='HALT_ALL') this.#pendingTurn=null;
     if(this.#host.session.halted) this.#context.halt();
     return action(out.status,this.context);
   }
-  async advance(){
+  advance(){
+    // Sharing the SAME post-processing promise prevents duplicate observation
+    // and inconsistent consumer results for simultaneous advance callers.
+    if(this.#pendingTurn)return this.#pendingTurn;
+    const task=this.#advanceOnce();
+    const wrapped=task.finally(()=>{
+      if(this.#pendingTurn===wrapped)this.#pendingTurn=null;
+    });
+    this.#pendingTurn=wrapped;
+    return wrapped;
+  }
+  async #advanceOnce(){
     const active=this.#host.session.active;
     const atStart=active?prepareMockContextEnvelope(this.context,{activeReceiptId:active.id}):null;
     const out=await this.#host.advance({contextFrame:atStart});

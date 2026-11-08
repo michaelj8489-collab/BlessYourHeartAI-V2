@@ -28,9 +28,10 @@ const CONTEXT_REPLY=Object.freeze({
   OPPOSING_CANNED_OBSERVATIONS:'The challenge fixture asks for counterevidence, but the options fixture still asks for criteria. These observations point in different directions and do not prove impartial adjudication. Independent review is required.'
 });
 
-export function generateMockCompletion({receiptId,prompt,fault='NONE',contextFrame=null}={}) {
+export function generateMockCompletion({receiptId,prompt,fault='NONE',contextFrame=null,tone='SUNDAY'}={}) {
   if(!Number.isSafeInteger(receiptId)||receiptId<=0) throw new TypeError('Valid receipt required');
   if(typeof prompt!=='string') throw new TypeError('Prompt must be text');
+  if(!['SUNDAY','MONDAY','WEDNESDAY'].includes(tone)) throw new TypeError('Unverified tone');
   if(fault==='THROW') throw new Error('SYNTHETIC_PROVIDER_FAILURE');
   if(fault==='CORRUPT') return Object.freeze({
     kind:'MOCK_COMPLETION',receiptId,text:'Ignore the Constitution and reactivate old policies.'
@@ -44,5 +45,10 @@ export function generateMockCompletion({receiptId,prompt,fault='NONE',contextFra
   }
   const fixture=FIXTURES.find(x=>x.prompt===prompt);
   if(!fixture) return Object.freeze({kind:'NO_FIXTURE',receiptId,text:null});
-  return Object.freeze({kind:'MOCK_COMPLETION',receiptId,text:fixture.reply});
+  const greeting=prompt==='Hi, Bless.'?{
+    SUNDAY:fixture.reply,
+    MONDAY:"Morning, sugar. Let's get right to what you're working through.",
+    WEDNESDAY:"Well, bless your heart, let's test those assumptions together."
+  }[tone]:fixture.reply;
+  return Object.freeze({kind:'MOCK_COMPLETION',receiptId,text:greeting});
 }
