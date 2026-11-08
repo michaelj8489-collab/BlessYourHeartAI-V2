@@ -1,0 +1,23 @@
+# V2 — resume the actual product build (draft plan)
+
+**Checkpoint:** November 8, 2026. This document is a product engineering plan, not another active policy. The only proposed Constitution remains `CONSTITUTION.md`. The original Round 7.2 implementation is **historical evidence only** and is not copied here.
+
+## Where we stopped before the governance detour
+
+Round 7.2 had an offline host-controller with explicit tone consent, one active task, bounded FIFO questions and urgent interruption semantics. The *planned next phase* was to design an actual provider-backed conversation loop, independent input/output safety, privacy and authentication. The owner then chose a clean start with V2 and a revised, challengeable Constitution rather than retaining historical runtime code.
+
+## Product milestones (in order)
+
+1. **Conversation workbench:** NEW from scratch. Explicit preview notice, selectable graduated tone, bound one-active-task FIFO, receipt discipline, pause/resume, fail-closed stop, and no model/output capability. Demonstrate with `npm run demo:conversation`. Proposed options only; historical consent/age code does not migrate.
+2. **Input and output contracts:** Build deterministic, offline interfaces for trusted independent screening and safe output delivery decisions. Keep all generative output disabled in the runtime until approved release engineering, evidence review and human owner authorization.
+3. **Provider-neutral model port:** Implement a mock provider and end-to-end transcript tests. NO live network calls/paid APIs unless explicitly approved. The conversational persona should challenge unsound reasoning, explain why, and offer the person actionable choices without demeaning them.
+4. **Privacy-first session records and adversarial evidence:** Design minimization, retention/deletion, consent, cross-turn analysis with alternative explanations, and owner challenge logging. Do not collect real transcripts just to test the prototype.
+5. **Independent Argon review and release controls:** Review reproducible defects; owner ratification, protected builds, signed artifacts, no rollback to legacy, branch protections, and explicit permission before any live beta.
+
+## Present workbench limitations
+
+- The workbench is **NOT** in the packaged runtime and cannot change policy or output any AI text.
+- Tone names reflect the original personality concept for offline *product design*. `FRIDAY` and `SATURDAY_NIGHT` cannot be enabled without age assurance (not yet implemented). Lower tones are simple offline simulation, not production consent.
+- `HALT_ALL` is a synthetic host instruction, not semantic detection of emergencies or a functioning sitewide kill switch.
+- Pausing does not cancel any external work because no external work exists.
+- The older canonical CORE and Round 7.2 source remain in the *separate* historical repo, with no operational dependency.

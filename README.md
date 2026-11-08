@@ -32,3 +32,6 @@ The non-runtime `tools/challenge-review.mjs` validates that an issue report has 
 
 ### Fully isolated local smoke preview
 Run `npm run demo -- "Hello from a synthetic test"`. The command builds, verifies and executes the four-file candidate, then prints the **fixed unavailable result** and exits. It never contacts a model or stores the message; use synthetic text only (command-line history is outside this tool's control).
+
+### Back to building the AI product
+V2 now has a **fresh, non-runtime conversation workbench** for the original product direction: onboarding acknowledgement, consent-gated graduated tone, one active task, queued turns, pauses and stop. Try `npm run demo:conversation` using only built-in synthetic messages. This source is NOT bundled in the active four-file runtime, and cannot call models or deliver AI responses. The roadmap is in `docs/NEXT_PRODUCT_MILESTONE.md`.

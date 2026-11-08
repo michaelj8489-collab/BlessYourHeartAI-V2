@@ -43,3 +43,6 @@ A specific severity-rated finding, reproducible test/commands, affected lines, o
 **Decision authority:** Human owner alone may accept constitutional amendments, merges, provider connections, deployments, or serious restart after independent review. Neither a passing CI run nor two AI agreements are approval.
 
 **Historical archive:** Remains in the unrelated `baby-bless-cloud` repository as audit evidence. No old file or branch is required to run V2. Do not connect it as a dependency, submodule, service or fallback.
+
+### Product-flow resumption (new V2 workbench)
+Review `workbench/conversation.mjs`, `tests/conversation.test.mjs`, and `docs/NEXT_PRODUCT_MILESTONE.md`. These are newly written orchestration code, not imported Round 7.2. Confirm older policy or fake approval flags cannot enable model delivery, high-tone age assurance is not falsely claimed, and source inventory + runtime package still exclude the workbench.
