@@ -1,3 +1,9 @@
+## Nov 8 — updated unratified Constitution for Argon re-review
+
+Owner authorized cleanup, not ratification. The single proposed CONSTITUTION.md now removes outdated Monday/Wednesday confirmation commentary, distinguishes limited **drafting-only** authorization for fixed non-generative 911/988 notices and separately vetted minor-care/CPR educational cards from any operational release, explicitly bans AI-led offers to locate/contact crisis support, and says choking/abdominal-thrust instructions remain unapproved. Illustrations require medical and reproduction-rights review. The original four professional hard-wall/continuity/privacy/no-live sections are **verbatim unchanged**. Independent Argon should test whether any new wording conflicts with them. Output remains HALT_ALL; no live providers or runtime instructions activated. This is an unratified draft with new SHA-256 `dcee58eb19726c19d218da1aa10cf7bb404131767b1bba16c39e903e8d8c95a5`, not external signature or owner ratification.
+
+---
+
 ## Nov 8: owner Southern Week decision and offline tests — supersedes prior mock mismatch commentary
 
 Owner approved **SUNDAY/MONDAY/WEDNESDAY = 0**, **FRIDAY = 1**, **SATURDAY NIGHT! = 2** confirmations as the design direction. The offline workbench now directly selects the lower three, with race tests ensuring old in-flight output is discarded and the question preserved. Friday/Saturday Night remain disabled; no age assurance or usable high-mode 1/2-stage consent UI exists. See code on PR #4 at `04cf78223edac0fa24b3b6273f505647eaa109eb`. The unratified Constitution has an obsolete explanatory sentence saying the mock is still mismatched; that sentence is not evidence of current behavior and requires a separate reviewed constitutional drafting cleanup (with a newly verified byte pin). The source, age-gate, professional hard lines, crisis notice limitation, no-release gate and original founding repo boundaries remain unchanged.

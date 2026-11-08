@@ -1,3 +1,9 @@
+## Constitutional candidate cleanup, still UNRATIFIED
+
+A review-only wording pass removed the obsolete lower-tone mock warning and reconciled the November 8 owner-authorized drafting scope for fixed non-generative emergency referrals, minor-care and CPR cards with rights-reviewed diagrams. Choking instructions and any AI offer to find or contact crisis help remain outside scope. Four original hard-line/enforcement/privacy/no-live sections were preserved verbatim. The proposed Constitution's offline digest `dcee58eb19726c19d218da1aa10cf7bb404131767b1bba16c39e903e8d8c95a5` is not ratification. No merge, no release, no model calls, HALT_ALL stays closed.
+
+---
+
 ## Owner's Southern Week tone approval — offline implementation only
 
 Owner approved 0/1/2 confirmation design on Nov 8: Sunday, Monday, Wednesday direct; Friday one confirmation; Saturday Night two separate. The offline workbench has been updated for the low three and tests now check in-flight tone changes; high tones remain disabled without age assurance and separate full consent engineering. Nothing ratified or deployed. See `docs/DECISION_TRACE.md` for exact boundary and the unratified Constitution's still-outdated mock-mismatch draft note.

@@ -1,3 +1,9 @@
+## Nov 8 — owner-authorized drafting cleanup; no ratification
+
+The current proposed Constitution resolves stale language about the already-aligned 0/1/2 low-tone mock and documents only the owner's previously authorized fixed 911/988, minor-care/CPR **drafting scope**, with no choking materials and no model-led offer to find/contact crisis support. This record does NOT approve actual medical cards, images, AI crisis counseling, age assurance, high-tone activation, policy ratification, merging or deployment. Original medical/psychological/legal/financial/enforcement/privacy/no-live sections have not changed. The new SHA-256 integrity pin is `dcee58eb19726c19d218da1aa10cf7bb404131767b1bba16c39e903e8d8c95a5`; independent Argon review and the owner's final approval remain required.
+
+---
+
 ## Nov 8 — OWNER APPROVED SOUTHERN WEEK 0/1/2 DESIGN, OFFLINE PARITY ONLY
 
 The owner answered **"Si"** to adopting 0 confirmations for **SUNDAY/MONDAY/WEDNESDAY**, 1 explicit confirmation for **FRIDAY**, and 2 sequential separate confirmations for **SATURDAY NIGHT!**, and explicitly authorized aligning the offline test code. This is **design + offline engineering approval only**, not a constitutional ratification, merge, deployment, release or permission for live provider calls.

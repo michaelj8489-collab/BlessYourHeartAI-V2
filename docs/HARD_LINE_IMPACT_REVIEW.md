@@ -44,7 +44,7 @@ The owner authorized drafting a **single** revised, still-unratified V2 Constitu
 
 ## Unresolved before ratification
 
-1. Owner approved the 0/1/2 design and the offline lower-three mock is now aligned. Real 1/2-stage high-mode consent, age assurance, production release gates, and final unratified Constitutional text cleanup remain open.
+1. Owner approved the 0/1/2 design and offline lower-three selection now matches. Real high-tone consent, age assurance and production release gates remain unimplemented; explicit constitutional ratification is still outstanding.
 2. Explicitly settle CPR/choking/first aid cards and whether a static non-generative crisis notice/referral workflow should be implemented. **No live clinical/conversational exception**.
 3. Define external authenticity and release signing, independent semantic enforcement, protection of main, privacy/retention controls, release attestation and anti-rollback.
 4. Re-review the *new* byte-pinned Constitution and tests. Do not treat a self-updated SHA as cryptographic owner approval.

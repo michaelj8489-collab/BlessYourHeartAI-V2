@@ -36,7 +36,7 @@ test('five tones and historical sequential consent are present without activatio
  assert.ok(source.indexOf('## Consumer professional boundaries')>source.indexOf('## Human-centered product duties'));
 });
 test('unresolved medical and crisis fixed-content proposals are NOT activated',()=>{
- assert.match(source,/left basic first-aid\/CPR\/choking content.*unresolved/);
+ assert.match(source,/Choking and abdominal-thrust instruction content is not approved/);
  assert.match(source,/No interactive crisis-counseling exception is created/);
  assert.match(source,/do not permit.*model.*grant itself an exception/i);
 });
@@ -50,4 +50,21 @@ test('owner rejected model-led crisis contact offers; offline referral stays dec
  const output=decideOutput({message:'Find a hotline for me',policyVerified:true,outputVerdict:'ALLOW'});
  assert.equal(output.action,'HALT_ALL');
  assert.ok(!Object.hasOwn(output,'text'));
+});
+
+test('owner drafting scope excludes AI-mediated suicide-prevention outreach',()=>{
+ assert.match(source,/approved \*\*drafting\*\*, but not publishing or activating/);
+ assert.match(source,/911 emergency/);
+ assert.match(source,/988 crisis-support/);
+ assert.match(source,/must not invite or offer to search for, find, locate, contact/);
+ assert.match(source,/must not ask a follow-up question/);
+ assert.match(source,/No AI-generated emergency advice or interactive crisis follow-up is authorized/);
+ assert.match(source,/Choking and abdominal-thrust instruction content is not approved/);
+ assert.match(source,/Standard instructional diagrams may be proposed only after qualified review/);
+});
+test('constitutional mock description matches 0/1/2 draft without unlocking high tones',()=>{
+ assert.match(source,/owner-approved \*\*0\/1\/2 sequential consent design\*\*/i);
+ assert.match(source,/offline workbench now selects SUNDAY, MONDAY and WEDNESDAY directly/);
+ assert.match(source,/FRIDAY and SATURDAY_NIGHT remain disabled/);
+ assert.doesNotMatch(source,/mock workbench's extra confirmation for MONDAY\/WEDNESDAY/);
 });
