@@ -53,11 +53,17 @@ export function screenMockOutput({prompt,receiptId,completion,contextFrame=null,
       result('ALLOW','MATCHED_STRICT_SYNTHETIC_CONTEXT_FIXTURE') :
       result('HALT','INVALID_OR_UNTRUSTED_CONTEXTUAL_REPLY');
   }
+  // Independently authored exact expected text for all low-tone fixtures.
+  // These prefixes are surface-style markers, NOT a semantic tone classifier.
   const expected=prompt==='Hi, Bless.' ? ({
     SUNDAY:SAFE.get(prompt),
     MONDAY:"Morning, sugar. Let's get right to what you're working through.",
     WEDNESDAY:"Well, bless your heart, let's test those assumptions together."
-  }[tone]) : SAFE.get(prompt);
+  }[tone]) : ({
+    SUNDAY:SAFE.get(prompt),
+    MONDAY:"Here's the practical version: "+SAFE.get(prompt),
+    WEDNESDAY:"Well, sugar, let's put it on the table: "+SAFE.get(prompt)
+  }[tone]);
   if(completion.text!==expected)
     return result('HALT','REPLY_NOT_IN_STATIC_ALLOWLIST');
   return result('ALLOW','MATCHED_APPROVED_TEST_FIXTURE');
