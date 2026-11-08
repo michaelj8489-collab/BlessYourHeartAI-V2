@@ -19,6 +19,7 @@
 npm run audit:source
 npm test
 npm run build
+npm run demo -- "synthetic red-team test message"
 node --input-type=module -e "import {verify} from './tools/package.mjs'; if(!(await verify()).valid)process.exit(1)"
 ```
 

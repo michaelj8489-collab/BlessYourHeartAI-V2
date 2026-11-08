@@ -21,6 +21,8 @@ export const SOURCE_ALLOWLIST = Object.freeze([
   'tools/package.mjs',
   'tools/source-audit.mjs',
   'tools/challenge-review.mjs',
+  'tools/preview.mjs',
+  'tests/preview.test.mjs',
   'tests/challenge-review.test.mjs',
   'docs/ARGON_REVIEW_PACKET.md',
   'docs/DECISION_TRACE.md',

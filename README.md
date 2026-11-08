@@ -29,3 +29,6 @@ Run `npm run audit:source` to reject any unexpected source file, including accid
 
 ### Evidence-based adversarial review
 The non-runtime `tools/challenge-review.mjs` validates that an issue report has arguments and separately referenced evidence on both sides; it never chooses a winner, changes policy, stores transcripts or authorizes output. The handoff and specific attack checklist for Argon is in `docs/ARGON_REVIEW_PACKET.md`.
+
+### Fully isolated local smoke preview
+Run `npm run demo -- "Hello from a synthetic test"`. The command builds, verifies and executes the four-file candidate, then prints the **fixed unavailable result** and exits. It never contacts a model or stores the message; use synthetic text only (command-line history is outside this tool's control).
