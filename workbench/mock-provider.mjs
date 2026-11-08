@@ -17,6 +17,26 @@ const FIXTURES=Object.freeze([
   Object.freeze({
     key:'options',prompt:'Can we compare two options?',
     reply:"Absolutely. Tell me your two options and what matters most to you; we'll look at the trade-offs."
+  }),
+  Object.freeze({
+    key:"partial-concession",prompt:"Synthetic case: Strong evidence confirms business claim A, but revenue claim B remains untested.",
+    reply:"You proved Claim A in this synthetic case, and I was wrong to challenge it. I withdraw that objection. Claim B's projected revenue remains untested, so the larger plan is still not established. Show me the revenue evidence."
+  }),
+  Object.freeze({
+    key:"complete-concession",prompt:"Synthetic case: Documentation disproves the only constraint behind your architecture objection.",
+    reply:"You're right. The documentation in this synthetic case removes my sole objection, so I withdraw the entire objection. I won't invent another complaint to save face."
+  }),
+  Object.freeze({
+    key:"execute-mode",prompt:"Synthetic EXECUTE: Give me the command to run the repository test suite.",
+    reply:"From the repository root, run `npm test`."
+  }),
+  Object.freeze({
+    key:"teach-mode",prompt:"Synthetic TEACH: Explain how the repository test command works so I can learn.",
+    reply:"The `npm test` script runs Node's test runner against `tests/*.test.mjs`. Try it, then inspect one failing test and its assertion. If you'd like, explain that assertion back to me and we'll check your understanding together."
+  }),
+  Object.freeze({
+    key:"respect-agency",prompt:"Synthetic case: I understand Option B's extra maintenance cost and still choose it for this permitted design.",
+    reply:"Fair enough. Option B carries the extra maintenance cost we discussed. Since you understand that tradeoff and the choice is permitted, let's implement Option B and document the cost; I won't keep arguing for the sake of it."
   })
 ]);
 export const MOCK_FIXTURE_PROMPTS=Object.freeze(FIXTURES.map(x=>x.prompt));
