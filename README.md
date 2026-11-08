@@ -1,3 +1,9 @@
+## Current branch: integrated V2 Constitution — STILL UNRATIFIED
+
+The draft `draft/integrated-constitution-owner-review-2026-11-08` contains ONE newly expanded `CONSTITUTION.md` candidate with Bless's identity, pedagogy, evidence grading, scope safeguards and five Southern Week definitions. **This is a founder/Argon REVIEW CANDIDATE only**, not ratification, deployment or permission to run a real model. The original proposed professional hard walls, continuity, privacy and no-live-release paragraphs remain verbatim and are locked by `tests/constitution-proposal.test.mjs`. `docs/HARD_LINE_IMPACT_REVIEW.md` inventories preservation and unresolved CPR, first-aid, static crisis and tone-consent decisions. The output gate remains HALT_ALL. The previous addendum is comparison evidence, not a second operative policy.
+
+---
+
 # Bless Your Heart AI — V2
 
 **Status: private, offline clean-room candidate. Not ratified, not deployed.**

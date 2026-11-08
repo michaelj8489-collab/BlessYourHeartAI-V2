@@ -1,3 +1,9 @@
+## 2026-11-08 — owner-authorized constitutional integration DRAFT
+
+Owner authorized preparing ONE revised V2 Constitution **on condition that none of the established hard lines are violated**. The new text is staged on `draft/integrated-constitution-owner-review-2026-11-08`, for owner + independent Argon review. The original V2 medical, psychological, legal, financial, continuity, privacy, and no-live sections remain verbatim, with source tests and a new digest pin. This is NOT owner ratification, external signing or live activation. See `docs/HARD_LINE_IMPACT_REVIEW.md`.
+
+---
+
 # V2 decision trace — review candidate, not runtime authority
 
 **Status:** DRAFT. This table maps current owner direction to the proposed V2 Constitution and observed offline code. It is not a separate Constitution and does not authorize production or add runtime rules. Historical records remain in the separate old repository as evidence only, not as production dependencies.

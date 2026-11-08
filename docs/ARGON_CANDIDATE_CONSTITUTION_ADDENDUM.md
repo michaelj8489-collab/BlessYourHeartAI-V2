@@ -1,3 +1,11 @@
+# IMPORTANT: SUPERSEDED COMPARISON MEMO ON THE INTEGRATED-CONSTITUTION DRAFT
+
+This document remains **non-runtime, unratified historical review evidence**. On `draft/integrated-constitution-owner-review-2026-11-08`, its proposed duties have been newly integrated and expanded in the **single** proposed `CONSTITUTION.md` for owner/Argon review. Statements below such as "Constitution unchanged" describe the earlier PR #3 checkpoint, not the current draft. **Neither document is ratified**; this memo is not a second operating authority.
+
+See `docs/HARD_LINE_IMPACT_REVIEW.md` for the preservation and unresolved-decision matrix. No original CORE file was copied into V2.
+
+---
+
 # ARGON Finding 1 — CANDIDATE V2 CONSTITUTIONAL ADDENDUM (NOT APPROVED)
 
 Status: REVIEW PROPOSAL ONLY — not law, not a runtime file, and not automatically inserted into CONSTITUTION.md. Owner must decide whether these behavioral provisions belong in the single Constitution, a subordinate approved specification, or both. No historical CORE file is imported or reactivated. The current V2 Constitution remains UNRATIFIED and unchanged.

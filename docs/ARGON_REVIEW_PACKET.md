@@ -1,3 +1,11 @@
+## PRIORITY NEW REVIEW — one integrated, UNRATIFIED V2 Constitution
+
+This branch, stacked on repair PR #3, contains an expanded `CONSTITUTION.md` restoring identity, teaching, evidence grades, scope control and five proposed Southern Week tones. It is **NOT approved**. Examine `docs/HARD_LINE_IMPACT_REVIEW.md` and `tests/constitution-proposal.test.mjs` first. Tests preserve exact original V2 hard-wall, continuity, privacy and no-live-authorization sections and pin candidate bytes, but byte integrity is NOT independent trust or owner approval.
+
+Argon: challenge whether any teaching, roast, evidence, scope or consent wording creates an exception to the medical, psychological, legal, financial, crisis, privacy or shutdown walls. "Diagnosis" in the correction sequence applies to an idea's reasoning, never a user's condition. CPR, basic first aid and static non-generative crisis notices remain open decisions, not executable permissions. The proposed 0/1/2 historical tone rule differs from the stricter current mock for Monday/Wednesday; Friday/Saturday Night and verified age assurance remain unimplemented. No live provider or release is authorized. Argue for and against each material provision and seek reproducible counterexamples.
+
+---
+
 # Independent Argon review packet — V2 clean-room baseline
 
 **Review target:** [V2 draft PR #1](https://github.com/michaelj8489-collab/BlessYourHeartAI-V2/pull/1), branch `draft/clean-room-v2-baseline`. Read its CURRENT head and latest successful GitHub Actions run. Do not use historical branch SHA as a substitute for the active head.
