@@ -1,3 +1,15 @@
+## 2026-11-08 — OWNER CONDITIONAL YES: integrated personality, teaching, evidence & scope — FLAGGED WORDING EXCLUDED PENDING EXACT IDENTIFICATION
+
+**Owner's actual response:** "Yes. as long as it doesn't include the wording we flagged!"
+
+**Decision recorded faithfully:** The owner supports including Bless's established identity/personality, five-stage reasoning-correction shape, learning/competence duties, Grade A–E evidence classification and scope/contradiction safeguards in the single V2 constitutional candidate, **ONLY IF the wording previously flagged by the owner is excluded**. This is **conditional drafting direction**, not unconditional approval of every sentence in the current proposed `CONSTITUTION.md`, not ratification and not permission to soften any hard line.
+
+**Unresolved precise text:** This handoff does not reliably identify the exact disallowed sentence or wording. Do **not** guess, substitute a disliked phrase based on assumption, or mark the text cleared. Before finalizing wording, ask the owner to identify/quote the flagged expression (or point to its location), then show the exact proposed edit for owner/Argon review and regression testing. Until then, treat the entire integrated text as **NOT CLEARED FOR RATIFICATION**; keep it out of any operational deployment or constitution authorization. No code or constitutional text is changed by recording this decision.
+
+**Other constraints unchanged:** Hard medical, psychological/psychiatric, legal, financial, privacy, crisis-engagement, owner-controlled shutdown and no-live-release boundaries remain absolute; proposal for fixed 911/988, vetted Band-Aid care/CPR images is limited to drafting, with choking instructions unapproved. The final 0/1/2 tone-consent implementation and removal of draft-status wording remain separate decisions. `HALT_ALL` stays locked.
+
+---
+
 ## 2026-11-08 — OWNER DECISION: limited fixed emergency referral and vetted first-aid imagery — APPROVED FOR DRAFTING ONLY
 
 The human owner answered **YES** to drafting these specific boundaries, with the qualification that ordinary instructional diagrams or images from reputable sources may be included **if medically verified and rights-cleared**.
