@@ -23,3 +23,6 @@ The preview deliberately cannot generate an ordinary AI answer. Without a truste
 
 ### V2 policy lock milestone (still offline)
 The packaged candidate pins one Constitution digest, refuses unexpected files or code imports, checks its local manifest on every offline turn, and rejects forged allow flags. Even a matching Constitution is **unratified**. The demo is intentionally unavailable; its code has no generative-output permission. No external code-signing, release antirollback or independent real-time reviewer exists yet.
+
+### Auditing the separate repository
+Run `npm run audit:source` to reject any unexpected source file, including accidentally copied legacy modules. The source inventory is in `tools/source-audit.mjs` and is checked in CI. Review `docs/DECISION_TRACE.md` and `docs/RELEASE_GATES.md` for unfinished governance and release gates. Neither document is packaged into the runtime.

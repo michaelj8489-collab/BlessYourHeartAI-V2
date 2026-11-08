@@ -1,0 +1,67 @@
+/**
+ * V2 source inventory: non-runtime inspection only.
+ * Drift alarms detect unexpected source files; this is not a signature,
+ * access-control system or independently trusted approval decision.
+ */
+import { readdir } from 'node:fs/promises';
+import { resolve, join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const SOURCE_ALLOWLIST = Object.freeze([
+  '.github/workflows/source-only-ci.yml',
+  'CONSTITUTION.md',
+  'README.md',
+  'package.json',
+  'src/constitution-lock.mjs',
+  'src/offline-app.mjs',
+  'src/output-gate.mjs',
+  'tests/authority.test.mjs',
+  'tests/isolation.test.mjs',
+  'tests/source-audit.test.mjs',
+  'tools/package.mjs',
+  'tools/source-audit.mjs',
+  'docs/DECISION_TRACE.md',
+  'docs/RELEASE_GATES.md'
+].sort());
+
+const DEFAULT_ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const withoutDuplicates=values=>[...new Set(values)].sort();
+
+export function compareSourceFiles(foundFiles=[]) {
+  const actual=withoutDuplicates(foundFiles);
+  const expected=SOURCE_ALLOWLIST;
+  const found=new Set(actual);
+  const allowed=new Set(expected);
+  const extra=actual.filter(x=>!allowed.has(x));
+  const missing=expected.filter(x=>!found.has(x));
+  return Object.freeze({valid:extra.length===0&&missing.length===0,extra,missing});
+}
+
+async function listFiles(dir,prefix='') {
+  const output=[];
+  for(const entry of await readdir(dir,{withFileTypes:true})){
+    // Git internals belong to the independent V2 Git checkout. Build outputs
+    // are separately verified by the runtime package allowlist.
+    if(!prefix && (entry.name==='.git'||entry.name==='dist')) continue;
+    const name=prefix?prefix+'/'+entry.name:entry.name;
+    if(entry.isSymbolicLink()) throw new Error('Symlink in V2 source tree: '+name);
+    if(entry.isDirectory()) output.push(...await listFiles(join(dir,entry.name),name));
+    else if(entry.isFile()) output.push(name);
+    else throw new Error('Nonregular source entry: '+name);
+  }
+  return output.sort();
+}
+
+export async function auditSourceTree({root=DEFAULT_ROOT}={}) {
+  return compareSourceFiles(await listFiles(resolve(root)));
+}
+
+if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const report=await auditSourceTree();
+  if(!report.valid){
+    console.error('V2 source inventory failed',JSON.stringify(report));
+    process.exitCode=1;
+  }else{
+    console.log('V2 source allowlist verified; no unexpected legacy files');
+  }
+}

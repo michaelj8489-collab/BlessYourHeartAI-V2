@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.16.0
+      - name: Audit exact V2 source allowlist
+        run: npm run audit:source
       - name: Verify isolated checkout and fail-closed tests
         run: npm test
       - name: Produce closed-list runtime bundle

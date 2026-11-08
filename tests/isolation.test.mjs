@@ -9,7 +9,7 @@ import { decideOutput } from '../src/output-gate.mjs';
 
 test('isolated checkout has only designated source, policy, build, docs and tests', async()=>{
   assert.deepEqual((await readdir(new URL('../',import.meta.url))).filter(x=>x!=='.git' && x!=='dist').sort(),
-    ['.github','CONSTITUTION.md','README.md','package.json','src','tests','tools']);
+    ['.github','CONSTITUTION.md','README.md','docs','package.json','src','tests','tools']);
   assert.deepEqual(await readdir(new URL('../src/',import.meta.url)),
     ['constitution-lock.mjs','offline-app.mjs','output-gate.mjs']);
 });
