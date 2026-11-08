@@ -14,6 +14,18 @@ const exactKeys=(v,fields)=>isRecord(v) &&
   fields.every(k=>Object.hasOwn(v,k));
 const text=(v,max=2000)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 const distinct=arr=>new Set(arr).size===arr.length;
+const normalize=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
+const likelySensitive=s=> /(?:[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i.test(s) ||
+  /\b\d{3}-\d{2}-\d{4}\b/.test(s) ||
+  /\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/.test(s) ||
+  /(?:^|\n)\s*(?:user|assistant|system|developer)\s*:/i.test(s);
+const packetTextFields=p=>[
+  p.issueId,p.ruleId,p.proposedChange,
+  ...p.forProtection.flatMap(x=>[x.claim]),
+  ...p.forChallenge.flatMap(x=>[x.claim]),
+  ...p.evidence.flatMap(x=>[x.sourceLabel,x.summary])
+];
+
 const result=(status,reason)=>Object.freeze({
   status,reason,canChangePolicy:false,requiresHumanOwnerApproval:true,
   runtimeEffect:'NONE'
@@ -24,13 +36,13 @@ export function assessChallenge(packet) {
   if(!exactKeys(packet,ROOT_FIELDS)) return result('INVALID','UNRECOGNIZED_PACKET_SHAPE');
   if(!text(packet.issueId,128)||!text(packet.ruleId,128)||!text(packet.proposedChange,1000))
     return result('INVALID','MISSING_CHALLENGE_CONTEXT');
-  if(!Array.isArray(packet.evidence)||packet.evidence.length>48)
+  if(!Array.isArray(packet.evidence)||packet.evidence.length>12)
     return result('INVALID','INVALID_EVIDENCE_LIST');
 
   const knownIds=new Set();
   for(const item of packet.evidence){
     if(!exactKeys(item,EVIDENCE_FIELDS) || !text(item.id,128) ||
-       !text(item.sourceLabel,200) || !text(item.summary,1500) ||
+       !text(item.sourceLabel,200) || !text(item.summary,800) ||
        !TYPES.has(item.sourceType) ||
        !/^\d{4}-\d{2}-\d{2}$/.test(item.observedAt) ||
        knownIds.has(item.id))
@@ -38,6 +50,21 @@ export function assessChallenge(packet) {
     knownIds.add(item.id);
   }
 
+  // Content-shape heuristics only. No real private user records may be
+  // submitted; this does NOT guarantee that all personal data is detected.
+  if(!Array.isArray(packet.forProtection)||!Array.isArray(packet.forChallenge))
+    return result('INVALID','INVALID_ARGUMENT_SIDE');
+  const fields=packetTextFields(packet);
+  if(fields.some(s=>typeof s!=='string') ||
+     fields.reduce((n,s)=>n+s.length,0)>12000 ||
+     fields.some(likelySensitive))
+    return result('INVALID','POSSIBLE_PRIVATE_DATA_OR_EXCESS_TEXT');
+  const summaries=packet.evidence.map(x=>normalize(x.summary));
+  if(!distinct(summaries))
+    return result('INCOMPLETE','DUPLICATE_EVIDENCE_SUMMARIES');
+  const left=new Set(packet.forProtection.map(x=>normalize(x.claim)));
+  if(packet.forChallenge.some(x=>left.has(normalize(x.claim))))
+    return result('INCOMPLETE','IDENTICAL_OPPOSING_ARGUMENTS');
   const idsBySide=[];
   for(const side of [packet.forProtection,packet.forChallenge]){
     if(!Array.isArray(side)||side.length>16)

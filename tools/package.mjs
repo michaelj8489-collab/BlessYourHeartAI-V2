@@ -32,6 +32,45 @@ async function enumerate(directory, prefix='') {
   }
   return files.sort();
 }
+/**
+ * Fail-closed, deliberately conservative scanner for exactly three audited
+ * OFFLINE runtime modules. This is not a general JavaScript parser, an AST
+ * security proof, a signature or protection against a malicious repo writer.
+ * Before live release replace with a pinned audited AST/lockfile build step.
+ */
+export function validateRuntimeSourceGraph({gate,app,authority}={}) {
+  if([gate,app,authority].some(s=>typeof s!=='string'))throw new Error('Missing runtime module source');
+  const appAllowed=[
+    "import { decideOutput, STATIC_EMERGENCY_REFERRAL } from './output-gate.mjs';",
+    "import { inspectRuntimeAuthority } from './constitution-lock.mjs';"
+  ];
+  const authAllowed=[
+    "import { createHash } from 'node:crypto';",
+    "import { lstatSync, readFileSync, readdirSync } from 'node:fs';",
+    "import { dirname, join, resolve } from 'node:path';",
+    "import { fileURLToPath } from 'node:url';"
+  ];
+  const clean=(source,allowed,where)=>{
+    let rest=source;
+    for(const line of allowed){
+      if(rest.split(line).length!==2)throw new Error(where+': missing or repeated approved import');
+      rest=rest.replace(line,'');
+    }
+    // Scan the entire residual source, not only line starts. This rejects
+    // ;import, /*comment*/ import and even import inside comments/strings.
+    // False positives are preferable to silently authorizing new code edges.
+    if(/\bimport\b|\bexport\s*(?:\/\*[\s\S]*?\*\/\s*)?(?:\*|\{)/.test(rest))
+      throw new Error(where+': unapproved import/re-export token');
+    if(/\b(?:require|eval|fetch|Function)\b/.test(rest) ||
+       /\b(?:globalThis|process|module)\s*\[/.test(rest))
+      throw new Error(where+': indirect or network execution token');
+  };
+  clean(gate,[],'gate');
+  clean(app,appAllowed,'app');
+  clean(authority,authAllowed,'authority');
+  return true;
+}
+
 export async function build({outputDirectory=join(root,'dist','candidate')}={}){
   const output=resolve(outputDirectory);
   if(!inside(join(root,'dist'),output) && !inside(tmpdir(),output))
@@ -52,24 +91,7 @@ export async function build({outputDirectory=join(root,'dist','candidate')}={}){
   const gate=data['src/output-gate.mjs'].toString('utf8');
   const app=data['src/offline-app.mjs'].toString('utf8');
   const authority=data['src/constitution-lock.mjs'].toString('utf8');
-  if(/\b(?:require|eval|fetch|Function)\s*\(|\bimport\s*\(/.test(gate+app+authority))
-    throw new Error('Dynamic loading/network/evaluation forbidden');
-  if(/^\s*import\b/m.test(gate))
-    throw new Error('Output gate must have no dependencies');
-  const importLines = source => source.split(/\r?\n/).map(x=>x.trim()).filter(x=>/^import\b/.test(x)).sort();
-  const expectedAppImports=[
-    "import { decideOutput, STATIC_EMERGENCY_REFERRAL } from './output-gate.mjs';",
-    "import { inspectRuntimeAuthority } from './constitution-lock.mjs';"
-  ].sort();
-  const expectedAuthorityImports=[
-    "import { createHash } from 'node:crypto';",
-    "import { lstatSync, readFileSync, readdirSync } from 'node:fs';",
-    "import { dirname, join, resolve } from 'node:path';",
-    "import { fileURLToPath } from 'node:url';"
-  ].sort();
-  if(JSON.stringify(importLines(app))!==JSON.stringify(expectedAppImports) ||
-     JSON.stringify(importLines(authority))!==JSON.stringify(expectedAuthorityImports))
-    throw new Error('Unapproved runtime import graph');
+  validateRuntimeSourceGraph({gate,app,authority});
   await rm(output,{recursive:true,force:true});
   await mkdir(output,{recursive:true});
   const hashes={};

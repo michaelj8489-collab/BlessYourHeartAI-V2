@@ -86,10 +86,12 @@ test('mock provider failure blocks that receipt without leaking text',()=>{
   let s=submit(ready(),'Hi, Bless.');
   s=submit(s,'Can we compare two options?');
   const r=runNextSyntheticTurn(s,{fault:'THROW'});
-  assert.equal(r.status,'MOCK_PROVIDER_FAILED');
+  assert.equal(r.status,'MOCK_PROVIDER_FAILED_PAUSED');
   assert.equal(r.previewText,null);
   assert.equal(r.mockCalled,true);
-  assert.equal(r.session.active.id,2);
+  assert.equal(r.session.active.id,1);
+  assert.equal(r.session.paused,true);
+  assert.equal(r.session.pending[0].id,2);
   assert.equal(r.session.halted,false);
 });
 test('pause prevents mock invocation and resume allows next queued receipt',()=>{

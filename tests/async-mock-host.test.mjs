@@ -104,7 +104,12 @@ test('provider errors do not emit response or skip the next receipt',async()=>{
   }}});
   h.dispatch({type:'ACKNOWLEDGE_PREVIEW_NOTICE'});
   send(h,'Hi, Bless.');send(h,'Can we compare two options?');
-  assert.equal((await h.advance()).status,'MOCK_PROVIDER_FAILED');
+  assert.equal((await h.advance()).status,'MOCK_PROVIDER_FAILED_PAUSED');
+  assert.equal(h.session.active?.id,1);
+  assert.equal(h.session.pending[0].id,2);
+  assert.equal((await h.advance()).status,'PAUSED');
+  h.dispatch({type:'RESUME'});
+  assert.equal((await h.advance()).status,'OFFLINE_PREVIEW_ONLY');
   assert.equal(h.session.active?.id,2);
   assert.equal((await h.advance()).status,'OFFLINE_PREVIEW_ONLY');
 });
