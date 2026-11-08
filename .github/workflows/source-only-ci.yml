@@ -4,10 +4,12 @@ on:
     branches:
       - draft/clean-room-v2-baseline
       - fix/argon-audit-repairs-2026-11-08
+      - draft/integrated-constitution-owner-review-2026-11-08
   pull_request:
     branches:
       - main
       - draft/clean-room-v2-baseline
+      - fix/argon-audit-repairs-2026-11-08
   workflow_dispatch:
 permissions:
   contents: read

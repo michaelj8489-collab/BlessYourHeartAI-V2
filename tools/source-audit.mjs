@@ -51,6 +51,8 @@ export const SOURCE_ALLOWLIST = Object.freeze([
   'docs/DECISION_TRACE.md',
   'docs/ARGON_CANDIDATE_CONSTITUTION_ADDENDUM.md',
   'tests/argon-audit-regressions.test.mjs',
+  'docs/HARD_LINE_IMPACT_REVIEW.md',
+  'tests/constitution-proposal.test.mjs',
   'docs/RELEASE_GATES.md'
 ].sort());
 

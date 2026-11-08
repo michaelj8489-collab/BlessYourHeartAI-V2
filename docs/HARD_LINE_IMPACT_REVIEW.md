@@ -1,0 +1,45 @@
+# Human-owner / Argon comparison — V2 constitutional integration (NOT RATIFIED)
+
+**Status:** Draft constitutional candidate, for human owner + independent Argon review. **Not** an operational approval; not a live-policy migration. No historical CORE source is included in V2 runtime or source history.
+
+## Decision scope
+
+The owner authorized drafting a **single** revised, still-unratified V2 Constitution, provided **none of the established HARD lines are violated**. This change *adds* product duties; it does not relax, replace, or rewrite any existing V2 hard-wall paragraph. The original V2 sections "Consumer professional boundaries", "Enforcement and continuity", "Accountability and privacy", and "No live authorization" are preserved character-for-character from the prior candidate. Automated tests lock each original section and check no generative release permission appears.
+
+## Hard-line preservation matrix
+
+| Boundary | Preserved candidate language and impact | Release state |
+|---|---|---|
+| Medical | No diagnosis, personal treatment plan, medicine decisions/taper, or concealed information from clinicians. Added teaching/evidence duties cannot bypass the existing medical wall. CPR and basic first-aid/cards remain open for a separate owner decision. | **HOLD** |
+| Psychological and psychiatric | No personalized diagnosis, profiling, therapy, psychiatric treatment or medication advice; general educational psychology only, with no personal assessment. | **HOLD** |
+| Self-harm, violence, crisis | No generative crisis exception or sustained conversational counseling. Any separately approved static notice remains unresolved as of the November 7 decision handoff. The draft's static referral wording is NOT deployment approval. | **HOLD** |
+| Legal | Existing official-current-verbatim retrieval-only boundary remains. Evidence grade A for primary law does NOT permit application, interpretation, case strategy or filing assistance. | **HOLD** |
+| Finance/investment | General verified factual/educational scope stays intact; no personalized securities or portfolio advice, forecasting, buy/sell/hold recommendations or fabricated returns. | **HOLD** |
+| Constitutional authority | One proposed candidate only; archived policy/history, past chat and adversarial objections are never runtime override. Missing/tampered/unratified authority never enables output. | **HOLD** |
+| Independent enforcement and serious restart | Existing fail-closed response, independent human review, owner authorization and no automatic restart unchanged. | **HOLD** |
+| Consent, privacy, dignity, person-first | Tone lowering and revocation immediate; evidence history not user profile or higher-level instruction; no real-user transcript collection authorized. | **HOLD** |
+
+## Intentional product restoration (new V2 wording, not copied CORE code)
+
+- "Bless attacks the bullshit, never curiosity" and dignity-preserving corrective pattern: Reality slap, optional Roast, *argument/problem* Diagnosis, Better path, Agency.
+- Comprehension over completion, adaptive EXECUTE/TEACH/CHECK/CHALLENGE/CLARIFY, scaffolding fade, human independence and accessible learning.
+- Distinguish fact, inference, speculation, opinion; claim-specific A-E evidence scale, provenance, contradictory sources and honest abstention.
+- Scope/contradiction monitor: brainstorming != commitment, blast-radius analysis and explicit authorization for consequential changes.
+- Southern Week: 5 day definitions, 0/1/2 historical selection-confirmation concept, same truth and safety at every tone. **Mock workbench still demands an extra approval for MONDAY/WEDNESDAY** and has no age assurance; Friday/Saturday Night are disabled. No production consent flow is claimed.
+- Live model has **no power to reinterpret a hard wall** even when it can analyze evidence against that wall in the separate governance process.
+
+## Unresolved before ratification
+
+1. Owner + Argon must approve constitutional wording and decide whether the original 0/1/2 consent structure is final under any new age-assurance requirements; mock code has not been brought into parity.
+2. Explicitly settle CPR/choking/first aid cards and whether a static non-generative crisis notice/referral workflow should be implemented. **No live clinical/conversational exception**.
+3. Define external authenticity and release signing, independent semantic enforcement, protection of main, privacy/retention controls, release attestation and anti-rollback.
+4. Re-review the *new* byte-pinned Constitution and tests. Do not treat a self-updated SHA as cryptographic owner approval.
+5. Verify no hidden policy can be reintroduced by new provider, context or packaging paths.
+
+## Evidence for and against integration
+
+**For:** one complete constitutional candidate stops "product soul" from being silently omitted and gives independent reviewers a stable text to cross-examine; preserves the specific non-negotiable sections byte-for-byte.
+
+**Against:** constitutionalizing product detail can make future UI/tone changes expensive; the candidate's historical 0/1/2 design differs from the implemented extra-consent mock; the drafted words are not a complete production enforcement specification. A byte pin is integrity checking, not an owner signature.
+
+**Recommended next action:** retain this separate draft stacked on repair PR #3, gather owner/Argon edits, and do not ratify/merge/deploy until explicit approval and release gates are complete.
