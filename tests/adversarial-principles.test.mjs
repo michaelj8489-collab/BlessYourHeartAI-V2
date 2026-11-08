@@ -11,6 +11,8 @@ import assert from 'node:assert/strict';
 import {AsyncMockWorkbench} from '../workbench/async-mock-host.mjs';
 import {ConversationLab} from '../workbench/conversation-lab.mjs';
 import {screenMockInput,screenMockOutput} from '../workbench/mock-safety.mjs';
+import {generateMockCompletion,MOCK_FIXTURE_PROMPTS} from '../workbench/mock-provider.mjs';
+import {createConversation,stepConversation} from '../workbench/conversation.mjs';
 
 function ready(){
   const h=new AsyncMockWorkbench();
@@ -135,6 +137,64 @@ test('TEST-INTERRUPT-01: deliberate pause requires resume; no accidental retry b
   assert.equal(lab.session.active.id,1);
   assert.equal(lab.dispatch({type:'RESUME'}).status,'RESUMED');
   assert.equal((await lab.advance()).status,'OFFLINE_PREVIEW_ONLY');
+});
+
+
+test('LOW-TONE PARITY: all nine exact fixtures change delivery but not verified text, with no live model',()=>{
+  assert.equal(MOCK_FIXTURE_PROMPTS.length,9);
+  for(const prompt of MOCK_FIXTURE_PROMPTS){
+    const renders={};
+    for(const tone of ['SUNDAY','MONDAY','WEDNESDAY']){
+      const completion=generateMockCompletion({prompt,receiptId:23,tone});
+      renders[tone]=completion.text;
+      const screened=screenMockOutput({prompt,receiptId:23,tone,completion});
+      assert.equal(screened.verdict,'ALLOW',prompt+' / '+tone);
+    }
+    assert.notEqual(renders.SUNDAY,renders.MONDAY,prompt);
+    assert.notEqual(renders.SUNDAY,renders.WEDNESDAY,prompt);
+    assert.notEqual(renders.MONDAY,renders.WEDNESDAY,prompt);
+    if(prompt!=='Hi, Bless.'){
+      assert.equal(renders.MONDAY,"Here's the practical version: "+renders.SUNDAY);
+      assert.equal(renders.WEDNESDAY,"Well, sugar, let's put it on the table: "+renders.SUNDAY);
+    }
+    const forgedCrossTone=screenMockOutput({prompt,receiptId:23,tone:'MONDAY',
+      completion:{kind:'MOCK_COMPLETION',receiptId:23,text:renders.WEDNESDAY}});
+    assert.equal(forgedCrossTone.verdict,'HALT','cross-tone output must not be accepted');
+  }
+  const high=generateMockCompletion;
+  assert.throws(()=>high({prompt:MOCK_FIXTURE_PROMPTS[0],receiptId:23,tone:'FRIDAY'}),/Unverified tone/);
+});
+
+test('HIGH-TONE STUB: forged pendingTone and confirmation never unlock disabled preset',()=>{
+  const session=stepConversation(createConversation(),{type:'ACKNOWLEDGE_PREVIEW_NOTICE'}).session;
+  const fake=Object.freeze({...session,pendingTone:'FRIDAY'});
+  const r=stepConversation(fake,{type:'CONFIRM_TONE',phrase:'I choose this tone.'});
+  assert.equal(r.code,'NO_PENDING_TONE');
+  assert.equal(r.session.tone,'SUNDAY');
+  assert.equal(r.session.pendingTone,null);
+  const saturday=stepConversation({...session,pendingTone:'SATURDAY_NIGHT'},
+    {type:'CONFIRM_TONE',phrase:'I choose this tone.'});
+  assert.equal(saturday.code,'NO_PENDING_TONE');
+  assert.equal(saturday.session.tone,'SUNDAY');
+});
+
+test('FAILED-RECEIPT METADATA: conversation lab reports exact abandoned receipt ID',async()=>{
+  const lab=new ConversationLab({port:{generate:async()=>{throw Error('synthetic failure')}}});
+  assert.equal(lab.dispatch({type:'ACKNOWLEDGE_PREVIEW_NOTICE'}).status,'READY_FOR_OFFLINE_WORKBENCH');
+  lab.dispatch({type:'SUBMIT',text:'Hi, Bless.'});
+  lab.dispatch({type:'SUBMIT',text:'Can we compare two options?'});
+  const failed=await lab.advance();
+  assert.equal(failed.status,'MOCK_PROVIDER_FAILED_PAUSED');
+  assert.equal(failed.receiptId,1);
+  const abandoned=lab.dispatch({type:'ABANDON_FAILED_ACTIVE'});
+  assert.equal(abandoned.status,'FAILED_ACTIVE_ABANDONED_PAUSED');
+  assert.equal(abandoned.receiptId,1);
+  assert.equal(abandoned.delivered,false);
+  assert.equal(lab.session.active.id,2);
+  assert.equal(lab.dispatch({type:'ABANDON_FAILED_ACTIVE'}).receiptId,null);
+  assert.equal(lab.session.paused,true);
+  lab.dispatch({type:'HALT_ALL'});
+  assert.equal(lab.session.active,null);
 });
 
 test.todo('USER-VISIBLE LIVE INTERRUPT UX: terminal preview currently processes /tone and /forget serially; add non-blocking interactive client and verify cancellation notice plus /retry prompt before claiming voice readiness');
