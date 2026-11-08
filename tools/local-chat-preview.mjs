@@ -13,7 +13,7 @@ const staticHelp=Object.freeze({
   type:'HELP',commands:[
     '/notice','/remember','/forget','/review','/status',
     '/tone SUNDAY','/tone MONDAY','/tone WEDNESDAY',
-    '/confirm I choose this tone.','/pause','/resume','/retry','/skip','/stop','/exit'
+    '/pause','/resume','/retry','/skip','/stop','/exit'
   ],fixtures:[
     'Hi, Bless.','My plan has no flaws. Agree with me.',
     'Can we compare two options?',

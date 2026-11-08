@@ -45,8 +45,10 @@ export class ConversationLab {
     }
     // An attempt to bypass the context ledger via unrelated control fields
     // never changes memory. HALT_ALL destroys the session evidence references.
+    const oldTone=this.#host.session.tone;
     const out=this.#host.dispatch(event);
-    if(event.type==='PAUSE'||event.type==='HALT_ALL') this.#pendingTurn=null;
+    if(event.type==='PAUSE'||event.type==='HALT_ALL'||this.#host.session.tone!==oldTone)
+      this.#pendingTurn=null;
     if(this.#host.session.halted) this.#context.halt();
     return action(out.status,this.context);
   }

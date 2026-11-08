@@ -5,6 +5,8 @@
  * semantic emergency detection, or permission to deliver AI responses.
  */
 const TONES=Object.freeze(['SUNDAY','MONDAY','WEDNESDAY','FRIDAY','SATURDAY_NIGHT']);
+// Owner-approved design, not permission to enable unavailable high tones.
+export const TONE_CONFIRMATION_STEPS=Object.freeze({SUNDAY:0,MONDAY:0,WEDNESDAY:0,FRIDAY:1,SATURDAY_NIGHT:2});
 const MAX_MESSAGE_LENGTH=2000;
 const DEFAULT_PENDING_LIMIT=4;
 const freeze=v=>Object.freeze(v);
@@ -117,7 +119,8 @@ export function stepConversation(session, event) {
     }
     if(index(target)>=index('FRIDAY'))
       return respond(stateFrom(session,{pendingTone:null}),'HIGH_TONE_UNAVAILABLE_NO_AGE_ASSURANCE');
-    return respond(stateFrom(session,{pendingTone:target}),'EXPLICIT_TONE_CONFIRMATION_REQUIRED');
+    // Zero confirmation required for low-intensity user-selected tones.
+    return respond(stateFrom(session,{tone:target,pendingTone:null}),'TONE_SELECTED_NO_CONFIRMATION');
   }
   if(event.type==='CONFIRM_TONE') {
     if(!session.pendingTone) return respond(session,'NO_PENDING_TONE');

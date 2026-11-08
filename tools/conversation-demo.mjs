@@ -8,7 +8,7 @@ const steps=[
   {type:'SUBMIT',text:'Synthetic question one'},
   {type:'SUBMIT',text:'Synthetic question two'},
   {type:'REQUEST_TONE',tone:'MONDAY'},
-  {type:'CONFIRM_TONE',phrase:'I choose this tone.'},
+  {type:'REQUEST_TONE',tone:'WEDNESDAY'},
   {type:'COMPLETE_ACTIVE',receiptId:1},
   {type:'HALT_ALL'}
 ];

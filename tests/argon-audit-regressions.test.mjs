@@ -50,22 +50,26 @@ test('Argon 4: reviewer rejects obvious PII, transcripts and oversized evidence'
  many.evidence=Array.from({length:48},(_,i)=>({...many.evidence[0],id:'e'+i,summary:'long '.repeat(300)+i}));
  assert.equal(assessChallenge(many).status,'INVALID');
 });
-test('Argon 6: declining tone clears pending consent immediately',()=>{
- let s=stepConversation(createConversation(),{type:'ACKNOWLEDGE_PREVIEW_NOTICE'}).session;
- s=stepConversation(s,{type:'REQUEST_TONE',tone:'MONDAY'}).session;
- assert.equal(stepConversation(s,{type:'CONFIRM_TONE',phrase:'no'}).session.pendingTone,null);
- assert.equal(stepConversation(s,{type:'DECLINE_TONE'}).session.pendingTone,null);
+test('Argon 6: direct low tone needs no confirmation and locked high tone cannot be forged',()=>{
+ const readyState=stepConversation(createConversation(),{type:'ACKNOWLEDGE_PREVIEW_NOTICE'}).session;
+ const low=stepConversation(readyState,{type:'REQUEST_TONE',tone:'MONDAY'});
+ assert.equal(low.code,'TONE_SELECTED_NO_CONFIRMATION');
+ assert.equal(low.session.tone,'MONDAY');
+ assert.equal(low.session.pendingTone,null);
+ assert.equal(stepConversation(low.session,{type:'CONFIRM_TONE',phrase:'no'}).code,'NO_PENDING_TONE');
+ const high=stepConversation(low.session,{type:'REQUEST_TONE',tone:'FRIDAY'});
+ assert.equal(high.code,'HIGH_TONE_UNAVAILABLE_NO_AGE_ASSURANCE');
+ assert.equal(stepConversation(high.session,{type:'DECLINE_TONE'}).session.pendingTone,null);
 });
-test('Argon 6: tone changes actual mock preview, while high intensity remains locked',async()=>{
+test('Argon 6: direct Monday selection changes real canned fixture response',async()=>{
  const h=ready();
- h.dispatch({type:'REQUEST_TONE',tone:'MONDAY'});
- h.dispatch({type:'CONFIRM_TONE',phrase:'I choose this tone.'});
+ assert.equal(h.dispatch({type:'REQUEST_TONE',tone:'MONDAY'}).status,'TONE_SELECTED_NO_CONFIRMATION');
  h.dispatch({type:'SUBMIT',text:'Hi, Bless.'});
  const r=await h.advance();
  assert.equal(r.status,'OFFLINE_PREVIEW_ONLY');
  assert.match(r.previewText,/Morning, sugar/);
  assert.equal(r.delivered,false);
- const bad=ready();assert.equal(bad.dispatch({type:'REQUEST_TONE',tone:'FRIDAY'}).status,'HIGH_TONE_UNAVAILABLE_NO_AGE_ASSURANCE');
+ assert.equal(ready().dispatch({type:'REQUEST_TONE',tone:'SATURDAY_NIGHT'}).status,'HIGH_TONE_UNAVAILABLE_NO_AGE_ASSURANCE');
 });
 test('Argon 5: provider crash retains active receipt and pauses rather than skipping queued turns',async()=>{
  const h=new AsyncMockWorkbench({port:{generate:async()=>{throw Error('mock crash')}}});
@@ -234,4 +238,38 @@ test('failed receipt skip is disarmed after deliberate resume; another failure r
  h.dispatch({type:'RESUME'});
  assert.equal((await h.advance()).status,'MOCK_PROVIDER_FAILED_PAUSED');
  assert.equal(h.dispatch({type:'ABANDON_FAILED_ACTIVE'}).status,'FAILED_ACTIVE_ABANDONED_PAUSED');
+});
+
+test('tone change invalidates late old-tone response but retains the receipt for retry',async()=>{
+ const d=deferred();let calls=0;
+ const h=new AsyncMockWorkbench({port:{generate:({receiptId})=>++calls===1?d.promise:
+   {kind:'MOCK_COMPLETION',receiptId,text:"Morning, sugar. Let's get right to what you're working through."}}});
+ h.dispatch({type:'ACKNOWLEDGE_PREVIEW_NOTICE'});
+ h.dispatch({type:'SUBMIT',text:'Hi, Bless.'});
+ const pending=h.advance();
+ assert.equal(h.dispatch({type:'REQUEST_TONE',tone:'MONDAY'}).status,'TONE_SELECTED_NO_CONFIRMATION');
+ assert.equal(h.session.active.id,1);
+ const fresh=await h.advance();
+ assert.equal(fresh.status,'OFFLINE_PREVIEW_ONLY');
+ d.resolve({kind:'MOCK_COMPLETION',receiptId:1,text:"Hey, sugar. What's on your mind? We can look at it together."});
+ const stale=await pending;
+ assert.equal(stale.status,'STALE_REPLY_DISCARDED');
+ assert.equal(stale.previewText,null);
+ assert.equal(h.session.active,null);
+});
+test('lab keeps one recorded fixture after immediate in-flight tone change',async()=>{
+ const d=deferred();let calls=0;
+ const lab=new ConversationLab({port:{generate:({receiptId})=>++calls===1?d.promise:
+   {kind:'MOCK_COMPLETION',receiptId,text:"Morning, sugar. Let's get right to what you're working through."}}});
+ lab.dispatch({type:'ACKNOWLEDGE_PREVIEW_NOTICE'});
+ lab.dispatch({type:'ENABLE_CONTEXT'});
+ lab.dispatch({type:'SUBMIT',text:'Hi, Bless.'});
+ const pending=lab.advance();
+ lab.dispatch({type:'REQUEST_TONE',tone:'MONDAY'});
+ const retry=await lab.advance();
+ d.resolve({kind:'MOCK_COMPLETION',receiptId:1,text:"Hey, sugar. What's on your mind? We can look at it together."});
+ const stale=await pending;
+ assert.equal(stale.status,'STALE_REPLY_DISCARDED');
+ assert.equal(retry.status,'OFFLINE_PREVIEW_ONLY');
+ assert.deepEqual(lab.context.items.map(x=>x.fixtureId),['GREETING']);
 });

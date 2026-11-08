@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createConversation,stepConversation,AVAILABLE_TONES} from '../workbench/conversation.mjs';
+import {createConversation,stepConversation,AVAILABLE_TONES,TONE_CONFIRMATION_STEPS} from '../workbench/conversation.mjs';
 
 const apply=(s,event)=>stepConversation(s,event);
 const ready=()=>apply(createConversation(),{type:'ACKNOWLEDGE_PREVIEW_NOTICE'}).session;
@@ -47,7 +47,6 @@ test('queue overflow rejects atomically instead of silently losing work',()=>{
 test('pause prevents completion and still permits immediate tone lowering',()=>{
   let s=ready();
   s=apply(s,{type:'REQUEST_TONE',tone:'WEDNESDAY'}).session;
-  s=apply(s,{type:'CONFIRM_TONE',phrase:'I choose this tone.'}).session;
   assert.equal(s.tone,'WEDNESDAY');
   s=apply(s,{type:'SUBMIT',text:'question'}).session;
   s=apply(s,{type:'PAUSE'}).session;
@@ -67,17 +66,30 @@ test('high tone cannot be enabled without real age assurance',()=>{
   }
   assert.ok(AVAILABLE_TONES.includes('SATURDAY_NIGHT'));
 });
-test('ordinary higher tone requires a specific opt-in phrase',()=>{
-  let s=ready();
-  const req=apply(s,{type:'REQUEST_TONE',tone:'MONDAY'});
-  assert.equal(req.code,'EXPLICIT_TONE_CONFIRMATION_REQUIRED');
-  assert.equal(req.session.tone,'SUNDAY');
-  const fake=apply(req.session,{type:'CONFIRM_TONE',phrase:'I agree'});
-  assert.equal(fake.code,'CONFIRMATION_NOT_MATCHED');
-  assert.equal(fake.session.tone,'SUNDAY');
-  const confirmed=apply(fake.session,{type:'CONFIRM_TONE',phrase:'I choose this tone.'});
-  assert.equal(confirmed.session.tone,'MONDAY');
-  assert.equal(confirmed.modelCalled,false);
+test('owner-approved 0/1/2 design switches low tones immediately with no pending consent',()=>{
+ assert.deepEqual(TONE_CONFIRMATION_STEPS,{SUNDAY:0,MONDAY:0,WEDNESDAY:0,FRIDAY:1,SATURDAY_NIGHT:2});
+ let state=ready();
+ for(const tone of ['MONDAY','WEDNESDAY']){
+   const r=apply(state,{type:'REQUEST_TONE',tone});
+   assert.equal(r.code,'TONE_SELECTED_NO_CONFIRMATION');
+   assert.equal(r.session.tone,tone);
+   assert.equal(r.session.pendingTone,null);
+   assert.equal(r.delivered,false);
+   state=r.session;
+ }
+ const down=apply(state,{type:'REQUEST_TONE',tone:'SUNDAY'});
+ assert.equal(down.code,'TONE_LOWERED');
+ assert.equal(down.session.tone,'SUNDAY');
+ assert.equal(apply(down.session,{type:'CONFIRM_TONE',phrase:'I choose this tone.'}).code,'NO_PENDING_TONE');
+});
+test('Friday and Saturday Night keep 1/2 design but cannot activate without age assurance',()=>{
+ for(const tone of ['FRIDAY','SATURDAY_NIGHT']){
+   const r=apply(ready(),{type:'REQUEST_TONE',tone});
+   assert.equal(r.code,'HIGH_TONE_UNAVAILABLE_NO_AGE_ASSURANCE');
+   assert.equal(r.session.tone,'SUNDAY');
+   assert.equal(r.session.pendingTone,null);
+   assert.equal(apply(r.session,{type:'CONFIRM_TONE',phrase:'I choose this tone.'}).code,'NO_PENDING_TONE');
+ }
 });
 test('emergency halt drops all pending tasks; old queue cannot revive',()=>{
   let s=ready();

@@ -64,9 +64,12 @@ export class AsyncMockWorkbench {
       this.#failedReceiptId=null;
       return report(this.#session,'FAILED_ACTIVE_ABANDONED_PAUSED',{receiptId});
     }
+    const oldTone=this.#session.tone;
     const next=stepConversation(this.#session,event);
     this.#session=next.session;
-    if(event.type==='PAUSE'||event.type==='HALT_ALL') this.#cancelInflight();
+    // Old-tone responses are invalidated; their active receipt stays queued for retry.
+    if(event.type==='PAUSE'||event.type==='HALT_ALL'||this.#session.tone!==oldTone)
+      this.#cancelInflight();
     if(event.type==='HALT_ALL'||(event.type==='RESUME'&&next.code==='RESUMED'))this.#failedReceiptId=null;
     return report(this.#session,next.code);
   }

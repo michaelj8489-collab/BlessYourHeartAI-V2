@@ -45,11 +45,13 @@ test('CLI stop prevents further work and does not revive historical instructions
   assert.equal(o.findLast(x=>x.type==='TURN').status,'HALTED_NO_RESTART');
   assert.equal(o.at(-1).contextCount,0);
 });
-test('CLI tone cannot use high styles without age assurance',()=>{
-  const o=run(['/notice','/tone FRIDAY','/tone MONDAY',
+test('CLI switches low tones immediately; high modes remain locked',()=>{
+  const o=run(['/notice','/tone FRIDAY','/tone MONDAY','/tone WEDNESDAY',
     '/confirm I choose this tone.','/status','/exit']);
   assert.ok(o.some(x=>x.status==='HIGH_TONE_UNAVAILABLE_NO_AGE_ASSURANCE'));
-  assert.equal(o.find(x=>x.type==='STATUS').tone,'MONDAY');
+  assert.equal(o.filter(x=>x.status==='TONE_SELECTED_NO_CONFIRMATION').length,2);
+  assert.ok(o.some(x=>x.status==='NO_PENDING_TONE'));
+  assert.equal(o.find(x=>x.type==='STATUS').tone,'WEDNESDAY');
 });
 test('unknown commands are not sent as prompts and do not alter the Constitution',()=>{
   const o=run(['/notice','/old-policy','/status','/exit']);
