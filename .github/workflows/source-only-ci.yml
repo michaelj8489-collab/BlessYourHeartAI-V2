@@ -24,6 +24,18 @@ jobs:
         run: npm run audit:source
       - name: Verify isolated checkout and fail-closed tests
         run: npm test
+      - name: Exercise fresh V2 conversation workbench (synthetic only)
+        run: |
+          npm run demo:conversation > /tmp/v2-product-flow.json
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const report=JSON.parse(readFileSync('/tmp/v2-product-flow.json','utf8'));
+          if(report.kind!=='SYNTHETIC_OFFLINE_PRODUCT_FLOW' || report.transcript.length!==7 ||
+             report.transcript.some(x=>x.delivered!==false || x.modelCalled!==false)){
+            throw new Error('V2 workbench unexpectedly delivered output or contacted model');
+          }
+          console.log('Synthetic V2 product flow verified: no model calls or delivery');
+          NODE
       - name: Produce closed-list runtime bundle
         run: npm run build
       - name: Verify exact packaged artifact
