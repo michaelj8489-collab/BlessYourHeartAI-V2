@@ -9,8 +9,8 @@ import {EphemeralContext} from './ephemeral-context.mjs';
 import {reviewFixtureEvidence} from './two-sided-fixture-review.mjs';
 import {prepareMockContextEnvelope} from './mock-context-envelope.mjs';
 
-const action=(status,snapshot)=>Object.freeze({status,context:snapshot,
-  liveModelCalled:false,delivered:false});
+const action=(status,snapshot,receiptId=null)=>Object.freeze({status,context:snapshot,
+  receiptId,liveModelCalled:false,delivered:false});
 
 export class ConversationLab {
   #host;
@@ -50,7 +50,9 @@ export class ConversationLab {
     if(event.type==='PAUSE'||event.type==='HALT_ALL'||this.#host.session.tone!==oldTone)
       this.#pendingTurn=null;
     if(this.#host.session.halted) this.#context.halt();
-    return action(out.status,this.context);
+    // Preserve confirmed failed receipt identity from the mock host for
+    // UI acknowledgements; never use this metadata to complete a receipt.
+    return action(out.status,this.context,out.receiptId);
   }
   advance(){
     // Sharing the SAME post-processing promise prevents duplicate observation
