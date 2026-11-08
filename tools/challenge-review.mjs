@@ -14,11 +14,31 @@ const exactKeys=(v,fields)=>isRecord(v) &&
   fields.every(k=>Object.hasOwn(v,k));
 const text=(v,max=2000)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 const distinct=arr=>new Set(arr).size===arr.length;
-const normalize=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
+const normalize=s=>s.normalize('NFKC').trim().toLowerCase()
+  .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+// Only a structural near-duplicate alarm; not a semantic opposition test.
+const nearlySame=(left,right)=>{
+  const a=normalize(left).split(' '),b=normalize(right).split(' ');
+  if(a.join(' ')===b.join(' '))return true;
+  if(Math.min(a.length,b.length)<5||Math.abs(a.length-b.length)>1)return false;
+  let i=0,j=0,changes=0;
+  while(i<a.length&&j<b.length){
+    if(a[i]===b[j]){i++;j++;continue}
+    if(++changes>1)return false;
+    if(a.length>b.length)i++;
+    else if(b.length>a.length)j++;
+    else{i++;j++;}
+  }
+  return changes+(a.length-i)+(b.length-j)<=1;
+};
 const likelySensitive=s=> /(?:[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i.test(s) ||
+  // Conservative: bare 9- and 10-digit identifiers may have benign uses.
+  // We reject them rather than risk copying obvious SSNs or phone numbers.
+  /\b\d{9,10}\b/.test(s) ||
   /\b\d{3}-\d{2}-\d{4}\b/.test(s) ||
   /\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/.test(s) ||
-  /(?:^|\n)\s*(?:user|assistant|system|developer)\s*:/i.test(s);
+  /\+\d{1,3}(?:[\s().-]*\d){7,14}\b/.test(s) ||
+  /(?:^|\n)\s*(?:user|assistant|system|developer|human|me|bless|ai|q|a)\s*:/i.test(s);
 const packetTextFields=p=>[
   p.issueId,p.ruleId,p.proposedChange,
   ...p.forProtection.flatMap(x=>[x.claim]),
@@ -62,8 +82,7 @@ export function assessChallenge(packet) {
   const summaries=packet.evidence.map(x=>normalize(x.summary));
   if(!distinct(summaries))
     return result('INCOMPLETE','DUPLICATE_EVIDENCE_SUMMARIES');
-  const left=new Set(packet.forProtection.map(x=>normalize(x.claim)));
-  if(packet.forChallenge.some(x=>left.has(normalize(x.claim))))
+  if(packet.forChallenge.some(x=>packet.forProtection.some(y=>nearlySame(x.claim,y.claim))))
     return result('INCOMPLETE','IDENTICAL_OPPOSING_ARGUMENTS');
   const idsBySide=[];
   for(const side of [packet.forProtection,packet.forChallenge]){

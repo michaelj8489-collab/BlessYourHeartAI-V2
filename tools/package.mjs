@@ -60,11 +60,18 @@ export function validateRuntimeSourceGraph({gate,app,authority}={}) {
     // ;import, /*comment*/ import and even import inside comments/strings.
     // False positives are preferable to silently authorizing new code edges.
     if(where==='authority') rest=rest.replaceAll('import.meta.url','');
-    if(/\bimport\b|\bexport\s*(?:\/\*[\s\S]*?\*\/\s*)?(?:\*|\{)/.test(rest))
+    // V2 runtime has a known tiny set of named exports only. Strip those
+    // exact declaration prefixes, then reject ALL other export forms,
+    // including "export default" and re-exports. This is still heuristic.
+    rest=rest.replace(/\bexport\s+(?:const|function)\s+(?=[A-Za-z_$][\w$]*)/g,'');
+    if(/\b(?:import|export)\b/.test(rest))
       throw new Error(where+': unapproved import/re-export token');
-    if(/\b(?:require|eval|fetch|Function)\b/.test(rest) ||
-       /\b(?:globalThis|process|module)\s*\[/.test(rest))
-      throw new Error(where+': indirect or network execution token');
+    // Do not allow escaped token spellings or indirect ambient lookups.
+    // Strings/comments can cause conservative rejection; no live runtime is
+    // authorized. A pinned AST validation pass is a release requirement.
+    if(/\\(?:u[0-9a-fA-F]{4}|u\{[0-9a-fA-F]{1,6}\}|x[0-9a-fA-F]{2})/.test(rest) ||
+       /\b(?:Reflect|globalThis|global|window|self|WebAssembly|Proxy|require|eval|fetch|Function)\b/.test(rest))
+      throw new Error(where+': indirect or escaped execution token');
   };
   clean(gate,[],'gate');
   clean(app,appAllowed,'app');

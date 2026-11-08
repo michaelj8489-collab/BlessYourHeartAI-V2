@@ -60,3 +60,5 @@ Independent Argon audit identified seven findings. Engineering repair candidates
 ### Argon second review — corrective branch state
 
 The second independent review found that a provider failure could trap a paused user without a public skip action, and that memory revocation could unnecessarily abandon unrelated questions. New draft fixes expose `ABANDON_FAILED_ACTIVE` (terminal `/skip`) only for a confirmed paused failed receipt, and distinguish context-bearing from context-free in-flight calls. A revoked context-bearing generation is canceled while its **question remains** available for retry without memory. No live AI or persistent session storage was added. The detailed original product/consent discrepancy is documented in `docs/ARGON_CANDIDATE_CONSTITUTION_ADDENDUM.md` for founder decision, not silently ratified.
+
+Latest secondary hardening: the offline source scanner now rejects default exports and obvious ambient dynamic lookups; evidence packets reject more easily recognized identifiers and transcript formatting. Both remain conservative, incomplete checks. They are not an AST-based security proof or a privacy redaction solution.

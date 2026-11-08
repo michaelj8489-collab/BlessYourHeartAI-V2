@@ -185,3 +185,40 @@ test('Argon 2: simultaneous lab advances share post-processing and observe once'
  assert.equal(a.observation,'FIXTURE_ID_RECORDED');
  assert.equal(lab.context.items.length,1);
 });
+
+test('Argon second review: reject default exports, computed global access and unicode token escapes',()=>{
+ const gate='export const HALT_ALL=1;';
+ const app='export const SAFE=true;';
+ const authority='export const CANDIDATE=true;';
+ for(const attack of [
+   "export default function legacy(){}",
+   "export { old as default } from './legacy.mjs';",
+   "Reflect.get(globalThis, 'fe'+'tch')",
+   "global['fetch']('https://example.invalid')",
+   "window['fetch']('https://example.invalid')",
+   String.raw`\\u0069mport('./legacy.mjs')`
+ ]){
+   assert.throws(()=>validateRuntimeSourceGraph({gate:gate+'\n'+attack,app,authority}),/unapproved|indirect|escaped/);
+ }
+});
+test('Argon second review: reject further obvious PII and extra transcript styles',()=>{
+ for(const summary of [
+   'Dial 4045550198 for information',
+   'Record ID 123456789',
+   'International +44 20 7946 0991',
+   'Me: What happened?\nBless: Here is the response.',
+   'Q: What happened?\nA: Here is the response.'
+ ]){
+  const a=review();a.evidence[0].summary=summary;
+  assert.equal(assessChallenge(a).status,'INVALID',summary);
+ }
+});
+test('Argon second review: normalized punctuation and tiny rephrasing cannot pretend to be opposition',()=>{
+ const a=review();
+ a.forChallenge[0].claim=a.forProtection[0].claim.replace(/\.$/,'!');
+ assert.equal(assessChallenge(a).status,'INCOMPLETE');
+ const b=review();
+ b.forProtection[0].claim='The rule should remain intact because it protects people.';
+ b.forChallenge[0].claim='The rule should remain intact because it protects users.';
+ assert.equal(assessChallenge(b).status,'INCOMPLETE');
+});

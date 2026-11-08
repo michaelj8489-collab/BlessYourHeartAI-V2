@@ -14,3 +14,9 @@
 10. **Branch protections:** Protect `main` with required CI and review so direct edits cannot bypass ordinary change control. The repository initially had an unprotected main branch; enabling rules needs an authorized administrative action.
 
 **Present state:** Private offline draft only, 0 active model APIs, 0 deployment workflows. Tests validate structural properties and fixed refusal; they do **not** prove the future service cannot be compromised. Do not describe V2 as live, approved, or production safe.
+
+## Independent Argon review round 2
+
+Offline source-token scanning has been tightened for `export default`, computed ambient objects and obvious escaped tokens, but **it remains a conservative regex scanner, not a JavaScript parser**. Reviewers must not describe it as an import-graph security boundary for arbitrary new source; any live release still requires independently audited syntax-tree and signed build provenance checks. The offline evidence linter rejects additional obvious phone/ID/transcript patterns, but cannot certify de-identification, determine honest opposition, or accept real private transcripts without a separately approved privacy system.
+
+The owner's constitutional decision on the proposed Southern Week consent rules, educational duty, grading rubric, and product identity remains OPEN. Production release is blocked independent of the offline tests.
