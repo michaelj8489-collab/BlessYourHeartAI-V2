@@ -49,3 +49,6 @@ Review `workbench/conversation.mjs`, `tests/conversation.test.mjs`, and `docs/NE
 
 ### Mock conversation follow-up
 Inspect `workbench/mock-provider.mjs`, `workbench/mock-safety.mjs`, `workbench/mock-host.mjs`, `tests/mock-host.test.mjs`. The fixture checker is deliberately **not** an actual semantic safety system. Verify a forged or changed mock reply cannot be delivered, multiple queued receipts stay FIFO, medical/legal/financial/crisis fixtures block before mock execution, and no workbench file enters the runtime artifact. Reproduce with `npm run demo:mock`.
+
+### Async provider-port review
+Inspect `workbench/async-mock-host.mjs`, `tests/async-mock-host.test.mjs` and `npm run demo:async`. Attack simultaneous requests, stale replies after PAUSE/HALT_ALL, forged receipt completion, provider throwing, malformed output, and surprise extra modules in runtime. No live transport exists.

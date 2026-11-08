@@ -38,3 +38,6 @@ V2 now has a **fresh, non-runtime conversation workbench** for the original prod
 
 ### Next product milestone: mock conversation loop (offline)
 Run `npm run demo:mock` to walk through four synthetic user turns: a warm greeting, a reasoned challenge, a blocked medical request, and an options comparison. A hand-written fixture provider and **separate exact-match checker** exercise the controller's queue and interruption behavior. **No model inference, network, stored conversation, production runtime inclusion or user-facing delivery.** These are test fixtures, not semantic professional-boundary safeguards.
+
+### Async provider-port and cancellation simulation
+`npm run demo:async` demonstrates a simulated delayed mock completion arriving **after HALT_ALL**; it is discarded. `workbench/async-mock-host.mjs` uses a provider-neutral test port with receipt matching, single in-flight work, AbortController and stale-result suppression, **not** a real model connection. The workbench is absent from the runtime package.

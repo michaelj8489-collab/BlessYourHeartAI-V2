@@ -27,3 +27,9 @@ Round 7.2 had an offline host-controller with explicit tone consent, one active 
 A brand-new non-runtime path now connects `workbench/conversation.mjs` to `workbench/mock-provider.mjs` through `workbench/mock-host.mjs`, with an independently authored exact-match fixture checker `workbench/mock-safety.mjs`. `npm run demo:mock` demonstrates FIFO turns, challenge-not-demean personality, four narrow simulated boundary blocks, and fail-closed behavior. **This is not a real LLM, generalized safety classifier, or production output gate.** Live integration, real trusted screening and constitutional ratification remain unapproved and unimplemented.
 
 Next: a provider-neutral port contract and more realistic mocked cancellation/timeout + asynchronous race tests; then privacy-first state management before any real users.
+
+## Async provider-port checkpoint
+
+A non-runtime asynchronous host now accepts a test port implementing `generate({receiptId,text,signal})` and protects FIFO session receipts. Duplicate advancement cannot start a second in-flight task. PAUSE invalidates a delayed reply and permits safe retry; HALT_ALL aborts, discards any late result and clears queued work; forged completion events are rejected. Malformed replies cause a full offline halt. All previewed replies remain test diagnostics, not user delivery.
+
+Next: design privacy-safe short-lived session records, bounded conversation history and evidence-for/evidence-against review without transcript retention by default. Only after owner approvals should any transport or live model ever be considered.
