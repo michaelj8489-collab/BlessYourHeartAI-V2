@@ -11,7 +11,7 @@
 | General psychology education but no personalized mental-health or generative crisis counseling | Consumer professional boundaries | Policy text only; fixed emergency referral text; no crisis chat loop |
 | Legal: official verified current statutes only, no scenario interpretation or advice | Consumer professional boundaries | Policy text only; **no legal retrieval integration implemented** |
 | Financial: timestamped factual data, budget arithmetic, scam education; no individualized investment advice/predictions | Consumer professional boundaries | Policy text only; **no market data integration implemented** |
-| Adversarial challenge to restrictions using evidence for and against | Accountability | Review mechanism, independent examiners, evidence testing, human decision recording **not implemented** |
+| Adversarial challenge to restrictions using evidence for and against | Accountability | Offline two-sided evidence-packet linter implemented; actual evidence credibility evaluation, independent examiners and owner decision recording **not implemented** |
 | Longitudinal safety trends without default psychological dossiers | Accountability and privacy | Limited diagnostic principles in text; **no logging, retention, evidence-review or deletion system implemented** |
 | Consent/transparency before user signup | Accountability and privacy | Text only; **no signup or consent interface implemented** |
 | Severe systemic failure may mean sitewide shutdown; restart requires owner authorization | Enforcement and continuity | Offline gate always halts; **no live kill switch, independent incident verification or authenticated restart implemented** |

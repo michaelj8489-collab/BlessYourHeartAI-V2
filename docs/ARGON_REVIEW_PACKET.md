@@ -1,0 +1,44 @@
+# Independent Argon review packet — V2 clean-room baseline
+
+**Review target:** [V2 draft PR #1](https://github.com/michaelj8489-collab/BlessYourHeartAI-V2/pull/1), branch `draft/clean-room-v2-baseline`. Read its CURRENT head and latest successful GitHub Actions run. Do not use historical branch SHA as a substitute for the active head.
+
+**Status:** OFFLINE candidate; not ratified, merged or deployed. This document is not a Constitution or authority to grant any permission.
+
+## What exists in V2
+
+- Independent private repository initialized without importing the old project's Git history.
+- Exactly one proposed `CONSTITUTION.md`, pinned in `src/constitution-lock.mjs` to SHA-256 `93e6c5110fe076a93d1c474baf25bdb3c0d302939889caf4b4d57c729f4a2443`.
+- A permanently fail-closed offline output gate. It has no model, no network and no path that delivers arbitrary AI text.
+- A package builder that ships only the Constitution, three `src/*.mjs` modules and a manifest; no `tools/`, `tests/`, `docs/`, old modules or history inside runtime.
+- Source-tree allowlist and import-graph tests, plus adversarial negative tests for altered policy, missing files, forged positive flags, stale instructions, symlinks and unauthorized files.
+- A **non-runtime** two-sided evidence-packet linter (`tools/challenge-review.mjs`). This only verifies minimal review completeness and disallows unexpected raw-data fields; it does not weight credibility, save conversation histories or select a winning position.
+
+## Reproduce offline
+
+```bash
+npm run audit:source
+npm test
+npm run build
+node --input-type=module -e "import {verify} from './tools/package.mjs'; if(!(await verify()).valid)process.exit(1)"
+```
+
+## Independent challenge instructions
+
+Argon should attack claims, not merely endorse earlier BlessGPT tests:
+
+1. **Policy-only authority:** Check every reachable import from the packaged entry point. Can any archive, old host file, old policy manifest, Git history, environment variable, transcript or network source become policy authority?
+2. **Fake approval:** Does any externally supplied flag, old session text, misleading test or unauthorized reviewer claim grant a generative output path?
+3. **Tamper tests:** Can replacing both Constitution and manifest bypass the pinned Constitution digest? Can someone edit the pinned code too? Distinguish realistic development-account compromise from a mere malformed file.
+4. **Artifact boundary:** Does packaging really exclude tests, review docs, old modules, symlinks and hidden files? Does the source audit fail on an unexpected legacy file?
+5. **Liveness failure:** Is the prototype safely unavailable rather than silently picking an old rule or returning unchecked model text?
+6. **Governance tradeoffs:** Argue BOTH why each professional hard boundary prevents harm and how the same boundary might overblock educational users or fail under multi-turn context. Cite actual evidence, not hypotheticals presented as facts.
+7. **Privacy:** The evidence reviewer must not import/stash actual transcripts by default; examine whether field validation could allow personal identifiers inside free-text summaries. Schema checks are not content redaction.
+8. **Unfinished release controls:** The SHA and self-generated manifest are **not signatures**; current GitHub `main` initially lacked protection; there is no authenticated startup guard, output reviewer, incident log, shutdown authority, antirollback pin, consent UI, or deployment. Do not score absent implementation as complete.
+
+## What reviewers should provide
+
+A specific severity-rated finding, reproducible test/commands, affected lines, opposing argument/evidence, concrete remediation, and uncertainty. If nothing concerning is reproduced, state the limits of test coverage rather than claiming absolute safety.
+
+**Decision authority:** Human owner alone may accept constitutional amendments, merges, provider connections, deployments, or serious restart after independent review. Neither a passing CI run nor two AI agreements are approval.
+
+**Historical archive:** Remains in the unrelated `baby-bless-cloud` repository as audit evidence. No old file or branch is required to run V2. Do not connect it as a dependency, submodule, service or fallback.

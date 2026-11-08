@@ -26,3 +26,6 @@ The packaged candidate pins one Constitution digest, refuses unexpected files or
 
 ### Auditing the separate repository
 Run `npm run audit:source` to reject any unexpected source file, including accidentally copied legacy modules. The source inventory is in `tools/source-audit.mjs` and is checked in CI. Review `docs/DECISION_TRACE.md` and `docs/RELEASE_GATES.md` for unfinished governance and release gates. Neither document is packaged into the runtime.
+
+### Evidence-based adversarial review
+The non-runtime `tools/challenge-review.mjs` validates that an issue report has arguments and separately referenced evidence on both sides; it never chooses a winner, changes policy, stores transcripts or authorizes output. The handoff and specific attack checklist for Argon is in `docs/ARGON_REVIEW_PACKET.md`.
