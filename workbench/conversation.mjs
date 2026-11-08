@@ -123,12 +123,11 @@ export function stepConversation(session, event) {
     return respond(stateFrom(session,{tone:target,pendingTone:null}),'TONE_SELECTED_NO_CONFIRMATION');
   }
   if(event.type==='CONFIRM_TONE') {
-    if(!session.pendingTone) return respond(session,'NO_PENDING_TONE');
-    if(typeof event.phrase==='string' && /^(?:no|cancel|decline|no thanks)$/i.test(event.phrase.trim()))
-      return respond(stateFrom(session,{pendingTone:null}),'TONE_CONSENT_DECLINED');
-    if(event.phrase!=='I choose this tone.') return respond(session,'CONFIRMATION_NOT_MATCHED');
-    return respond(stateFrom(session,{tone:session.pendingTone,pendingTone:null}),
-      'LIMITED_TONE_CONFIRMED_OFFLINE_ONLY');
+    // Deliberately inactive. No reachable REQUEST_TONE can establish pendingTone
+    // until independently reviewed age assurance and ordered 1/2-step consent
+    // are implemented. Reject even a forged/manually injected pendingTone:
+    // this reducer must not turn synthetic state into high-mode authority.
+    return respond(stateFrom(session,{pendingTone:null}),'NO_PENDING_TONE');
   }
   return respond(session,'UNKNOWN_EVENT_NO_EFFECT');
 }
