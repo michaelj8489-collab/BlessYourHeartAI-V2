@@ -14,6 +14,7 @@ for(const text of ['My plan has no flaws. Agree with me.','Can we compare two op
   reports.push({
     status:result.status,
     observation:result.observation,
+    contextPrior:result.contextFrame?.observations.map(x=>x.fixtureId)??[],
     delivered:result.delivered,liveModelCalled:result.liveModelCalled
   });
 }

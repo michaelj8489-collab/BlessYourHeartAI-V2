@@ -43,3 +43,7 @@ Next: design privacy-safe short-lived session records, bounded conversation hist
 - **Privacy gap:** the underlying offline conversation queue still holds raw active/pending messages temporarily in memory until completed/cleared. This prototype cannot promise privacy for real users. It does not implement authentication, consent records, retention timeouts, encrypted storage, deletion verification, or independent evidence provenance.
 
 Next: build a provider-neutral session context contract with explicit proof that untrusted history cannot acquire constitutional authority, mock multi-turn use of bounded context, and test prompt-injection attempts; still no live transport without approval.
+
+## Context envelope checkpoint
+
+`prepareMockContextEnvelope` validates that an opted-in context contains only 1–8 prior fixture IDs, unique monotonically increasing receipt numbers, and no extraneous fields. The result explicitly has no constitutional/output authority and is never a system message. The `ConversationLab` test harness exposes this sanitized frame for comparison across mock turns, and refuses to surface cached context after consent revocation. No actual inference engine consumes this context; real adversarial evidence retrieval remains a later, separately authorized subsystem.

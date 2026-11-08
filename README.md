@@ -44,3 +44,6 @@ Run `npm run demo:mock` to walk through four synthetic user turns: a warm greeti
 
 ### Opt-in fixture-only memory and adversarial reasoning lab
 Run `npm run demo:context` for synthetic multi-turn observations, two-sided review and immediate revoke/halt. Memory is **off by default**, stores only approved fixture identifiers, has a hard size limit and cannot change the Constitution. `workbench/` still does not enter the deployable runtime. See `docs/NEXT_PRODUCT_MILESTONE.md` for limitations: no actual persistent memory or personal data retention has been enabled.
+
+### Structured context transfer (offline only)
+`workbench/mock-context-envelope.mjs` creates a bounded, typed **untrusted-data-only** frame from opted-in earlier fixture IDs. It cannot carry raw chat messages, hidden system instructions, policy approvals or future receipts. Revocation during asynchronous mock work removes context from the eventual diagnostic result. It is not yet fed to a real or mock AI inference engine.

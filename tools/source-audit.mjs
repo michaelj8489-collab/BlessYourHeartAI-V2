@@ -31,6 +31,7 @@ export const SOURCE_ALLOWLIST = Object.freeze([
   'workbench/ephemeral-context.mjs',
   'workbench/two-sided-fixture-review.mjs',
   'workbench/conversation-lab.mjs',
+  'workbench/mock-context-envelope.mjs',
   'tests/context-lab.test.mjs',
   'tools/context-lab-demo.mjs',
   'tests/async-mock-host.test.mjs',

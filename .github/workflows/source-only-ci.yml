@@ -69,6 +69,8 @@ jobs:
           const r=JSON.parse(readFileSync('/tmp/v2-context-demo.json','utf8'));
           if(r.kind!=='SYNTHETIC_CONTEXT_AND_REVIEW' || r.defaultOptIn!==false ||
              r.retainedFixtureIds.join(',')!=='CHALLENGE,OPTIONS' ||
+             r.reports[0].contextPrior.length!==0 ||
+             r.reports[1].contextPrior.join(',')!=='CHALLENGE' ||
              r.reviewStatus!=='TWO_SIDED_SYNTHETIC_OBSERVATIONS' ||
              r.reviewHasWinner!==false || r.revokedCount!==0 ||
              r.haltedCount!==0 || r.halted!==true || r.delivered!==false ||

@@ -55,3 +55,6 @@ Inspect `workbench/async-mock-host.mjs`, `tests/async-mock-host.test.mjs` and `n
 
 ### Bounded context and adversarial review follow-up
 Try `npm run demo:context`; inspect `workbench/ephemeral-context.mjs`, `workbench/two-sided-fixture-review.mjs`, `workbench/conversation-lab.mjs`, `tests/context-lab.test.mjs`. Attempt consent forgery, out-of-order receipt contamination, retention after revoke or HALT_ALL, unrecognized unsafe text persistence and forged evidence certainty. These modules are non-runtime synthetic tests; review does **not** determine a winner or independently validate source credibility.
+
+### Context authority isolation test
+Review `workbench/mock-context-envelope.mjs` and appended `tests/context-lab.test.mjs`. Verify that old policy strings cannot enter typed context, receipt IDs cannot refer to future turns, revocation during a pending mock call removes cached observations, and no context is ever elevated to a system/developer instruction or packaged into the runtime.

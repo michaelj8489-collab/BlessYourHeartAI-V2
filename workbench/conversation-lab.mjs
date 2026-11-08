@@ -7,6 +7,7 @@
 import {AsyncMockWorkbench} from './async-mock-host.mjs';
 import {EphemeralContext} from './ephemeral-context.mjs';
 import {reviewFixtureEvidence} from './two-sided-fixture-review.mjs';
+import {prepareMockContextEnvelope} from './mock-context-envelope.mjs';
 
 const action=(status,snapshot)=>Object.freeze({status,context:snapshot,
   liveModelCalled:false,delivered:false});
@@ -14,8 +15,10 @@ const action=(status,snapshot)=>Object.freeze({status,context:snapshot,
 export class ConversationLab {
   #host;
   #context;
-  constructor({contextLimit=4}={}){
-    this.#host=new AsyncMockWorkbench();
+  constructor({contextLimit=4,port}={}){
+    // Port injection is test-only, and still passes independent exact-match
+    // screening; it cannot authorize real model output or runtime delivery.
+    this.#host=new AsyncMockWorkbench(port===undefined?{}:{port});
     this.#context=new EphemeralContext({limit:contextLimit});
   }
   get session(){return this.#host.session;}
@@ -40,6 +43,7 @@ export class ConversationLab {
   }
   async advance(){
     const active=this.#host.session.active;
+    const atStart=active?prepareMockContextEnvelope(this.context,{activeReceiptId:active.id}):null;
     const out=await this.#host.advance();
     const observation=active&&out.receiptId===active.id?
       this.#context.observe({
@@ -50,6 +54,11 @@ export class ConversationLab {
       // Diagnostic text stays in the workbench result only, never in memory.
       previewText:out.previewText,
       observation:observation.status,
+      // Revoke/halt during an outstanding turn removes any earlier context
+      // view from its diagnostic result; old metadata cannot resurface.
+      contextFrame:out.status==='OFFLINE_PREVIEW_ONLY' && this.context.enabled &&
+        !this.context.halted ? atStart : (active ?
+        prepareMockContextEnvelope({...this.context,enabled:false},{activeReceiptId:active.id}) : null),
       context:this.context,liveModelCalled:false,delivered:false
     });
   }
