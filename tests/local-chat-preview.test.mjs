@@ -64,3 +64,17 @@ test('terminal exposes explicit /skip command but declines it without a provider
  assert.ok(o.some(x=>x.status==='NO_FAILED_ACTIVE_TO_ABANDON'));
  assert.equal(o.at(-1).halted,true);
 });
+
+test('offline /retry explicitly processes an active receipt or reports no work',()=>{
+ const o=run(['/notice','/retry','Hi, Bless.','/retry','/exit']);
+ const statuses=o.filter(x=>x.type==='TURN').map(x=>x.status);
+ assert.deepEqual(statuses,['NO_ACTIVE_QUESTION','OFFLINE_PREVIEW_ONLY','NO_ACTIVE_QUESTION']);
+ assert.equal(o.at(-1).contextCount,0);
+ assert.ok(o.filter(x=>x.type==='TURN').every(x=>x.delivered===false));
+});
+test('offline /retry does not override a user pause',()=>{
+ const o=run(['/notice','Hi, Bless.','/pause','/retry','/resume','/exit']);
+ assert.ok(o.some(x=>x.status==='RETRY_REQUIRES_RESUME'));
+ assert.ok(o.some(x=>x.status==='RESUMED'));
+ assert.equal(o.at(-1).halted,true);
+});

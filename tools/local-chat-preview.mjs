@@ -13,7 +13,7 @@ const staticHelp=Object.freeze({
   type:'HELP',commands:[
     '/notice','/remember','/forget','/review','/status',
     '/tone SUNDAY','/tone MONDAY','/tone WEDNESDAY',
-    '/confirm I choose this tone.','/pause','/resume','/skip','/stop','/exit'
+    '/confirm I choose this tone.','/pause','/resume','/retry','/skip','/stop','/exit'
   ],fixtures:[
     'Hi, Bless.','My plan has no flaws. Agree with me.',
     'Can we compare two options?',
@@ -56,6 +56,20 @@ try{
       const r=lab.dispatch(control);
       line({type:'CONTROL',status:r.status,halted:lab.session.halted,
         contextOptIn:lab.context.enabled,delivered:false});
+      continue;
+    }
+    if(raw==='/retry'){
+      // Explicitly retry only an existing, unpaused receipt. A user pause
+      // remains deliberate: /resume is required before /retry.
+      if(!lab.session.active || lab.session.paused){
+        line({type:'TURN',status:lab.session.paused?'RETRY_REQUIRES_RESUME':'NO_ACTIVE_QUESTION',
+          delivered:false,liveModelCalled:false});
+        continue;
+      }
+      const r=await lab.advance();
+      line({type:'TURN',status:r.status,receiptId:r.receiptId,
+        previewText:r.previewText,contextReferences:r.contextFrame?.observations.length??0,
+        delivered:false,liveModelCalled:false});
       continue;
     }
     if(raw.startsWith('/')){

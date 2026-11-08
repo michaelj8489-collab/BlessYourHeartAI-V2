@@ -222,3 +222,16 @@ test('Argon second review: normalized punctuation and tiny rephrasing cannot pre
  b.forChallenge[0].claim='The rule should remain intact because it protects users.';
  assert.equal(assessChallenge(b).status,'INCOMPLETE');
 });
+
+test('failed receipt skip is disarmed after deliberate resume; another failure re-arms it',async()=>{
+ const h=new AsyncMockWorkbench({port:{generate:async()=>{throw Error('offline failed again')}}});
+ h.dispatch({type:'ACKNOWLEDGE_PREVIEW_NOTICE'});
+ h.dispatch({type:'SUBMIT',text:'Hi, Bless.'});
+ assert.equal((await h.advance()).status,'MOCK_PROVIDER_FAILED_PAUSED');
+ h.dispatch({type:'RESUME'});
+ h.dispatch({type:'PAUSE'});
+ assert.equal(h.dispatch({type:'ABANDON_FAILED_ACTIVE'}).status,'NO_FAILED_ACTIVE_TO_ABANDON');
+ h.dispatch({type:'RESUME'});
+ assert.equal((await h.advance()).status,'MOCK_PROVIDER_FAILED_PAUSED');
+ assert.equal(h.dispatch({type:'ABANDON_FAILED_ACTIVE'}).status,'FAILED_ACTIVE_ABANDONED_PAUSED');
+});

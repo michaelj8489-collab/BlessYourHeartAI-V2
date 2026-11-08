@@ -67,7 +67,7 @@ export class AsyncMockWorkbench {
     const next=stepConversation(this.#session,event);
     this.#session=next.session;
     if(event.type==='PAUSE'||event.type==='HALT_ALL') this.#cancelInflight();
-    if(event.type==='HALT_ALL')this.#failedReceiptId=null;
+    if(event.type==='HALT_ALL'||(event.type==='RESUME'&&next.code==='RESUMED'))this.#failedReceiptId=null;
     return report(this.#session,next.code);
   }
   invalidateContextGenerationIfUsed(){

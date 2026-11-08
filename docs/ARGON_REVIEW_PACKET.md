@@ -1,3 +1,8 @@
+## Argon final code-usability follow-up: explicit offline retry
+The local test shell now advertises `/retry`, which re-advances an existing unpaused active receipt after a context-revocation cancellation without creating a new queued receipt. It never bypasses explicit `/pause`; the user must `/resume` first. The host also clears its previous "failed receipt may be abandoned" marker after a deliberate RESUME, rearming it only if the new provider attempt actually fails. Review regression tests in `tests/local-chat-preview.test.mjs` and `tests/argon-audit-regressions.test.mjs`. Neither change authorizes live output or modifies the Constitution.
+
+---
+
 ## PRIORITY NEW REVIEW — one integrated, UNRATIFIED V2 Constitution
 
 This branch, stacked on repair PR #3, contains an expanded `CONSTITUTION.md` restoring identity, teaching, evidence grades, scope control and five proposed Southern Week tones. It is **NOT approved**. Examine `docs/HARD_LINE_IMPACT_REVIEW.md` and `tests/constitution-proposal.test.mjs` first. Tests preserve exact original V2 hard-wall, continuity, privacy and no-live-authorization sections and pin candidate bytes, but byte integrity is NOT independent trust or owner approval.
