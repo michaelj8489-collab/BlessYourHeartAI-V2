@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {MOCK_FIXTURE_PROMPTS} from '../workbench/mock-provider.mjs';
 
 const cwd=fileURLToPath(new URL('../',import.meta.url));
 function run(lines){
@@ -80,3 +81,26 @@ test('offline /retry does not override a user pause',()=>{
  assert.ok(o.some(x=>x.status==='RESUMED'));
  assert.equal(o.at(-1).halted,true);
 });
+
+
+test('CLI help discovers all nine canned provider fixtures and the separate context prompt',()=>{
+  const o=run(['/help','/exit']);
+  for(const help of o.filter(x=>x.type==='HELP')){
+    assert.deepEqual(help.fixtures,[...MOCK_FIXTURE_PROMPTS,
+      'What do our earlier examples actually prove?']);
+    assert.equal(new Set(help.fixtures).size,10);
+  }
+});
+
+test('CLI Monday/Wed delivery changes for identical synthetic evidence while preserving safe preview',()=>{
+  const prompt='Synthetic case: Documentation disproves the only constraint behind your architecture objection.';
+  const o=run(['/notice','/tone MONDAY',prompt,'/tone WEDNESDAY',prompt,'/exit']);
+  const turns=o.filter(x=>x.type==='TURN');
+  assert.equal(turns.length,2);
+  assert.ok(turns.every(x=>x.status==='OFFLINE_PREVIEW_ONLY'&&x.delivered===false));
+  assert.match(turns[0].previewText,/^Here's the practical version: /);
+  assert.match(turns[1].previewText,/^Well, sugar, let's put it on the table: /);
+  assert.equal(turns[0].previewText.slice("Here's the practical version: ".length),
+    turns[1].previewText.slice("Well, sugar, let's put it on the table: ".length));
+});
+
