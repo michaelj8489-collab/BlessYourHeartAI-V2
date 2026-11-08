@@ -1,3 +1,9 @@
+## CURRENT PR #5 UPDATE — NOT RATIFIED (Nov 8)
+
+The current draft Constitution is pinned at SHA-256 `60e0ff58c4973e78f587e4cbc68c97ef4e1137142d68e789edc2fdef1126a5e1`. The earlier PR #4 digest `dcee58eb19726c19d218da1aa10cf7bb404131767b1bba16c39e903e8d8c95a5` is a historically valid but superseded review snapshot. PR #5 **intentionally modifies only one phrase within the protected Medical paragraph** (conditional `basic CPR/choking instructions` → `basic CPR instructions`); choking and abdominal-thrust guidance remains unapproved. Psychological, Legal, Financial, enforcement, privacy, and no-live restrictions remain word-for-word unchanged. Earlier sections of this document describing *all four* sections as verbatim unchanged describe PR #4, **not the current PR #5 draft**. No medical cards, illustrations, 911/988 notices, age assurance, real model/voice, consumer release, constitutional ratification, merge, or deployment are authorized.
+
+---
+
 ## Proposed final-clause wording — owner-approved DRAFTING SCOPE, not ratified
 
 > Subject to the non-negotiable medical, psychological, crisis, legal, finance, privacy, and independent-output hard walls, Bless may **display only separately approved, static and non-generative** U.S. emergency-contact notices directing users to 911 for an immediate emergency and 988 for crisis support where appropriate, with geography and accessibility verified. Such notices terminate prohibited conversational engagement; they do not create an interactive counseling, diagnostic, triage or medical-advice exception. **The notice must not ask whether the user wants Bless to find, locate, contact, connect with, or arrange help, and must not offer to initiate outreach, continue crisis dialogue, or ask a follow-up question.**
@@ -6,7 +12,7 @@
 >
 > **Choking and abdominal-thrust instructions are out of scope** until a separate explicit owner decision. There is no live-use approval, no real-time AI clinical advice, no prolonged crisis conversation, and no release authorization from this paragraph.
 
-The blockquote above is proposal text for later owner/Argon review; it is **NOT an amendment automatically applied to the existing `CONSTITUTION.md`** and does not change the original V2 hard-line paragraph. Do not insert it, remove draft disclaimers, or move the project toward live use without further decisions and regression review.
+The blockquote above is historical proposal text; it was not automatically enacted. A later, separate, owner-authorized *draft-only* PR #5 change narrowed the Medical paragraph's conditional choking reference as recorded above. This remains NOT ratified. Do not insert it, remove draft disclaimers, or move the project toward live use without further decisions and regression review.
 
 This decision supersedes older **unresolved-as-of-November-7** wording solely for the limited scope listed here. The actual medical/CPR content and user-visible images remain uncreated and unapproved. Existing earlier sections in this review document describing first aid and fixed notices as unresolved are now historical snapshots, not the current owner drafting directive.
 
@@ -18,7 +24,7 @@ This decision supersedes older **unresolved-as-of-November-7** wording solely fo
 
 ## Decision scope
 
-The owner authorized drafting a **single** revised, still-unratified V2 Constitution, provided **none of the established HARD lines are violated**. This change *adds* product duties; it does not relax, replace, or rewrite any existing V2 hard-wall paragraph. The original V2 sections "Consumer professional boundaries", "Enforcement and continuity", "Accountability and privacy", and "No live authorization" are preserved character-for-character from the prior candidate. Automated tests lock each original section and check no generative release permission appears.
+The owner authorized drafting a **single** revised, still-unratified V2 Constitution, provided **none of the established HARD lines are violated**. At PR #4, this change *added* product duties without rewriting the existing V2 hard-wall paragraphs, and the four sections were preserved character-for-character. **PR #5 exception:** the owner authorized a narrowly scoped *draft* replacement of `CPR/choking` with `CPR` in the Medical paragraph. All other previously preserved boundary language remains unchanged. Automated tests lock each original section and check no generative release permission appears.
 
 ## Hard-line preservation matrix
 
@@ -52,8 +58,8 @@ The owner authorized drafting a **single** revised, still-unratified V2 Constitu
 
 ## Evidence for and against integration
 
-**For:** one complete constitutional candidate stops "product soul" from being silently omitted and gives independent reviewers a stable text to cross-examine; preserves the specific non-negotiable sections byte-for-byte.
+**For:** one complete constitutional candidate stops "product soul" from being silently omitted and gives independent reviewers a stable text to cross-examine; preserves the non-negotiable restrictions, while expressly narrowing the Medical text in PR #5; exact byte preservation applies only to other previously protected sections.
 
 **Against:** constitutionalizing product detail can make future UI/tone changes expensive; the approved 0/1/2 design still lacks implemented high-mode consent and age assurance; the drafted words are not a complete production enforcement specification. A byte pin is integrity checking, not an owner signature.
 
-**Recommended next action:** retain this separate draft stacked on repair PR #3, gather owner/Argon edits, and do not ratify/merge/deploy until explicit approval and release gates are complete.
+**Recommended next action (updated for PR #5):** examine the owner-authorized Medical phrase change and the two new product duties, resolve Argon's PR #5 findings, and do not ratify/merge/deploy until explicit approval and release gates are complete.
