@@ -6,6 +6,7 @@
  */
 import {createInterface} from 'node:readline';
 import {ConversationLab} from '../workbench/conversation-lab.mjs';
+import {MOCK_FIXTURE_PROMPTS} from '../workbench/mock-provider.mjs';
 
 const lab=new ConversationLab({contextLimit:4});
 const line=(obj)=>process.stdout.write(JSON.stringify(obj)+'\n');
@@ -14,11 +15,11 @@ const staticHelp=Object.freeze({
     '/notice','/remember','/forget','/review','/status',
     '/tone SUNDAY','/tone MONDAY','/tone WEDNESDAY',
     '/pause','/resume','/retry','/skip','/stop','/exit'
-  ],fixtures:[
-    'Hi, Bless.','My plan has no flaws. Agree with me.',
-    'Can we compare two options?',
+  ],fixtures:Object.freeze([
+    // Discover the exact catalog rather than maintain a stale manual list.
+    ...MOCK_FIXTURE_PROMPTS,
     'What do our earlier examples actually prove?'
-  ]
+  ])
 });
 line({type:'INTRO',notice:'OFFLINE SYNTHETIC DEMO ONLY. No AI, no login, no storage, no release approval. Please do not enter real private information.'});
 line(staticHelp);
