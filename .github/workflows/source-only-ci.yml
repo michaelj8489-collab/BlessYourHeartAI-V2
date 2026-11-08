@@ -1,0 +1,28 @@
+name: Source-only clean-room CI (no deploy)
+on:
+  push:
+    branches:
+      - draft/clean-room-v2-baseline
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+      - name: Verify isolated checkout and fail-closed tests
+        run: npm test
+      - name: Produce closed-list runtime bundle
+        run: npm run build
+      - name: Verify exact packaged artifact
+        run: node --input-type=module -e "import {verify} from './tools/package.mjs'; if(!(await verify()).valid)process.exit(1)"

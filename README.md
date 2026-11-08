@@ -1,2 +1,22 @@
-# BlessYourHeartAI-V2
-An adverserial AI that looks at you, looks at your questions, and tell you Bless your Heary!
+# Bless Your Heart AI — V2
+
+**Status: private, offline clean-room candidate. Not ratified, not deployed.**
+
+This repository was independently initialized with its own Git history. Only source files specifically selected from the reviewed clean-room candidate have been transferred as text. No old repository Git history, CORE archives, old response modules, previous model clients, or fallback policy assets were imported.
+
+### Run the offline checks
+- `npm test` — test the fail-closed preview, source-tree isolation, integrity behavior, and negative cases
+- `npm run build` — package **only** `CONSTITUTION.md`, `src/output-gate.mjs`, `src/offline-app.mjs`, plus a digest manifest, into `dist/candidate`.
+
+The preview deliberately cannot generate an ordinary AI answer. Without a trusted independent output reviewer, it returns a fixed unavailable notice. This is the intended safe state until future code is independently reviewed.
+
+### Governance and release restrictions
+
+- `CONSTITUTION.md` is a **proposal**, not an activated or approved governing policy.
+- The output gate is an **offline contract**, not a production safety control. Test-supplied booleans do not establish trust, and digest manifests alone do not prevent a malicious replacement of an entire bundle.
+- There is **no provider connection, online application, deployment configuration, previous-policy fallback, or automatic rollback path** in this repository at this time.
+- The historical repository must remain a separate audit archive. **Do not connect it as a dependency, submodule, package, deployment source, fallback, or source of credentials.**
+- Release requires authenticated independent policy integrity, real output review and host enforcement, no legacy rollback, verified deployment isolation, appropriate privacy controls, independent Argon/BlessGPT review, and explicit human-owner authorization.
+- Keep `main` as a reviewed baseline. This candidate is on a draft branch awaiting review; no merge or deployment is authorized.
+
+**Challenge the reasoning. Value the person. People before architecture.**
