@@ -58,3 +58,6 @@ Try `npm run demo:context`; inspect `workbench/ephemeral-context.mjs`, `workbenc
 
 ### Context authority isolation test
 Review `workbench/mock-context-envelope.mjs` and appended `tests/context-lab.test.mjs`. Verify that old policy strings cannot enter typed context, receipt IDs cannot refer to future turns, revocation during a pending mock call removes cached observations, and no context is ever elevated to a system/developer instruction or packaged into the runtime.
+
+### Context-aware mock reasoning checkpoint
+Run `npm run demo:reasoning` and inspect `workbench/mock-context-contract.mjs`, `workbench/mock-provider.mjs`, `workbench/mock-safety.mjs`, `workbench/conversation-lab.mjs`, `tests/contextual-reasoning.test.mjs`. Try malformed typed evidence, old policy prompts, reply substitution, receipt spoofing, and revocation mid-generation. Review is synthetic and fixed-output only, not proof of independent AI analysis.

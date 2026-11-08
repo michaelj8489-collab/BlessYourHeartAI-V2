@@ -33,6 +33,12 @@ export class ConversationLab {
       return action(this.#context.enable().status,this.context);
     }
     if(event.type==='REVOKE_CONTEXT'){
+      // A pending provider call may already hold older context. Invalidating
+      // its generation stops a late contextual preview after revocation.
+      if(this.#host.session.active && !this.#host.session.paused){
+        this.#host.dispatch({type:'PAUSE'});
+        this.#host.dispatch({type:'RESUME'});
+      }
       return action(this.#context.revoke().status,this.context);
     }
     // An attempt to bypass the context ledger via unrelated control fields
@@ -44,7 +50,7 @@ export class ConversationLab {
   async advance(){
     const active=this.#host.session.active;
     const atStart=active?prepareMockContextEnvelope(this.context,{activeReceiptId:active.id}):null;
-    const out=await this.#host.advance();
+    const out=await this.#host.advance({contextFrame:atStart});
     const observation=active&&out.receiptId===active.id?
       this.#context.observe({
         receiptId:out.receiptId,prompt:active.text,status:out.status

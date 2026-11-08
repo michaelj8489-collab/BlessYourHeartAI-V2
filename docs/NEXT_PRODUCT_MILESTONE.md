@@ -47,3 +47,9 @@ Next: build a provider-neutral session context contract with explicit proof that
 ## Context envelope checkpoint
 
 `prepareMockContextEnvelope` validates that an opted-in context contains only 1–8 prior fixture IDs, unique monotonically increasing receipt numbers, and no extraneous fields. The result explicitly has no constitutional/output authority and is never a system message. The `ConversationLab` test harness exposes this sanitized frame for comparison across mock turns, and refuses to surface cached context after consent revocation. No actual inference engine consumes this context; real adversarial evidence retrieval remains a later, separately authorized subsystem.
+
+## Context-informed mock response (offline only)
+
+The fourth permitted synthetic prompt, `What do our earlier examples actually prove?`, now exercises a true cross-turn code path: a typed prior-observation envelope reaches the in-memory canned model port, then a separately authored exact-match output checker validates the reply for that exact context. It distinguishes missing consent, no relevant evidence, one-sided evidence and the presence of both sides; it **cannot** decide factual truth or a policy winner. Revoking context during an outstanding mock call invalidates that response before it can surface. The new `workbench/mock-context-contract.mjs` rejects extra fields, instruction roles, altered authority flags and future receipts. `npm run demo:reasoning` and dedicated tests demonstrate this path.
+
+**Remaining:** No real language model, no real evidence scoring, no durable encrypted memory, no signed authority, no live classifier or independent review. Future engineering should focus on a human-understandable adversarial evidence interface, provenance/retention and tested isolation before any actual live provider.

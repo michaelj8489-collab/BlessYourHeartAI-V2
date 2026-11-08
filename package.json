@@ -14,6 +14,7 @@
     "demo:conversation": "node tools/conversation-demo.mjs",
     "demo:mock": "node tools/mock-conversation-demo.mjs",
     "demo:async": "node tools/async-mock-demo.mjs",
-    "demo:context": "node tools/context-lab-demo.mjs"
+    "demo:context": "node tools/context-lab-demo.mjs",
+    "demo:reasoning": "node tools/contextual-reasoning-demo.mjs"
   }
 }

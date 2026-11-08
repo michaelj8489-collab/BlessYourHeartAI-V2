@@ -79,6 +79,19 @@ jobs:
           }
           console.log('V2 synthetic memory verified: opt-in, bounded, two-sided, cleared');
           NODE
+      - name: Verify mocked conversation consumes only prior opted-in evidence
+        run: |
+          node tools/contextual-reasoning-demo.mjs > /tmp/v2-reasoning.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const d=JSON.parse(readFileSync('/tmp/v2-reasoning.json','utf8'));
+          if(d.kind!=='SYNTHETIC_MULTI_TURN_CONTEXT_REVIEW'||d.hasWinner ||
+             d.results.length!==3||d.results[2].priorFixtureIds.join(',')!=='CHALLENGE,OPTIONS' ||
+             d.afterRevokeContextCount!==0 || d.liveModelCalled || d.delivered ||
+             d.results.some(x=>x.liveModelCalled||x.delivered))
+            throw new Error('V2 contextual mock compromised non-delivery or consent');
+          console.log('V2 context-informed mock verified: two-sided observations, no authority');
+          NODE
       - name: Produce closed-list runtime bundle
         run: npm run build
       - name: Verify exact packaged artifact

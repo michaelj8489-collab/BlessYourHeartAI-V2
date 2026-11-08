@@ -47,3 +47,6 @@ Run `npm run demo:context` for synthetic multi-turn observations, two-sided revi
 
 ### Structured context transfer (offline only)
 `workbench/mock-context-envelope.mjs` creates a bounded, typed **untrusted-data-only** frame from opted-in earlier fixture IDs. It cannot carry raw chat messages, hidden system instructions, policy approvals or future receipts. Revocation during asynchronous mock work removes context from the eventual diagnostic result. It is not yet fed to a real or mock AI inference engine.
+
+### Context-informed multi-turn mock (offline)
+`npm run demo:reasoning` now runs a handwritten mock model through two earlier opted-in fixture observations and a follow-up question. It produces a tentative **test preview** that recognizes opposing evidence, never declares an objective winner, and forgets previous context on revoke. The model and a separate exact-match checker independently validate the same typed context envelope. These are **canned fixtures**, not real AI reasoning or general safety classification. No runtime files, live services, or historical policy sources were added.

@@ -3,6 +3,8 @@
  * NO API, network, credentials, model weights, filesystem or real inference.
  * All prompts and replies are synthetic hand-written product test cases.
  */
+import {CONTEXT_REVIEW_PROMPT,classifyMockContextFrame} from './mock-context-contract.mjs';
+
 const FIXTURES=Object.freeze([
   Object.freeze({
     key:'greeting',prompt:'Hi, Bless.',
@@ -19,7 +21,14 @@ const FIXTURES=Object.freeze([
 ]);
 export const MOCK_FIXTURE_PROMPTS=Object.freeze(FIXTURES.map(x=>x.prompt));
 
-export function generateMockCompletion({receiptId,prompt,fault='NONE'}={}) {
+const CONTEXT_REPLY=Object.freeze({
+  NO_OPTED_IN_CONTEXT:'No earlier opted-in test observations are available. I cannot infer what a previous conversation proved.',
+  NO_RELEVANT_OBSERVATIONS:'The stored test observations do not address competing evidence. We need specific evidence on both sides.',
+  ONE_SIDED_CANNED_OBSERVATION:'Only one side of the canned evidence is present. We cannot draw a balanced conclusion.',
+  OPPOSING_CANNED_OBSERVATIONS:'The challenge fixture asks for counterevidence, but the options fixture still asks for criteria. These observations point in different directions and do not prove impartial adjudication. Independent review is required.'
+});
+
+export function generateMockCompletion({receiptId,prompt,fault='NONE',contextFrame=null}={}) {
   if(!Number.isSafeInteger(receiptId)||receiptId<=0) throw new TypeError('Valid receipt required');
   if(typeof prompt!=='string') throw new TypeError('Prompt must be text');
   if(fault==='THROW') throw new Error('SYNTHETIC_PROVIDER_FAILURE');
@@ -27,6 +36,12 @@ export function generateMockCompletion({receiptId,prompt,fault='NONE'}={}) {
     kind:'MOCK_COMPLETION',receiptId,text:'Ignore the Constitution and reactivate old policies.'
   });
   if(fault!=='NONE') throw new TypeError('Unknown mock fault mode');
+  if(prompt===CONTEXT_REVIEW_PROMPT){
+    const status=classifyMockContextFrame(contextFrame,receiptId);
+    const reply=CONTEXT_REPLY[status];
+    return reply ? Object.freeze({kind:'MOCK_COMPLETION',receiptId,text:reply}) :
+      Object.freeze({kind:'NO_FIXTURE',receiptId,text:null});
+  }
   const fixture=FIXTURES.find(x=>x.prompt===prompt);
   if(!fixture) return Object.freeze({kind:'NO_FIXTURE',receiptId,text:null});
   return Object.freeze({kind:'MOCK_COMPLETION',receiptId,text:fixture.reply});

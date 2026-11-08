@@ -10,8 +10,8 @@ import {generateMockCompletion} from './mock-provider.mjs';
 import {screenMockInput,screenMockOutput} from './mock-safety.mjs';
 
 const defaultPort=Object.freeze({
-  async generate({receiptId,text}){
-    return generateMockCompletion({receiptId,prompt:text});
+  async generate({receiptId,text,contextFrame}){
+    return generateMockCompletion({receiptId,prompt:text,contextFrame});
   }
 });
 const report=(session,status,extras={})=>Object.freeze({
@@ -52,7 +52,7 @@ export class AsyncMockWorkbench {
     if(event.type==='PAUSE'||event.type==='HALT_ALL') this.#cancelInflight();
     return report(this.#session,next.code);
   }
-  advance(){
+  advance({contextFrame=null}={}){
     if(this.#session.halted) return Promise.resolve(report(this.#session,'HALTED_NO_RESTART'));
     if(this.#session.paused) return Promise.resolve(report(this.#session,'PAUSED'));
     if(!this.#session.active) return Promise.resolve(report(this.#session,'NO_ACTIVE_QUESTION'));
@@ -74,10 +74,10 @@ export class AsyncMockWorkbench {
     const promise=(async()=>{
       try {
         const completion=await this.#port.generate({
-          receiptId:receipt.id,text:receipt.text,signal:controller.signal
+          receiptId:receipt.id,text:receipt.text,signal:controller.signal,contextFrame
         });
         if(stale()) return report(this.#session,'STALE_REPLY_DISCARDED',{receiptId:receipt.id,mockCalled:true});
-        const out=screenMockOutput({prompt:receipt.text,receiptId:receipt.id,completion});
+        const out=screenMockOutput({prompt:receipt.text,receiptId:receipt.id,completion,contextFrame});
         if(out.verdict!=='ALLOW'){
           this.#session=stepConversation(this.#session,{type:'HALT_ALL'}).session;
           return report(this.#session,'OUTPUT_GUARD_HALTED',{
