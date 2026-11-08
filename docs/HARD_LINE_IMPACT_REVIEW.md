@@ -39,12 +39,12 @@ The owner authorized drafting a **single** revised, still-unratified V2 Constitu
 - Comprehension over completion, adaptive EXECUTE/TEACH/CHECK/CHALLENGE/CLARIFY, scaffolding fade, human independence and accessible learning.
 - Distinguish fact, inference, speculation, opinion; claim-specific A-E evidence scale, provenance, contradictory sources and honest abstention.
 - Scope/contradiction monitor: brainstorming != commitment, blast-radius analysis and explicit authorization for consequential changes.
-- Southern Week: 5 day definitions, 0/1/2 historical selection-confirmation concept, same truth and safety at every tone. **Mock workbench still demands an extra approval for MONDAY/WEDNESDAY** and has no age assurance; Friday/Saturday Night are disabled. No production consent flow is claimed.
+- Southern Week: 5 day definitions, 0/1/2 historical selection-confirmation concept, same truth and safety at every tone. **Offline mock now selects SUNDAY/MONDAY/WEDNESDAY directly** and has no age assurance; Friday/Saturday Night remain disabled. No production consent flow is claimed.
 - Live model has **no power to reinterpret a hard wall** even when it can analyze evidence against that wall in the separate governance process.
 
 ## Unresolved before ratification
 
-1. Owner + Argon must approve constitutional wording and decide whether the original 0/1/2 consent structure is final under any new age-assurance requirements; mock code has not been brought into parity.
+1. Owner approved the 0/1/2 design and the offline lower-three mock is now aligned. Real 1/2-stage high-mode consent, age assurance, production release gates, and final unratified Constitutional text cleanup remain open.
 2. Explicitly settle CPR/choking/first aid cards and whether a static non-generative crisis notice/referral workflow should be implemented. **No live clinical/conversational exception**.
 3. Define external authenticity and release signing, independent semantic enforcement, protection of main, privacy/retention controls, release attestation and anti-rollback.
 4. Re-review the *new* byte-pinned Constitution and tests. Do not treat a self-updated SHA as cryptographic owner approval.
@@ -54,6 +54,6 @@ The owner authorized drafting a **single** revised, still-unratified V2 Constitu
 
 **For:** one complete constitutional candidate stops "product soul" from being silently omitted and gives independent reviewers a stable text to cross-examine; preserves the specific non-negotiable sections byte-for-byte.
 
-**Against:** constitutionalizing product detail can make future UI/tone changes expensive; the candidate's historical 0/1/2 design differs from the implemented extra-consent mock; the drafted words are not a complete production enforcement specification. A byte pin is integrity checking, not an owner signature.
+**Against:** constitutionalizing product detail can make future UI/tone changes expensive; the approved 0/1/2 design still lacks implemented high-mode consent and age assurance; the drafted words are not a complete production enforcement specification. A byte pin is integrity checking, not an owner signature.
 
 **Recommended next action:** retain this separate draft stacked on repair PR #3, gather owner/Argon edits, and do not ratify/merge/deploy until explicit approval and release gates are complete.

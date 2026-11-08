@@ -1,3 +1,13 @@
+## Nov 8 — OWNER APPROVED SOUTHERN WEEK 0/1/2 DESIGN, OFFLINE PARITY ONLY
+
+The owner answered **"Si"** to adopting 0 confirmations for **SUNDAY/MONDAY/WEDNESDAY**, 1 explicit confirmation for **FRIDAY**, and 2 sequential separate confirmations for **SATURDAY NIGHT!**, and explicitly authorized aligning the offline test code. This is **design + offline engineering approval only**, not a constitutional ratification, merge, deployment, release or permission for live provider calls.
+
+**Verified offline implementation at `04cf78223edac0fa24b3b6273f505647eaa109eb`:** Sunday/Monday/Wednesday switch directly with no pending confirmation; canned mock provider and independent output checker continue to enforce the selected low tone. Switching tone while a synthetic provider turn is in flight invalidates its old reply and preserves the active question for safe retry. `TONE_CONFIRMATION_STEPS` documents 0/1/2. FRIDAY and SATURDAY_NIGHT remain **fully disabled** because real age assurance and sequential 1/2-stage consent checks do not exist. No high-intensity mode can be unlocked by repeated `/confirm` commands or self-asserted flags.
+
+**Unratified Constitution:** Its 0/1/2 proposal already states the approved design. A now-outdated sentence still describes the prior Monday/Wednesday extra-confirmation mock mismatch. That sentence is **historical draft commentary, not current implementation status**, to be cleaned up only in a separately reviewed Constitution wording pass with a freshly verified SHA-256 pin. All original hard walls, crisis follow-up prohibition, privacy rules, HALT_ALL, and no-deployment restrictions remain unchanged. Nothing in this record authorizes final constitutional adoption.
+
+---
+
 ## 2026-11-08 — OWNER CLARIFICATION: BLOCK conversational suicide-prevention follow-up wording
 
 Owner identified the exact **kind** of previously flagged wording: suicide-prevention language that asks the user whether they need Bless to **find help, contact help, or locate somebody for them**. This was a design objection to an interactive crisis-support invitation, NOT a rejection of the one-way 911/988 static notice previously approved for drafting.

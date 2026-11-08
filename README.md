@@ -1,3 +1,9 @@
+## Owner's Southern Week tone approval — offline implementation only
+
+Owner approved 0/1/2 confirmation design on Nov 8: Sunday, Monday, Wednesday direct; Friday one confirmation; Saturday Night two separate. The offline workbench has been updated for the low three and tests now check in-flight tone changes; high tones remain disabled without age assurance and separate full consent engineering. Nothing ratified or deployed. See `docs/DECISION_TRACE.md` for exact boundary and the unratified Constitution's still-outdated mock-mismatch draft note.
+
+---
+
 ## Current branch: integrated V2 Constitution — STILL UNRATIFIED
 
 The draft `draft/integrated-constitution-owner-review-2026-11-08` contains ONE newly expanded `CONSTITUTION.md` candidate with Bless's identity, pedagogy, evidence grading, scope safeguards and five Southern Week definitions. **This is a founder/Argon REVIEW CANDIDATE only**, not ratification, deployment or permission to run a real model. The original proposed professional hard walls, continuity, privacy and no-live-release paragraphs remain verbatim and are locked by `tests/constitution-proposal.test.mjs`. `docs/HARD_LINE_IMPACT_REVIEW.md` inventories preservation and unresolved CPR, first-aid, static crisis and tone-consent decisions. The output gate remains HALT_ALL. The previous addendum is comparison evidence, not a second operative policy.

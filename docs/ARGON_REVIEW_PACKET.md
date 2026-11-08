@@ -1,3 +1,9 @@
+## Nov 8: owner Southern Week decision and offline tests — supersedes prior mock mismatch commentary
+
+Owner approved **SUNDAY/MONDAY/WEDNESDAY = 0**, **FRIDAY = 1**, **SATURDAY NIGHT! = 2** confirmations as the design direction. The offline workbench now directly selects the lower three, with race tests ensuring old in-flight output is discarded and the question preserved. Friday/Saturday Night remain disabled; no age assurance or usable high-mode 1/2-stage consent UI exists. See code on PR #4 at `04cf78223edac0fa24b3b6273f505647eaa109eb`. The unratified Constitution has an obsolete explanatory sentence saying the mock is still mismatched; that sentence is not evidence of current behavior and requires a separate reviewed constitutional drafting cleanup (with a newly verified byte pin). The source, age-gate, professional hard lines, crisis notice limitation, no-release gate and original founding repo boundaries remain unchanged.
+
+---
+
 ## Argon review: owner's exact concern about suicide/crisis follow-up wording
 
 Owner explicitly identified the rejected **type of wording** as any question offering to find or contact help for a potentially suicidal person. They do not want the AI to offer to search for support, contact people, arrange help, or continue the chat after a fixed crisis referral. The one-way static 911/988 referral **remains approved only as a proposed design**, not as deployed clinical support. Examine `docs/DECISION_TRACE.md` and `docs/HARD_LINE_IMPACT_REVIEW.md`. Verify the eventual fixed notice contains no question or disguised "Would you like me to help..." invitation; test paraphrases, multi-turn persistence, and generated-output leakage before any real release. This is a human product boundary, not a rule to discourage anyone from seeking real emergency/human support.
