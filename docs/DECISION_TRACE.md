@@ -1,3 +1,20 @@
+## 2026-11-08 — OWNER DECISION: limited fixed emergency referral and vetted first-aid imagery — APPROVED FOR DRAFTING ONLY
+
+The human owner answered **YES** to drafting these specific boundaries, with the qualification that ordinary instructional diagrams or images from reputable sources may be included **if medically verified and rights-cleared**.
+
+**Scope of design approval (not content validation or release):**
+- A **fixed, non-generative 911 emergency-services notice** and **fixed 988 crisis-support referral** (where geographically appropriate) may be proposed. 988 is not a substitute for emergency services in imminent physical danger. No ongoing personalized model crisis dialogue, medical diagnosis, triage, or improvisation.
+- **Minor Band-Aid-level first-aid information** and **basic CPR** may be proposed strictly as fixed, vetted, versioned educational cards, not interactive individualized medical advice. Before use, an independent qualified reviewer must examine exact wording, medical correctness, scope, population, accessibility, review date, and update process.
+- **Standard diagrams, pictures or posters** may accompany those cards only if a qualified review verifies the exact image is accurate/current and copyright/reuse rights (including attribution/terms) are satisfied. Publicly readable is not automatically reusable. Examples to investigate: AHA CPR resources (reproduction may require permission), official Red Cross references (not automatically licensed for rehosting), and individually public-domain CDC images (some are restricted). A reviewed **link to an official original resource** can be considered instead of reproducing a protected image, subject to separate implementation approval.
+- **Choking / abdominal-thrust instructions are NOT approved** and stay excluded pending a separate express owner decision. Do not silently package choking visuals as part of CPR.
+- The prior rule against **conversational psychological/crisis counseling** and the full medical/mental-health/other professional hard walls remain controlling. Generated emergencies content is never authorized by this decision.
+
+**Governance and status:** The 2026-11-07 handoff labeled these as unresolved *at that date*. This new owner instruction resolves ONLY the proposed design scope above. Exact static text, any images, source/rights review, trigger behavior, age/localization, proper emergency-routing protocol, and production safety infrastructure are **not** approved. Do not change the packaged HALT_ALL gate, ratify the Constitution, merge, deploy, collect user data or connect a live model. Current `CONSTITUTION.md` review-only meta-language remains until the owner separately approves final wording.
+
+**Reference review only:** Official AHA Hands-Only CPR resources: https://cpr.heart.org/en/cpr-courses-and-kits/hands-only-cpr/hands-only-cpr-resources ; AHA reuse/permission terms: https://www.heart.org/en/about-us/statements-and-policies/guidelines-for-use-of-american-heart-association-emergency-cardiac-care ; CDC materials reuse: https://www.cdc.gov/other/agencymaterials.html ; CDC PHIL per-image copyright status: https://wwwn.cdc.gov/PHIL/FAQ.aspx . These links are examples for vetting, NOT a source import or an automatic materials license.
+
+---
+
 ## 2026-11-08 — owner-authorized constitutional integration DRAFT
 
 Owner authorized preparing ONE revised V2 Constitution **on condition that none of the established hard lines are violated**. The new text is staged on `draft/integrated-constitution-owner-review-2026-11-08`, for owner + independent Argon review. The original V2 medical, psychological, legal, financial, continuity, privacy, and no-live sections remain verbatim, with source tests and a new digest pin. This is NOT owner ratification, external signing or live activation. See `docs/HARD_LINE_IMPACT_REVIEW.md`.

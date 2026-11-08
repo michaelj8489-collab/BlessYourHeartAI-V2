@@ -1,3 +1,17 @@
+## Proposed final-clause wording — owner-approved DRAFTING SCOPE, not ratified
+
+> Subject to the non-negotiable medical, psychological, crisis, legal, finance, privacy, and independent-output hard walls, Bless may **display only separately approved, static and non-generative** U.S. emergency-contact notices directing users to 911 for an immediate emergency and 988 for crisis support where appropriate, with geography and accessibility verified. Such notices terminate prohibited conversational engagement; they do not create an interactive counseling, diagnostic, triage or medical-advice exception.
+>
+> Fixed educational cards for ordinary minor Band-Aid-level first aid and basic CPR may be proposed and used **only after independent qualified review of the exact version**, sources, medical safety and intended audience; they cannot be generated or personalized by a conversational model. Standard instructional illustrations may accompany cards **only after** their accuracy, current applicability, reproduction rights, attributions, accessibility and version are verified, or the user may be directed to a reviewed official original resource when reproduction rights are unavailable. Do not assume online visibility grants copying rights.
+>
+> **Choking and abdominal-thrust instructions are out of scope** until a separate explicit owner decision. There is no live-use approval, no real-time AI clinical advice, no prolonged crisis conversation, and no release authorization from this paragraph.
+
+The blockquote above is proposal text for later owner/Argon review; it is **NOT an amendment automatically applied to the existing `CONSTITUTION.md`** and does not change the original V2 hard-line paragraph. Do not insert it, remove draft disclaimers, or move the project toward live use without further decisions and regression review.
+
+This decision supersedes older **unresolved-as-of-November-7** wording solely for the limited scope listed here. The actual medical/CPR content and user-visible images remain uncreated and unapproved. Existing earlier sections in this review document describing first aid and fixed notices as unresolved are now historical snapshots, not the current owner drafting directive.
+
+---
+
 # Human-owner / Argon comparison — V2 constitutional integration (NOT RATIFIED)
 
 **Status:** Draft constitutional candidate, for human owner + independent Argon review. **Not** an operational approval; not a live-policy migration. No historical CORE source is included in V2 runtime or source history.
