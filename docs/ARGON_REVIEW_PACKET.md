@@ -52,3 +52,6 @@ Inspect `workbench/mock-provider.mjs`, `workbench/mock-safety.mjs`, `workbench/m
 
 ### Async provider-port review
 Inspect `workbench/async-mock-host.mjs`, `tests/async-mock-host.test.mjs` and `npm run demo:async`. Attack simultaneous requests, stale replies after PAUSE/HALT_ALL, forged receipt completion, provider throwing, malformed output, and surprise extra modules in runtime. No live transport exists.
+
+### Bounded context and adversarial review follow-up
+Try `npm run demo:context`; inspect `workbench/ephemeral-context.mjs`, `workbench/two-sided-fixture-review.mjs`, `workbench/conversation-lab.mjs`, `tests/context-lab.test.mjs`. Attempt consent forgery, out-of-order receipt contamination, retention after revoke or HALT_ALL, unrecognized unsafe text persistence and forged evidence certainty. These modules are non-runtime synthetic tests; review does **not** determine a winner or independently validate source credibility.

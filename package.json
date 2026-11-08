@@ -13,6 +13,7 @@
     "demo": "node tools/preview.mjs",
     "demo:conversation": "node tools/conversation-demo.mjs",
     "demo:mock": "node tools/mock-conversation-demo.mjs",
-    "demo:async": "node tools/async-mock-demo.mjs"
+    "demo:async": "node tools/async-mock-demo.mjs",
+    "demo:context": "node tools/context-lab-demo.mjs"
   }
 }

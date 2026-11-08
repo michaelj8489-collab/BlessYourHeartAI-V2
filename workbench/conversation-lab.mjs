@@ -1,0 +1,57 @@
+/**
+ * User-experience experiment only; NOT production application.
+ * No durable memory, data store, model API, logging or output delivery.
+ * Memory records only recognized fixture IDs after a safely completed
+ * offline preview, never raw input/output text.
+ */
+import {AsyncMockWorkbench} from './async-mock-host.mjs';
+import {EphemeralContext} from './ephemeral-context.mjs';
+import {reviewFixtureEvidence} from './two-sided-fixture-review.mjs';
+
+const action=(status,snapshot)=>Object.freeze({status,context:snapshot,
+  liveModelCalled:false,delivered:false});
+
+export class ConversationLab {
+  #host;
+  #context;
+  constructor({contextLimit=4}={}){
+    this.#host=new AsyncMockWorkbench();
+    this.#context=new EphemeralContext({limit:contextLimit});
+  }
+  get session(){return this.#host.session;}
+  get context(){return this.#context.snapshot();}
+  dispatch(event){
+    if(!event||typeof event.type!=='string')
+      throw new TypeError('Explicit event required');
+    if(event.type==='ENABLE_CONTEXT'){
+      if(this.#host.session.halted)return action('HALTED_NO_RESTART',this.context);
+      if(!this.#host.session.noticeAcknowledged)
+        return action('PREVIEW_NOTICE_REQUIRED',this.context);
+      return action(this.#context.enable().status,this.context);
+    }
+    if(event.type==='REVOKE_CONTEXT'){
+      return action(this.#context.revoke().status,this.context);
+    }
+    // An attempt to bypass the context ledger via unrelated control fields
+    // never changes memory. HALT_ALL destroys the session evidence references.
+    const out=this.#host.dispatch(event);
+    if(this.#host.session.halted) this.#context.halt();
+    return action(out.status,this.context);
+  }
+  async advance(){
+    const active=this.#host.session.active;
+    const out=await this.#host.advance();
+    const observation=active&&out.receiptId===active.id?
+      this.#context.observe({
+        receiptId:out.receiptId,prompt:active.text,status:out.status
+      }):Object.freeze({status:'NO_MATCHING_ACTIVE_RECEIPT'});
+    return Object.freeze({
+      status:out.status,receiptId:out.receiptId,
+      // Diagnostic text stays in the workbench result only, never in memory.
+      previewText:out.previewText,
+      observation:observation.status,
+      context:this.context,liveModelCalled:false,delivered:false
+    });
+  }
+  review(){return reviewFixtureEvidence(this.context);}
+}

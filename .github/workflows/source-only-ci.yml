@@ -61,6 +61,22 @@ jobs:
              r.finalStatus!=='HALTED_NO_RESTART') throw new Error('Async cancellation safety test failed');
           console.log('V2 async mock cancellation verified; no stale reply delivered');
           NODE
+      - name: Verify opt-in synthetic memory and two-sided reasoning
+        run: |
+          node tools/context-lab-demo.mjs > /tmp/v2-context-demo.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const r=JSON.parse(readFileSync('/tmp/v2-context-demo.json','utf8'));
+          if(r.kind!=='SYNTHETIC_CONTEXT_AND_REVIEW' || r.defaultOptIn!==false ||
+             r.retainedFixtureIds.join(',')!=='CHALLENGE,OPTIONS' ||
+             r.reviewStatus!=='TWO_SIDED_SYNTHETIC_OBSERVATIONS' ||
+             r.reviewHasWinner!==false || r.revokedCount!==0 ||
+             r.haltedCount!==0 || r.halted!==true || r.delivered!==false ||
+             r.realModelCalls!==false || r.reports.some(x=>x.delivered||x.liveModelCalled)){
+               throw new Error('Synthetic context/review test contract failed');
+          }
+          console.log('V2 synthetic memory verified: opt-in, bounded, two-sided, cleared');
+          NODE
       - name: Produce closed-list runtime bundle
         run: npm run build
       - name: Verify exact packaged artifact

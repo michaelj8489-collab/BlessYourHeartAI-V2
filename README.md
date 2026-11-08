@@ -41,3 +41,6 @@ Run `npm run demo:mock` to walk through four synthetic user turns: a warm greeti
 
 ### Async provider-port and cancellation simulation
 `npm run demo:async` demonstrates a simulated delayed mock completion arriving **after HALT_ALL**; it is discarded. `workbench/async-mock-host.mjs` uses a provider-neutral test port with receipt matching, single in-flight work, AbortController and stale-result suppression, **not** a real model connection. The workbench is absent from the runtime package.
+
+### Opt-in fixture-only memory and adversarial reasoning lab
+Run `npm run demo:context` for synthetic multi-turn observations, two-sided review and immediate revoke/halt. Memory is **off by default**, stores only approved fixture identifiers, has a hard size limit and cannot change the Constitution. `workbench/` still does not enter the deployable runtime. See `docs/NEXT_PRODUCT_MILESTONE.md` for limitations: no actual persistent memory or personal data retention has been enabled.

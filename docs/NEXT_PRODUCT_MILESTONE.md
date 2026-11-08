@@ -33,3 +33,13 @@ Next: a provider-neutral port contract and more realistic mocked cancellation/ti
 A non-runtime asynchronous host now accepts a test port implementing `generate({receiptId,text,signal})` and protects FIFO session receipts. Duplicate advancement cannot start a second in-flight task. PAUSE invalidates a delayed reply and permits safe retry; HALT_ALL aborts, discards any late result and clears queued work; forged completion events are rejected. Malformed replies cause a full offline halt. All previewed replies remain test diagnostics, not user delivery.
 
 Next: design privacy-safe short-lived session records, bounded conversation history and evidence-for/evidence-against review without transcript retention by default. Only after owner approvals should any transport or live model ever be considered.
+
+## Bounded opt-in context and two-sided review milestone (offline workbench only)
+
+- \`workbench/ephemeral-context.mjs\` is an opt-in **memory of fixture IDs only**, in the current Node process. It stores no raw user transcript, output text, personal profile or file. Default OFF, cap 1–8 recent observations, immediate revoke/clear, permanently cleared on halt, and no disk/network operations.
+- \`workbench/conversation-lab.mjs\` joins the new async mock host with that ledger. It records only an allowed synthetic fixture ID **after** the corresponding mock turn safely completes. A blocked request, stale reply or error is not remembered.
+- \`workbench/two-sided-fixture-review.mjs\` presents **two-sided observations** about a canned reasoning capability claim, using fixture behavior in the current opted-in context. It cannot judge factual truth, rank policy interpretations, declare a winner or amend the Constitution. It is not actual long-term evidence analysis.
+- \`npm run demo:context\` shows two synthetic turns, contrasting observations, revoke, and final halt. No real model calls, no production memory, and no runtime package changes.
+- **Privacy gap:** the underlying offline conversation queue still holds raw active/pending messages temporarily in memory until completed/cleared. This prototype cannot promise privacy for real users. It does not implement authentication, consent records, retention timeouts, encrypted storage, deletion verification, or independent evidence provenance.
+
+Next: build a provider-neutral session context contract with explicit proof that untrusted history cannot acquire constitutional authority, mock multi-turn use of bounded context, and test prompt-injection attempts; still no live transport without approval.
