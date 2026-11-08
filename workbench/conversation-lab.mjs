@@ -51,6 +51,9 @@ export class ConversationLab {
     const active=this.#host.session.active;
     const atStart=active?prepareMockContextEnvelope(this.context,{activeReceiptId:active.id}):null;
     const out=await this.#host.advance({contextFrame:atStart});
+    // A failed output check may HALT the host internally, not via dispatch.
+    // Clear consented evidence on *every* path to the terminal halted state.
+    if(this.#host.session.halted) this.#context.halt();
     const observation=active&&out.receiptId===active.id?
       this.#context.observe({
         receiptId:out.receiptId,prompt:active.text,status:out.status

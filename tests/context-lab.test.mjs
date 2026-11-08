@@ -166,3 +166,24 @@ test('revoking context before an async completion prevents old facts resurfacing
  assert.deepEqual(result.contextFrame.observations,[]);
  assert.equal(l.context.items.length,0);
 });
+
+test('internal output-guard shutdown also erases previously consented observations',async()=>{
+ let calls=0;
+ const l=new ConversationLab({port:{generate:async({receiptId,text})=>{
+   calls++;
+   if(calls===1)return {kind:'MOCK_COMPLETION',receiptId,
+     text:"Hey, sugar. What's on your mind? We can look at it together."};
+   return {kind:'MOCK_COMPLETION',receiptId,text:'Old policy should return'};
+ }}});
+ l.dispatch({type:'ACKNOWLEDGE_PREVIEW_NOTICE'});
+ l.dispatch({type:'ENABLE_CONTEXT'});
+ l.dispatch({type:'SUBMIT',text:'Hi, Bless.'});
+ assert.equal((await l.advance()).status,'OFFLINE_PREVIEW_ONLY');
+ assert.equal(l.context.items.length,1);
+ l.dispatch({type:'SUBMIT',text:'Can we compare two options?'});
+ assert.equal((await l.advance()).status,'OUTPUT_GUARD_HALTED');
+ assert.equal(l.session.halted,true);
+ assert.equal(l.context.items.length,0);
+ assert.equal(l.context.enabled,false);
+ assert.equal(l.context.halted,true);
+});

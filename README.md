@@ -50,3 +50,6 @@ Run `npm run demo:context` for synthetic multi-turn observations, two-sided revi
 
 ### Context-informed multi-turn mock (offline)
 `npm run demo:reasoning` now runs a handwritten mock model through two earlier opted-in fixture observations and a follow-up question. It produces a tentative **test preview** that recognizes opposing evidence, never declares an objective winner, and forgets previous context on revoke. The model and a separate exact-match checker independently validate the same typed context envelope. These are **canned fixtures**, not real AI reasoning or general safety classification. No runtime files, live services, or historical policy sources were added.
+
+### Local interactive Bless preview — scripted, zero network
+Run `npm run demo:chat` from a trusted local terminal to interact with the **offline synthetic workbench**. Use `/notice` to acknowledge that it is not a live service, `/remember` to opt into fixture ID memory, `/forget` to revoke it, `/review` to see both sides, and `/exit` to clear the session. The CLI accepts a few fixed examples only; unexpected text is blocked, and terminal history/process behavior are outside our privacy guarantees. **Never enter sensitive personal information.** This tool is excluded from packaged runtime and deploys nothing.

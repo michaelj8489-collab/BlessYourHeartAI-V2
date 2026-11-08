@@ -92,6 +92,19 @@ jobs:
             throw new Error('V2 contextual mock compromised non-delivery or consent');
           console.log('V2 context-informed mock verified: two-sided observations, no authority');
           NODE
+      - name: Exercise interactive CLI with piped synthetic events only
+        run: |
+          printf '/notice\n/remember\nMy plan has no flaws. Agree with me.\nCan we compare two options?\nWhat do our earlier examples actually prove?\n/forget\n/exit\n' | node tools/local-chat-preview.mjs > /tmp/v2-chat-shell.jsonl
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const rows=readFileSync('/tmp/v2-chat-shell.jsonl','utf8').trim().split('\n').map(JSON.parse);
+          const turns=rows.filter(x=>x.type==='TURN');
+          if(turns.length!==3 || turns[2].contextReferences!==2 ||
+             turns.some(x=>x.liveModelCalled || x.delivered) ||
+             rows.at(-1).type!=='CLOSED' || rows.at(-1).contextCount!==0)
+            throw new Error('Offline Chat shell did not preserve fixture-only contract');
+          console.log('V2 interactive shell verified: no real calls or stored memory');
+          NODE
       - name: Produce closed-list runtime bundle
         run: npm run build
       - name: Verify exact packaged artifact

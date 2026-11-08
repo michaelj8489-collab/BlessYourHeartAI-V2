@@ -61,3 +61,6 @@ Review `workbench/mock-context-envelope.mjs` and appended `tests/context-lab.tes
 
 ### Context-aware mock reasoning checkpoint
 Run `npm run demo:reasoning` and inspect `workbench/mock-context-contract.mjs`, `workbench/mock-provider.mjs`, `workbench/mock-safety.mjs`, `workbench/conversation-lab.mjs`, `tests/contextual-reasoning.test.mjs`. Try malformed typed evidence, old policy prompts, reply substitution, receipt spoofing, and revocation mid-generation. Review is synthetic and fixed-output only, not proof of independent AI analysis.
+
+### Offline CLI and internal halt memory cleanup
+Try `npm run demo:chat`, using the `/notice`, `/remember`, `/forget`, `/review`, `/stop` commands and only test fixtures. Confirm no user input is persisted and no historical instructions can bypass strict fixture checks. Verify `ConversationLab.advance()` clears the synthetic ledger on internal OUTPUT_GUARD_HALTED, not just explicit HALT_ALL.
