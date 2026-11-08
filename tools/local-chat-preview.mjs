@@ -13,7 +13,7 @@ const staticHelp=Object.freeze({
   type:'HELP',commands:[
     '/notice','/remember','/forget','/review','/status',
     '/tone SUNDAY','/tone MONDAY','/tone WEDNESDAY',
-    '/confirm I choose this tone.','/pause','/resume','/stop','/exit'
+    '/confirm I choose this tone.','/pause','/resume','/skip','/stop','/exit'
   ],fixtures:[
     'Hi, Bless.','My plan has no flaws. Agree with me.',
     'Can we compare two options?',
@@ -47,6 +47,7 @@ try{
       raw==='/forget'?{type:'REVOKE_CONTEXT'}:
       raw==='/pause'?{type:'PAUSE'}:
       raw==='/resume'?{type:'RESUME'}:
+      raw==='/skip'?{type:'ABANDON_FAILED_ACTIVE'}:
       raw==='/stop'?{type:'HALT_ALL'}:
       raw.startsWith('/tone ')?{type:'REQUEST_TONE',tone:raw.slice(6)}:
       raw.startsWith('/confirm ')?{type:'CONFIRM_TONE',phrase:raw.slice(9)}:

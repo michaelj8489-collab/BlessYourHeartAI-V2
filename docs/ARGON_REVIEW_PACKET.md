@@ -64,3 +64,7 @@ Run `npm run demo:reasoning` and inspect `workbench/mock-context-contract.mjs`, 
 
 ### Offline CLI and internal halt memory cleanup
 Try `npm run demo:chat`, using the `/notice`, `/remember`, `/forget`, `/review`, `/stop` commands and only test fixtures. Confirm no user input is persisted and no historical instructions can bypass strict fixture checks. Verify `ConversationLab.advance()` clears the synthetic ledger on internal OUTPUT_GUARD_HALTED, not just explicit HALT_ALL.
+
+### Argon follow-up #2 — targeted new regression checks
+
+Review `workbench/async-mock-host.mjs`, `workbench/conversation-lab.mjs`, `tools/local-chat-preview.mjs` and the appended `tests/argon-audit-regressions.test.mjs`: Confirm `/skip` is impossible before a genuine paused provider failure; it skips only that receipt and leaves next queued question pending. Confirm `/forget` while never opted in or with zero prior observations does not abort a live mock turn. After a context-bearing turn is revoked, reject its old delayed answer but preserve the exact receipt for retry without memory. Challenge the revised JS scanner and privacy patterns independently; no regex is a full AST parser or a de-identification certificate. Product tone rules remain a deliberate human decision.

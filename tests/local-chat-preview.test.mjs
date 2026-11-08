@@ -57,3 +57,10 @@ test('unknown commands are not sent as prompts and do not alter the Constitution
   assert.equal(o.find(x=>x.type==='STATUS').remembered,0);
   assert.equal(o.at(-1).liveModelCalled,false);
 });
+
+test('terminal exposes explicit /skip command but declines it without a provider failure',()=>{
+ const o=run(['/notice','/skip','/status','/exit']);
+ assert.equal(o.find(x=>x.type==='CONTROL').status,'READY_FOR_OFFLINE_WORKBENCH');
+ assert.ok(o.some(x=>x.status==='NO_FAILED_ACTIVE_TO_ABANDON'));
+ assert.equal(o.at(-1).halted,true);
+});

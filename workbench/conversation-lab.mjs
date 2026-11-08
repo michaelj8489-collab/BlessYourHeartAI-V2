@@ -34,11 +34,14 @@ export class ConversationLab {
       return action(this.#context.enable().status,this.context);
     }
     if(event.type==='REVOKE_CONTEXT'){
-      // Clear the canceled receipt explicitly: no invisible PAUSE/RESUME,
-      // no dead active question trapping the FIFO behind a stale response.
-      this.#host.cancelActiveForContextRevocation();
-      this.#pendingTurn=null;
-      return action(this.#context.revoke().status,this.context);
+      // Memory revocation should not delete a question. Only interrupt a
+      // model call if it actually consumed earlier opted-in observations.
+      // An unrelated, context-free question is left to finish normally.
+      const revoked=this.#context.revoke();
+      const invalidated=this.#host.invalidateContextGenerationIfUsed();
+      if(invalidated.status==='CONTEXT_GENERATION_INVALIDATED_FOR_RETRY')
+        this.#pendingTurn=null;
+      return action(revoked.status,this.context);
     }
     // An attempt to bypass the context ledger via unrelated control fields
     // never changes memory. HALT_ALL destroys the session evidence references.

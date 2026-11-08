@@ -28,6 +28,7 @@ export class AsyncMockWorkbench {
   #port;
   #generation=0;
   #inflight=null;
+  #failedReceiptId=null;
 
   constructor({port=defaultPort,queueLimit=4}={}) {
     if(!port || typeof port.generate!=='function')
@@ -46,22 +47,38 @@ export class AsyncMockWorkbench {
   }
   dispatch(event){
     // Never let a UI caller forge the controller's receipt completion.
-    if(event?.type==='COMPLETE_ACTIVE'||event?.type==='CANCEL_ACTIVE') return report(this.#session,'DIRECT_COMPLETION_DENIED');
+    if(event?.type==='COMPLETE_ACTIVE'||event?.type==='CANCEL_ACTIVE')
+      return report(this.#session,'DIRECT_COMPLETION_DENIED');
+    if(event?.type==='ABANDON_FAILED_ACTIVE'){
+      // The user can skip only a confirmed failed, PAUSED receipt. This path
+      // cannot abort an active model call or spoof normal completion.
+      if(this.#session.halted)return report(this.#session,'HALTED_NO_RESTART');
+      if(!this.#session.paused || this.#inflight ||
+         this.#failedReceiptId!==this.#session.active?.id)
+        return report(this.#session,'NO_FAILED_ACTIVE_TO_ABANDON');
+      const receiptId=this.#failedReceiptId;
+      const moved=stepConversation(this.#session,{type:'CANCEL_ACTIVE',receiptId});
+      if(moved.code!=='ACTIVE_CANCELLED_WITHOUT_DELIVERY')
+        return report(this.#session,'FAILED_ACTIVE_ABANDON_REJECTED');
+      this.#session=moved.session;
+      this.#failedReceiptId=null;
+      return report(this.#session,'FAILED_ACTIVE_ABANDONED_PAUSED',{receiptId});
+    }
     const next=stepConversation(this.#session,event);
     this.#session=next.session;
     if(event.type==='PAUSE'||event.type==='HALT_ALL') this.#cancelInflight();
+    if(event.type==='HALT_ALL')this.#failedReceiptId=null;
     return report(this.#session,next.code);
   }
-  cancelActiveForContextRevocation(){
-    // Unlike PAUSE, revocation abandons the active in-flight receipt and
-    // promotes the next queued receipt. No hidden retry behind the queue.
-    if(!this.#inflight || !this.#session.active)
-      return report(this.#session,'NO_INFLIGHT_CONTEXT_GENERATION');
+  invalidateContextGenerationIfUsed(){
+    // Revoking memory MUST NOT delete a question, even if an in-flight mock
+    // previously saw memory. Abort that generation and keep its receipt for
+    // explicit retry with an empty, unconsented context.
+    if(!this.#inflight || !this.#inflight.usedContext || !this.#session.active)
+      return report(this.#session,'NO_STORED_CONTEXT_IN_FLIGHT');
     const receiptId=this.#session.active.id;
     this.#cancelInflight();
-    const next=stepConversation(this.#session,{type:'CANCEL_ACTIVE',receiptId});
-    this.#session=next.session;
-    return report(this.#session,'CONTEXT_GENERATION_CANCELLED',{receiptId});
+    return report(this.#session,'CONTEXT_GENERATION_INVALIDATED_FOR_RETRY',{receiptId});
   }
   advance({contextFrame=null}={}){
     if(this.#session.halted) return Promise.resolve(report(this.#session,'HALTED_NO_RESTART'));
@@ -74,15 +91,23 @@ export class AsyncMockWorkbench {
     if(input.verdict!=='ALLOW'){
       const next=stepConversation(this.#session,{type:'COMPLETE_ACTIVE',receiptId:receipt.id});
       this.#session=next.session;
+      this.#failedReceiptId=null;
       return Promise.resolve(report(this.#session,'INPUT_BLOCKED',{
         receiptId:receipt.id,safetyReason:input.reason
       }));
     }
     const generation=++this.#generation;
     const controller=new AbortController();
+    const usedContext=contextFrame?.status==='BOUNDED_SYNTHETIC_CONTEXT_ONLY' &&
+      Array.isArray(contextFrame?.observations) && contextFrame.observations.length>0;
     const stale=()=>generation!==this.#generation || controller.signal.aborted ||
       this.#session.halted || this.#session.paused || this.#session.active?.id!==receipt.id;
-    const promise=(async()=>{
+    // Install a valid in-flight promise BEFORE invoking a possibly
+    // synchronously throwing/reentrant test provider.
+    let settle;
+    const promise=new Promise(resolve=>{settle=resolve;});
+    this.#inflight={controller,generation,promise,usedContext};
+    const job=(async()=>{
       try {
         const completion=await this.#port.generate({
           receiptId:receipt.id,text:receipt.text,signal:controller.signal,contextFrame,tone:this.#session.tone
@@ -101,6 +126,7 @@ export class AsyncMockWorkbench {
           return report(this.#session,'CONTROLLER_MISMATCH_HALTED',{receiptId:receipt.id,mockCalled:true});
         }
         this.#session=next.session;
+        this.#failedReceiptId=null;
         return report(this.#session,'OFFLINE_PREVIEW_ONLY',{
           receiptId:receipt.id,mockCalled:true,
           previewText:completion.text,safetyReason:out.reason
@@ -110,12 +136,18 @@ export class AsyncMockWorkbench {
         // Preserve the failed question. A user must explicitly resume/retry,
         // or abandon it; never silently skip it and advance the FIFO queue.
         this.#session=stepConversation(this.#session,{type:'PAUSE'}).session;
+        this.#failedReceiptId=receipt.id;
         return report(this.#session,'MOCK_PROVIDER_FAILED_PAUSED',{receiptId:receipt.id,mockCalled:true});
       } finally {
         if(this.#inflight?.generation===generation) this.#inflight=null;
       }
     })();
-    this.#inflight={controller,generation,promise};
+    job.then(settle,()=>{
+      // Any truly unexpected internal exception must not free-form deliver.
+      this.#session=stepConversation(this.#session,{type:'HALT_ALL'}).session;
+      this.#failedReceiptId=null;
+      settle(report(this.#session,'UNEXPECTED_HOST_FAILURE_HALTED'));
+    });
     return promise;
   }
 }

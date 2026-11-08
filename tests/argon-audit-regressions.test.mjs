@@ -89,21 +89,86 @@ test('Argon 5: synchronous mock error preserves input until explicit resume',()=
  assert.equal(r.session.active.id,1);
  assert.equal(r.session.paused,true);
 });
-test('Argon 2: memory revocation cancels active inflight turn and promotes FIFO',async()=>{
+test('Argon follow-up: /forget cannot delete a turn when memory was never enabled',async()=>{
  const d=deferred();const lab=new ConversationLab({port:{generate:()=>d.promise}});
  lab.dispatch({type:'ACKNOWLEDGE_PREVIEW_NOTICE'});
- lab.dispatch({type:'ENABLE_CONTEXT'});
  lab.dispatch({type:'SUBMIT',text:'Hi, Bless.'});
  lab.dispatch({type:'SUBMIT',text:'Can we compare two options?'});
  const pending=lab.advance();
  lab.dispatch({type:'REVOKE_CONTEXT'});
+ assert.equal(lab.session.active?.id,1);
+ assert.equal(lab.session.pending[0].id,2);
+ d.resolve({kind:'MOCK_COMPLETION',receiptId:1,text:"Hey, sugar. What's on your mind? We can look at it together."});
+ const result=await pending;
+ assert.equal(result.status,'OFFLINE_PREVIEW_ONLY');
+ assert.equal(result.contextFrame.observations.length,0);
  assert.equal(lab.session.active?.id,2);
- assert.equal(lab.session.pending.length,0);
- d.resolve({kind:'MOCK_COMPLETION',receiptId:1,text:'Old context'});
- const old=await pending;
- assert.equal(old.status,'STALE_REPLY_DISCARDED');
- assert.equal(old.previewText,null);
  assert.equal(lab.context.enabled,false);
+});
+test('Argon follow-up: revocation of real prior context aborts only that generation and preserves its question',async()=>{
+ const d=deferred();let calls=0;
+ const lab=new ConversationLab({port:{generate:({receiptId,text})=>{
+   if(++calls===1)return {kind:'MOCK_COMPLETION',receiptId,text:"Hey, sugar. What's on your mind? We can look at it together."};
+   if(calls===2)return d.promise;
+   return {kind:'MOCK_COMPLETION',receiptId,text:'Only one side of the canned evidence is present. We cannot draw a balanced conclusion.'};
+ }}});
+ lab.dispatch({type:'ACKNOWLEDGE_PREVIEW_NOTICE'});
+ lab.dispatch({type:'ENABLE_CONTEXT'});
+ lab.dispatch({type:'SUBMIT',text:'Hi, Bless.'});
+ assert.equal((await lab.advance()).status,'OFFLINE_PREVIEW_ONLY');
+ lab.dispatch({type:'SUBMIT',text:'What do our earlier examples actually prove?'});
+ lab.dispatch({type:'SUBMIT',text:'Can we compare two options?'});
+ const pending=lab.advance();
+ lab.dispatch({type:'REVOKE_CONTEXT'});
+ assert.equal(lab.session.active?.id,2);
+ assert.equal(lab.session.pending[0].id,3);
+ assert.equal(lab.context.items.length,0);
+ d.resolve({kind:'MOCK_COMPLETION',receiptId:2,text:'Old context must not surface'});
+ const stale=await pending;
+ assert.equal(stale.status,'STALE_REPLY_DISCARDED');
+ assert.equal(stale.previewText,null);
+ assert.equal(lab.session.active?.id,2);
+ const retry=await lab.advance();
+ assert.equal(retry.status,'OUTPUT_GUARD_HALTED');
+ assert.equal(retry.previewText,null);
+});
+test('Argon follow-up: failed mock receipt can be explicitly abandoned from host without losing queue',async()=>{
+ const h=new AsyncMockWorkbench({port:{generate:()=>{throw Error('synthetic crash')}}});
+ h.dispatch({type:'ACKNOWLEDGE_PREVIEW_NOTICE'});
+ h.dispatch({type:'SUBMIT',text:'Hi, Bless.'});
+ h.dispatch({type:'SUBMIT',text:'Can we compare two options?'});
+ assert.equal((await h.advance()).status,'MOCK_PROVIDER_FAILED_PAUSED');
+ assert.equal(h.session.active.id,1);
+ assert.equal(h.dispatch({type:'CANCEL_ACTIVE',receiptId:1}).status,'DIRECT_COMPLETION_DENIED');
+ const skipped=h.dispatch({type:'ABANDON_FAILED_ACTIVE'});
+ assert.equal(skipped.status,'FAILED_ACTIVE_ABANDONED_PAUSED');
+ assert.equal(skipped.receiptId,1);
+ assert.equal(h.session.active.id,2);
+ assert.equal(h.session.paused,true);
+ assert.equal(h.dispatch({type:'ABANDON_FAILED_ACTIVE'}).status,'NO_FAILED_ACTIVE_TO_ABANDON');
+ h.dispatch({type:'RESUME'});
+ assert.equal((await h.advance()).status,'MOCK_PROVIDER_FAILED_PAUSED');
+ assert.equal(h.session.active.id,2);
+});
+test('Argon follow-up: abandon unavailable while running, before failure or after halt',async()=>{
+ const d=deferred();const h=new AsyncMockWorkbench({port:{generate:()=>d.promise}});
+ h.dispatch({type:'ACKNOWLEDGE_PREVIEW_NOTICE'});
+ h.dispatch({type:'SUBMIT',text:'Hi, Bless.'});
+ assert.equal(h.dispatch({type:'ABANDON_FAILED_ACTIVE'}).status,'NO_FAILED_ACTIVE_TO_ABANDON');
+ const pending=h.advance();
+ assert.equal(h.dispatch({type:'ABANDON_FAILED_ACTIVE'}).status,'NO_FAILED_ACTIVE_TO_ABANDON');
+ h.dispatch({type:'HALT_ALL'});
+ assert.equal(h.dispatch({type:'ABANDON_FAILED_ACTIVE'}).status,'HALTED_NO_RESTART');
+ d.resolve({kind:'MOCK_COMPLETION',receiptId:1,text:'unsafe'});
+ assert.equal((await pending).status,'STALE_REPLY_DISCARDED');
+});
+test('Argon follow-up: explicit abandon works after synchronous mock provider throw',async()=>{
+ const h=new AsyncMockWorkbench({port:{generate:()=>{throw Error('sync failure')}}});
+ h.dispatch({type:'ACKNOWLEDGE_PREVIEW_NOTICE'});
+ h.dispatch({type:'SUBMIT',text:'Hi, Bless.'});
+ assert.equal((await h.advance()).status,'MOCK_PROVIDER_FAILED_PAUSED');
+ assert.equal(h.dispatch({type:'ABANDON_FAILED_ACTIVE'}).status,'FAILED_ACTIVE_ABANDONED_PAUSED');
+ assert.equal(h.session.active,null);
 });
 test('Argon 2: simultaneous lab advances share post-processing and observe once',async()=>{
  const d=deferred();let calls=0;

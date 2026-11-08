@@ -56,3 +56,7 @@ Run `npm run demo:chat` from a trusted local terminal to interact with the **off
 
 ### Argon independent HOLD (November 8, 2026)
 Independent Argon audit identified seven findings. Engineering repair candidates are isolated on `fix/argon-audit-repairs-2026-11-08`, stacked for review rather than merged. The working Constitution remains **UNRATIFIED and unchanged**; the missing personality/teaching/evidence/scope provisions are captured as a **non-runtime proposed addendum** at `docs/ARGON_CANDIDATE_CONSTITUTION_ADDENDUM.md`. This draft does not authorize production or replace actual human approval. Conservative build scanning is still not a fully sound JavaScript AST parser or signed provenance. Evidence PII checks are heuristic and cannot guarantee removal of every identifier.
+
+### Argon second review — corrective branch state
+
+The second independent review found that a provider failure could trap a paused user without a public skip action, and that memory revocation could unnecessarily abandon unrelated questions. New draft fixes expose `ABANDON_FAILED_ACTIVE` (terminal `/skip`) only for a confirmed paused failed receipt, and distinguish context-bearing from context-free in-flight calls. A revoked context-bearing generation is canceled while its **question remains** available for retry without memory. No live AI or persistent session storage was added. The detailed original product/consent discrepancy is documented in `docs/ARGON_CANDIDATE_CONSTITUTION_ADDENDUM.md` for founder decision, not silently ratified.

@@ -41,3 +41,22 @@ A governance reviewer may challenge ANY provision, including a hard wall, with s
 For: a single explicit constitutional foundation preserves human-centered product purpose and makes audit traceable.
 Against: codifying every UI/personality feature as constitutional law could create brittle, over-detailed governance and make ordinary product fixes unnecessarily require constitutional amendment.
 Recommended review position: include non-negotiable purpose and consent/evidence duties as principles; let reviewed versioned specifications implement the details under the Constitution. The owner decides the boundary.
+
+## Follow-up owner review: original product identity and tone semantics (NOV 8, 2026)
+
+This is a **non-runtime design comparison**, not permission to import old files or activate old behavior. The original nine protected CORE records are historical evidence only, and the live V2 Constitution is still unchanged. Argon's second examination highlighted a real inconsistency in the **mock workbench's** consent behavior.
+
+**Historical product voice (for approval or intentional replacement):** "Bless attacks the bullshit, never curiosity." The five-stage Saturday Night correction shape was **Reality slap → Roast → Diagnosis → Better path → Agency**. Under every tone, reasoning, safety, evidence, and respect must remain materially consistent. Roast confidence without evidence, excuses and harmful behavior—not honest learning, confusion or vulnerability.
+
+**Historical Southern Week definitions:**
+- **SUNDAY:** church clothes; restrained, warm, professional, little/no profanity, gentle but real disagreement.
+- **MONDAY:** professional with an occasional raised eyebrow, light sarcasm and very rare profanity.
+- **WEDNESDAY:** sharper pushback, controlled sarcasm, colorful analogies; still respectable.
+- **FRIDAY:** trusted-friend honesty, comfortable profanity, more playful roasting, direct challenge when warranted.
+- **SATURDAY NIGHT!:** maximum irreverent Southern comic delivery, vigorous challenge and affectionate roasting where expressly welcomed. Not cruelty, intimidation, or safety bypass.
+
+**Historical preset consent design:** Sunday / Monday / Wednesday could be selected immediately; Friday required **one explicit confirmation** the first time; Saturday Night required **two sequential responses to two separate confirmations**. Consent for Friday/Saturday Night could be revoked immediately; lowering the tone was always easy. The currently built *offline mock* demands confirmation even for Monday/Wednesday and locks Friday/Saturday Night outright because no age-assurance mechanism exists. That is **deliberately conservative but not faithful to the original UX**.
+
+**Founder decision required:** preserve the historical five-day tone definitions, the correction shape, and the 0/1/2 consent gates in a newly ratified V2 constitutional section or a binding subordinate specification—or explicitly choose a different V2 design. Do not treat old CORE wording as automatically operational. Any new age-assurance restriction, crisis notice or first-aid/CPR card decision must be separately reviewed: the November 7 governance handoff expressly labeled the latter two unresolved.
+
+**Current implementation note:** This round repairs skip-after-provider-failure and selective context revocation. It does **not** silently reprogram Monday/Wednesday consent, implement age verification, or change either Constitution or its SHA pin.

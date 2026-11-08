@@ -74,7 +74,7 @@ test('old context cannot be recovered by re-enabling after revoke',async()=>{
  assert.match(r.previewText,/do not address competing evidence/);
  assert.equal(r.contextFrame.observations.length,0);
 });
-test('stale output cannot surface after consent is revoked mid-generation',async()=>{
+test('revoking empty opted-in context does not cancel a context-free question',async()=>{
  let release;
  const lab=new ConversationLab({port:{generate:({receiptId,text,contextFrame})=>new Promise(resolve=>{
    release=()=>resolve(generateMockCompletion({receiptId,prompt:text,contextFrame}));
@@ -84,10 +84,10 @@ test('stale output cannot surface after consent is revoked mid-generation',async
  lab.dispatch({type:'SUBMIT',text:CONTEXT_REVIEW_PROMPT});
  const pending=lab.advance();
  lab.dispatch({type:'REVOKE_CONTEXT'});
+ assert.equal(lab.session.active?.id,1);
  release();
  const r=await pending;
- assert.equal(r.status,'STALE_REPLY_DISCARDED');
- assert.equal(r.previewText,null);
+ assert.equal(r.status,'OFFLINE_PREVIEW_ONLY');
  assert.equal(r.contextFrame.observations.length,0);
  assert.equal(lab.context.enabled,false);
 });
