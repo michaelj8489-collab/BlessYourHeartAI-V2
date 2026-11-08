@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 export const RUNTIME_FILES = Object.freeze([
   'CONSTITUTION.md',
   'src/output-gate.mjs',
-  'src/offline-app.mjs'
+  'src/offline-app.mjs',
+  'src/constitution-lock.mjs'
 ]);
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const hex = b => createHash('sha256').update(b).digest('hex');
@@ -42,12 +43,33 @@ export async function build({outputDirectory=join(root,'dist','candidate')}={}){
     if(!meta.isFile() || meta.isSymbolicLink()) throw new Error('Unsafe source file');
     data[name]=await readFile(filename);
   }
+  // A source tree with unexpected code edges must never be turned into a runtime.
+  for(const directory of [root,join(root,'src')]){
+    const meta=await lstat(directory);
+    if(!meta.isDirectory() || meta.isSymbolicLink())
+      throw new Error('Symlinked or invalid source directory');
+  }
   const gate=data['src/output-gate.mjs'].toString('utf8');
   const app=data['src/offline-app.mjs'].toString('utf8');
-  if(/\b(?:require\s*\(|import\s*\(|eval\s*\(|fetch\s*\()/.test(gate+app))
-    throw new Error('Dynamic loading/network/eval prohibited in candidate');
-  if(/\bimport\b/.test(gate) || !/^import \{ decideOutput, STATIC_EMERGENCY_REFERRAL \} from '\.\/output-gate\.mjs';/m.test(app))
-    throw new Error('Runtime import graph is not closed');
+  const authority=data['src/constitution-lock.mjs'].toString('utf8');
+  if(/\b(?:require|eval|fetch|Function)\s*\(|\bimport\s*\(/.test(gate+app+authority))
+    throw new Error('Dynamic loading/network/evaluation forbidden');
+  if(/^\s*import\b/m.test(gate))
+    throw new Error('Output gate must have no dependencies');
+  const importLines = source => source.split(/\r?\n/).map(x=>x.trim()).filter(x=>/^import\b/.test(x)).sort();
+  const expectedAppImports=[
+    "import { decideOutput, STATIC_EMERGENCY_REFERRAL } from './output-gate.mjs';",
+    "import { inspectRuntimeAuthority } from './constitution-lock.mjs';"
+  ].sort();
+  const expectedAuthorityImports=[
+    "import { createHash } from 'node:crypto';",
+    "import { lstatSync, readFileSync, readdirSync } from 'node:fs';",
+    "import { dirname, join, resolve } from 'node:path';",
+    "import { fileURLToPath } from 'node:url';"
+  ].sort();
+  if(JSON.stringify(importLines(app))!==JSON.stringify(expectedAppImports) ||
+     JSON.stringify(importLines(authority))!==JSON.stringify(expectedAuthorityImports))
+    throw new Error('Unapproved runtime import graph');
   await rm(output,{recursive:true,force:true});
   await mkdir(output,{recursive:true});
   const hashes={};

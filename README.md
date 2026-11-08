@@ -20,3 +20,6 @@ The preview deliberately cannot generate an ordinary AI answer. Without a truste
 - Keep `main` as a reviewed baseline. This candidate is on a draft branch awaiting review; no merge or deployment is authorized.
 
 **Challenge the reasoning. Value the person. People before architecture.**
+
+### V2 policy lock milestone (still offline)
+The packaged candidate pins one Constitution digest, refuses unexpected files or code imports, checks its local manifest on every offline turn, and rejects forged allow flags. Even a matching Constitution is **unratified**. The demo is intentionally unavailable; its code has no generative-output permission. No external code-signing, release antirollback or independent real-time reviewer exists yet.

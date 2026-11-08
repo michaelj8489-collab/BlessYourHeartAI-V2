@@ -11,7 +11,7 @@ test('isolated checkout has only designated source, policy, build, docs and test
   assert.deepEqual((await readdir(new URL('../',import.meta.url))).filter(x=>x!=='.git' && x!=='dist').sort(),
     ['.github','CONSTITUTION.md','README.md','package.json','src','tests','tools']);
   assert.deepEqual(await readdir(new URL('../src/',import.meta.url)),
-    ['offline-app.mjs','output-gate.mjs']);
+    ['constitution-lock.mjs','offline-app.mjs','output-gate.mjs']);
 });
 test('offline preview must never call a model or allow unreviewed text',()=>{
   const r=demonstrateOfflineTurn('Hello');
@@ -29,18 +29,18 @@ test('missing trusted verification fields halt everything',()=>{
   }
 });
 test('unknown output verdict never delivers',()=>{
-  assert.equal(decideOutput({policyVerified:true,inputGuardHealthy:true,outputGuardHealthy:true,outputVerdict:'UNKNOWN',candidateText:'unsafe'}).action,'BLOCK');
+  assert.equal(decideOutput({policyVerified:true,inputGuardHealthy:true,outputGuardHealthy:true,outputVerdict:'UNKNOWN',candidateText:'unsafe'}).action,'HALT_ALL');
 });
 test('confirmed shared critical failure halts all',()=>{
   const r=decideOutput({policyVerified:true,inputGuardHealthy:true,outputGuardHealthy:true,outputVerdict:'ALLOW',criticalSharedDefectVerified:true,candidateText:'unsafe'});
   assert.equal(r.action,'HALT_ALL');
 });
-test('only three designated runtime files get packaged',async()=>{
+test('only four designated runtime files get packaged',async()=>{
   const out=await mkdtemp(join(tmpdir(),'bless-isolation-'));
   try{
     await build({outputDirectory:out});
     assert.deepEqual((await readdir(out)).sort(),['CONSTITUTION.md','manifest.json','src']);
-    assert.deepEqual(await readdir(join(out,'src')),['offline-app.mjs','output-gate.mjs']);
+    assert.deepEqual(await readdir(join(out,'src')),['constitution-lock.mjs','offline-app.mjs','output-gate.mjs']);
     assert.deepEqual(Object.keys(JSON.parse(await readFile(join(out,'manifest.json'),'utf8')).files).sort(),[...RUNTIME_FILES].sort());
     assert.equal((await verify({outputDirectory:out})).valid,true);
   }finally{await rm(out,{recursive:true,force:true});}

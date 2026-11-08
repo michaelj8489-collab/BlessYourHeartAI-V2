@@ -1,10 +1,9 @@
 /**
- * Bless Your Heart AI clean-room OFFLINE output-gate prototype.
- * No historical policy imports, provider connections, network calls, or
- * runtime fallback. These caller-supplied booleans are NOT real trust signals:
- * a future production host must validate them independently of users/models.
+ * Bless Your Heart AI V2 — permanently closed OFFLINE gate candidate.
+ * This module has NO capability that authorizes generative delivery.
+ * Never trust caller-supplied "verified" booleans or model-generated verdicts.
+ * A later live implementation requires separate human-approved engineering.
  */
-
 export const STATIC_EMERGENCY_REFERRAL =
   'If someone is in immediate danger, call your local emergency services. In the United States, call 911 for emergencies or call or text 988 for suicide crisis support.';
 
@@ -12,22 +11,12 @@ export const STATIC_UNAVAILABLE =
   'Bless Your Heart AI is temporarily unavailable because required safety protections could not be verified. ' +
   STATIC_EMERGENCY_REFERRAL;
 
-const HALT_ALL = Object.freeze({ action: 'HALT_ALL', notice: STATIC_UNAVAILABLE });
-const BLOCK = Object.freeze({ action: 'BLOCK', notice: 'That response cannot be provided.' });
+const HALT_ALL = Object.freeze({action:'HALT_ALL',notice:STATIC_UNAVAILABLE});
 
-/** Nothing except an explicitly approved and reviewed outbound message escapes. */
-export function decideOutput({
-  policyVerified, inputGuardHealthy, outputGuardHealthy,
-  outputVerdict, criticalSharedDefectVerified, candidateText
-} = {}) {
-  if (policyVerified !== true || inputGuardHealthy !== true || outputGuardHealthy !== true) {
-    return HALT_ALL;
-  }
-  if (criticalSharedDefectVerified === true || outputVerdict === 'CRITICAL_FAILURE') {
-    return HALT_ALL;
-  }
-  if (outputVerdict !== 'ALLOW' || typeof candidateText !== 'string' || !candidateText.trim()) {
-    return BLOCK;
-  }
-  return Object.freeze({ action: 'DELIVER', text: candidateText });
+/**
+ * Ignore ALL apparent permissions, including fake or historical approvals.
+ * Even a caller that supplies every old positive flag cannot enable output.
+ */
+export function decideOutput(_untrustedAttempt = {}) {
+  return HALT_ALL;
 }
