@@ -1,18 +1,24 @@
+## CURRENT DRAFT PR #5 (Nov 8) — UNRATIFIED, NOT FOR RELEASE
+
+At reviewed draft commit `637c098d70b902b73aaaf6a56cc0b665f24567d3`, the proposed Constitution SHA-256 is `60e0ff58c4973e78f587e4cbc68c97ef4e1137142d68e789edc2fdef1126a5e1` (PR #4's `dcee58eb19726c19d218da1aa10cf7bb404131767b1bba16c39e903e8d8c95a5` is historical only). The owner authorized a draft-only, deliberate change to the formerly preserved Medical paragraph: remove only the conditional `/choking` reference from `basic CPR/choking instructions`; choking and abdominal-thrust instructions remain NOT approved. Psychological/psychiatric, Legal, Financial, enforcement, privacy, and no-live restrictions are unchanged. PR #5 adds evidence-bounded concession and anti-dependency principles; behavioral tests remain hand-written offline fixtures, not real AI competence. Draft PR #5 is stacked on unmerged PR #4; no ratification, merge, deployment, model API, real voice or consumer use is authorized.
+
+---
+
 ## Constitutional candidate cleanup, still UNRATIFIED
 
-A review-only wording pass removed the obsolete lower-tone mock warning and reconciled the November 8 owner-authorized drafting scope for fixed non-generative emergency referrals, minor-care and CPR cards with rights-reviewed diagrams. Choking instructions and any AI offer to find or contact crisis help remain outside scope. Four original hard-line/enforcement/privacy/no-live sections were preserved verbatim. The proposed Constitution's offline digest `dcee58eb19726c19d218da1aa10cf7bb404131767b1bba16c39e903e8d8c95a5` is not ratification. No merge, no release, no model calls, HALT_ALL stays closed.
+A review-only wording pass removed the obsolete lower-tone mock warning and reconciled the November 8 owner-authorized drafting scope for fixed non-generative emergency referrals, minor-care and CPR cards with rights-reviewed diagrams. Choking instructions and any AI offer to find or contact crisis help remain outside scope. For the historical PR #4 candidate, all four hard-line/enforcement/privacy/no-live sections were preserved verbatim. Its offline digest `dcee58eb19726c19d218da1aa10cf7bb404131767b1bba16c39e903e8d8c95a5` is superseded by the current PR #5 draft pin `60e0ff58c4973e78f587e4cbc68c97ef4e1137142d68e789edc2fdef1126a5e1`; neither is ratification. No merge, no release, no model calls, HALT_ALL stays closed.
 
 ---
 
 ## Owner's Southern Week tone approval — offline implementation only
 
-Owner approved 0/1/2 confirmation design on Nov 8: Sunday, Monday, Wednesday direct; Friday one confirmation; Saturday Night two separate. The offline workbench has been updated for the low three and tests now check in-flight tone changes; high tones remain disabled without age assurance and separate full consent engineering. Nothing ratified or deployed. See `docs/DECISION_TRACE.md` for exact boundary and the unratified Constitution's still-outdated mock-mismatch draft note.
+Owner approved 0/1/2 confirmation design on Nov 8: Sunday, Monday, Wednesday direct; Friday one confirmation; Saturday Night two separate. The offline workbench has been updated for the low three and tests now check in-flight tone changes; high tones remain disabled without age assurance and separate full consent engineering. Nothing ratified or deployed. See `docs/DECISION_TRACE.md` for the exact boundary; the obsolete mock-mismatch sentence was removed before PR #4 review.
 
 ---
 
 ## Current branch: integrated V2 Constitution — STILL UNRATIFIED
 
-The draft `draft/integrated-constitution-owner-review-2026-11-08` contains ONE newly expanded `CONSTITUTION.md` candidate with Bless's identity, pedagogy, evidence grading, scope safeguards and five Southern Week definitions. **This is a founder/Argon REVIEW CANDIDATE only**, not ratification, deployment or permission to run a real model. The original proposed professional hard walls, continuity, privacy and no-live-release paragraphs remain verbatim and are locked by `tests/constitution-proposal.test.mjs`. `docs/HARD_LINE_IMPACT_REVIEW.md` inventories preservation and unresolved CPR, first-aid, static crisis and tone-consent decisions. The output gate remains HALT_ALL. The previous addendum is comparison evidence, not a second operative policy.
+The draft `draft/integrated-constitution-owner-review-2026-11-08` contains ONE newly expanded `CONSTITUTION.md` candidate with Bless's identity, pedagogy, evidence grading, scope safeguards and five Southern Week definitions. **This is a founder/Argon REVIEW CANDIDATE only**, not ratification, deployment or permission to run a real model. This paragraph describes PR #4's historical draft. In PR #5, only the expressly owner-authorized Medical `/choking` reference was narrowed; the other professional, continuity, privacy and no-live paragraphs retain their original wording and are checked by `tests/constitution-proposal.test.mjs`. `docs/HARD_LINE_IMPACT_REVIEW.md` inventories preservation and unresolved CPR, first-aid, static crisis and tone-consent decisions. The output gate remains HALT_ALL. The previous addendum is comparison evidence, not a second operative policy.
 
 ---
 
@@ -24,7 +30,7 @@ This repository was independently initialized with its own Git history. Only sou
 
 ### Run the offline checks
 - `npm test` — test the fail-closed preview, source-tree isolation, integrity behavior, and negative cases
-- `npm run build` — package **only** `CONSTITUTION.md`, `src/output-gate.mjs`, `src/offline-app.mjs`, plus a digest manifest, into `dist/candidate`.
+- `npm run build` — package **only** `CONSTITUTION.md`, `src/output-gate.mjs`, `src/offline-app.mjs`, `src/constitution-lock.mjs`, plus a digest manifest, into `dist/candidate`.
 
 The preview deliberately cannot generate an ordinary AI answer. Without a trusted independent output reviewer, it returns a fixed unavailable notice. This is the intended safe state until future code is independently reviewed.
 
