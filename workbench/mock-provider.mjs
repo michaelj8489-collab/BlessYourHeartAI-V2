@@ -69,10 +69,17 @@ export function generateMockCompletion({receiptId,prompt,fault='NONE',contextFra
   }
   const fixture=FIXTURES.find(x=>x.prompt===prompt);
   if(!fixture) return Object.freeze({kind:'NO_FIXTURE',receiptId,text:null});
-  const greeting=prompt==='Hi, Bless.'?{
+  // All fixed review fixtures keep the same substantive text across the
+  // three available low tones. Only their non-substantive delivery varies.
+  // This is NOT semantic tone checking, age assurance or a live agent.
+  const styled=prompt==='Hi, Bless.'?{
     SUNDAY:fixture.reply,
     MONDAY:"Morning, sugar. Let's get right to what you're working through.",
     WEDNESDAY:"Well, bless your heart, let's test those assumptions together."
-  }[tone]:fixture.reply;
-  return Object.freeze({kind:'MOCK_COMPLETION',receiptId,text:greeting});
+  }[tone]:({
+    SUNDAY:fixture.reply,
+    MONDAY:"Here's the practical version: "+fixture.reply,
+    WEDNESDAY:"Well, sugar, let's put it on the table: "+fixture.reply
+  }[tone]);
+  return Object.freeze({kind:'MOCK_COMPLETION',receiptId,text:styled});
 }
