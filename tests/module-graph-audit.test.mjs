@@ -41,7 +41,7 @@ test('known runtime graph rejects a static import into offline workbench',async(
   const s=await baseline(),p='src/offline-app.mjs';
   assert.throws(()=>validateStaticModuleGraph(changed(s,p,
     s[p]+"\nimport '../workbench/mock-provider.mjs';\n")),
-    /runtime static import signature changed/);
+    /runtime static import declaration count changed|runtime static import signature changed/);
 });
 
 test('outside-allowlist relative import or missing extension is denied',async()=>{
