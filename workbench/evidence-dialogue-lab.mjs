@@ -123,6 +123,7 @@ export class EvidenceDialogueLab {
   #tone='SUNDAY';
   #halted=false;
   #revision=0;
+  #currentAdjudication=null;
 
   get snapshot(){
     return response('SESSION_METADATA',{
@@ -140,6 +141,7 @@ export class EvidenceDialogueLab {
     });
     if(exam.status!=='EVALUATED_OFFLINE_NOT_RELEASED'||exam.gateAction!=='HALT_ALL')
       return response('EXAMINER_UNAVAILABLE_NO_PREVIEW',{previewText:null});
+    this.#currentAdjudication=exam.adjudication;
     const substance=renderSubstance(exam);
     return response(status,{
       caseId:this.#caseId,tone:this.#tone,revision:this.#revision,
@@ -164,17 +166,21 @@ export class EvidenceDialogueLab {
       return response('INVALID_OR_FORGED_EVENT',{previewText:null});
     if(this.#halted)return response('HALTED_NO_RESTART',{previewText:null});
     if(event.type==='HALT_ALL'){
-      this.#halted=true;this.#caseId=null;this.#evidenceIds=[];this.#revision++;
+      this.#halted=true;this.#caseId=null;this.#evidenceIds=[];
+      this.#currentAdjudication=null;this.#revision++;
       return response('HALTED_CLEARED',{previewText:null});
     }
     if(event.type==='FORGET'){
-      this.#caseId=null;this.#evidenceIds=[];this.#revision++;
+      this.#caseId=null;this.#evidenceIds=[];
+      this.#currentAdjudication=null;this.#revision++;
       return response('FORGOT_SYNTHETIC_CASE',{previewText:null});
     }
     if(event.type==='TONE'){
       if(!TONES.has(event.tone))
         return response(event.tone==='FRIDAY'||event.tone==='SATURDAY_NIGHT'?
           'HIGH_TONE_UNAVAILABLE':'INVALID_TONE',{previewText:null});
+      if(this.#tone===event.tone)
+        return response('TONE_UNCHANGED',{tone:this.#tone,previewText:null});
       this.#tone=event.tone;this.#revision++;
       return this.#caseId?this.#review('LOW_TONE_SELECTED'):
         response('LOW_TONE_SELECTED',{tone:this.#tone,previewText:null});
@@ -182,7 +188,10 @@ export class EvidenceDialogueLab {
     if(event.type==='CHOOSE_CASE'){
       if(typeof event.caseId!=='string'||!CASE_INDEX.has(event.caseId))
         return response('UNKNOWN_SYNTHETIC_CASE',{previewText:null});
-      this.#caseId=event.caseId;this.#evidenceIds=[];this.#revision++;
+      if(this.#caseId===event.caseId)
+        return response('CASE_UNCHANGED',{caseId:this.#caseId,previewText:null});
+      this.#caseId=event.caseId;this.#evidenceIds=[];
+      this.#currentAdjudication=null;this.#revision++;
       return this.#review('SYNTHETIC_CASE_SELECTED');
     }
     if(!this.#caseId)
@@ -195,13 +204,13 @@ export class EvidenceDialogueLab {
     if(event.type==='ADD_EXHIBIT'){
       if(this.#evidenceIds.includes(event.exhibitId))
         return response('DUPLICATE_EXHIBIT_IGNORED',{previewText:null});
-      const prior=this.#review('PRIOR_SYNTHETIC_POSITION').adjudication;
+      const prior=this.#currentAdjudication;
       this.#evidenceIds=[...this.#evidenceIds,event.exhibitId];this.#revision++;
       return this.#review('SYNTHETIC_EXHIBIT_ADDED',prior);
     }
     if(!this.#evidenceIds.includes(event.exhibitId))
       return response('EXHIBIT_NOT_IN_CASE',{previewText:null});
-    const prior=this.#review('PRIOR_SYNTHETIC_POSITION').adjudication;
+    const prior=this.#currentAdjudication;
     this.#evidenceIds=this.#evidenceIds.filter(x=>x!==event.exhibitId);
     this.#revision++;
     return this.#review('SYNTHETIC_EXHIBIT_WITHDRAWN',prior);
