@@ -54,6 +54,8 @@ jobs:
         run: npm run audit:source
       - name: Parse and audit allowlisted ESM import closure (G02 partial only)
         run: npm run audit:imports
+      - name: Compare two repeatable offline packages (G02 partial only)
+        run: npm run audit:package-repeatability
       - name: Verify isolated checkout and fail-closed tests
         run: npm test
       - name: Exercise fresh V2 conversation workbench (synthetic only)
