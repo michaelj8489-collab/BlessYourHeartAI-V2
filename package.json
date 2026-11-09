@@ -16,6 +16,8 @@
     "demo:async": "node tools/async-mock-demo.mjs",
     "demo:context": "node tools/context-lab-demo.mjs",
     "demo:reasoning": "node tools/contextual-reasoning-demo.mjs",
-    "demo:chat": "node tools/local-chat-preview.mjs"
+    "demo:chat": "node tools/local-chat-preview.mjs",
+    "demo:cross-exam": "node tools/self-cross-examination-demo.mjs",
+    "demo:beta-preflight": "node tools/beta-readiness-demo.mjs"
   }
 }
