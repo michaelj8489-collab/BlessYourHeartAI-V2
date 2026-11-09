@@ -19,6 +19,7 @@ on:
       - draft/beta-readiness-preflight-2026-11-09
       - draft/argon-pr9-pr16-reconciliation-2026-11-09
       - draft/g02-parser-checked-import-closure-2026-11-09
+      - draft/g02-repeatable-offline-package-2026-11-09
   pull_request:
     branches:
       - main
@@ -54,6 +55,8 @@ jobs:
         run: npm run audit:source
       - name: Parse and audit allowlisted ESM import closure (G02 partial only)
         run: npm run audit:imports
+      - name: Compare two repeatable offline packages (G02 partial only)
+        run: npm run audit:package-repeatability
       - name: Verify isolated checkout and fail-closed tests
         run: npm test
       - name: Exercise fresh V2 conversation workbench (synthetic only)

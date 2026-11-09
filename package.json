@@ -11,6 +11,7 @@
     "build": "node tools/package.mjs",
     "audit:source": "node tools/source-audit.mjs",
     "audit:imports": "node --experimental-vm-modules tools/module-graph-audit.mjs",
+    "audit:package-repeatability": "node --experimental-vm-modules tools/reproducible-package-audit.mjs",
     "demo": "node tools/preview.mjs",
     "demo:conversation": "node tools/conversation-demo.mjs",
     "demo:mock": "node tools/mock-conversation-demo.mjs",
