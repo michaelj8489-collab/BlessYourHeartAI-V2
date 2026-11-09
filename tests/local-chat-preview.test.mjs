@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {MOCK_FIXTURE_PROMPTS} from '../workbench/mock-provider.mjs';
+import {MOCK_FIXTURE_PROMPTS,generateMockCompletion} from '../workbench/mock-provider.mjs';
+import {createTerminalPreview} from '../tools/local-chat-preview.mjs';
+import {ConversationLab} from '../workbench/conversation-lab.mjs';
 
 const cwd=fileURLToPath(new URL('../',import.meta.url));
 function run(lines){
@@ -104,3 +106,104 @@ test('CLI Monday/Wed delivery changes for identical synthetic evidence while pre
     turns[1].previewText.slice("Well, sugar, let's put it on the table: ".length));
 });
 
+
+const nextTick=()=>new Promise(resolve=>setImmediate(resolve));
+const flush=async(n=4)=>{for(let i=0;i<n;i++)await nextTick();};
+const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};};
+
+test('INTERACTIVE TERMINAL: an actual outstanding mock call is aborted by /tone and /retry uses fresh tone',async()=>{
+  const old=deferred();
+  let calls=0,oldSignal;
+  const lab=new ConversationLab({port:{generate:args=>{
+    calls++;
+    if(calls===1){oldSignal=args.signal;return old.promise;}
+    return generateMockCompletion({receiptId:args.receiptId,prompt:args.text,
+      contextFrame:args.contextFrame,tone:args.tone});
+  }}});
+  const output=[];
+  const cli=createTerminalPreview({lab,emit:x=>output.push(x)});
+  cli.submit('/notice');
+  cli.submit('Hi, Bless.');
+  await flush();
+  assert.equal(calls,1);
+  assert.equal(cli.state.active,true);
+  cli.submit('/tone MONDAY');
+  await flush();
+  assert.equal(oldSignal.aborted,true,'transport controller must signal abort');
+  assert.ok(output.some(x=>x.type==='INTERRUPTION'&&x.status==='RETRY_AVAILABLE'&&x.receiptId===1));
+  assert.equal(lab.session.active?.id,1,'interrupted question remains available for explicit retry');
+  cli.submit('/retry');
+  await flush();
+  const turns=output.filter(x=>x.type==='TURN'&&x.status==='OFFLINE_PREVIEW_ONLY');
+  assert.equal(turns.length,1);
+  assert.match(turns[0].previewText,/Morning, sugar/);
+  assert.equal(turns[0].delivered,false);
+  old.resolve({kind:'MOCK_COMPLETION',receiptId:1,text:"Hey, sugar. What's on your mind? We can look at it together."});
+  await flush();
+  assert.equal(output.filter(x=>x.type==='TURN'&&x.status==='OFFLINE_PREVIEW_ONLY').length,1,
+    'late old tone may not surface another preview');
+  cli.submit('/exit');
+  await flush();
+  assert.equal(output.at(-1).type,'CLOSED');
+  assert.equal(output.at(-1).contextCount,0);
+});
+
+test('INTERACTIVE TERMINAL: /stop and /exit finish while a mock provider ignores cancellation',async()=>{
+  const hanging=deferred();
+  let oldSignal;
+  const lab=new ConversationLab({port:{generate:({signal})=>{oldSignal=signal;return hanging.promise;}}});
+  const output=[];
+  const cli=createTerminalPreview({lab,emit:x=>output.push(x)});
+  cli.submit('/notice');cli.submit('Hi, Bless.');
+  await flush();
+  assert.equal(cli.state.active,true);
+  cli.submit('/stop');cli.submit('/exit');
+  await flush();
+  assert.equal(oldSignal.aborted,true);
+  assert.equal(lab.session.halted,true);
+  assert.equal(cli.state.closed,true,'must not wait for noncompliant mock provider');
+  assert.ok(output.some(x=>x.type==='INTERRUPTION'&&x.status==='HALTED_NO_RESTART'));
+  hanging.resolve({kind:'MOCK_COMPLETION',receiptId:1,text:'unsafe late text'});
+  await flush();
+  assert.equal(output.filter(x=>x.previewText).length,0,'late provider text cannot leak');
+  assert.equal(output.at(-1).type,'CLOSED');
+  assert.ok(output.every(x=>x.delivered!==true));
+});
+
+test('INTERACTIVE TERMINAL: /forget cancels context-bearing mock and /retry excludes revoked history',async()=>{
+  const hanging=deferred();
+  let calls=0,oldSignal;
+  const lab=new ConversationLab({port:{generate:args=>{
+    calls++;
+    if(calls===2){oldSignal=args.signal;return hanging.promise;}
+    return generateMockCompletion({receiptId:args.receiptId,prompt:args.text,
+      contextFrame:args.contextFrame,tone:args.tone});
+  }}});
+  const output=[];
+  const cli=createTerminalPreview({lab,emit:x=>output.push(x)});
+  cli.submit('/notice');cli.submit('/remember');cli.submit('Hi, Bless.');
+  await flush();
+  assert.equal(lab.context.items.length,1);
+  cli.submit('What do our earlier examples actually prove?');
+  await flush();
+  assert.equal(calls,2);
+  assert.equal(cli.state.active,true);
+  cli.submit('/forget');
+  await flush();
+  assert.equal(oldSignal.aborted,true);
+  assert.equal(lab.context.items.length,0);
+  assert.equal(lab.context.enabled,false);
+  assert.ok(output.some(x=>x.type==='INTERRUPTION'&&x.status==='RETRY_AVAILABLE'&&x.receiptId===2));
+  cli.submit('/retry');
+  await flush();
+  const turn=output.filter(x=>x.type==='TURN'&&x.receiptId===2).at(-1);
+  assert.equal(turn.status,'OFFLINE_PREVIEW_ONLY');
+  assert.equal(turn.contextReferences,0);
+  assert.match(turn.previewText,/No earlier opted-in/);
+  hanging.resolve({kind:'MOCK_COMPLETION',receiptId:2,text:'must never appear'});
+  await flush();
+  assert.equal(output.filter(x=>x.type==='TURN'&&x.receiptId===2).length,1);
+  cli.submit('/exit');
+  await flush();
+  assert.equal(output.at(-1).contextCount,0);
+});
