@@ -9,7 +9,7 @@
  * custody, prevent all replay without real transport/session enforcement,
  * or authorize a live model. Never package in the runtime.
  */
-import {createHash, createPublicKey, randomBytes, verify as verifySignature} from 'node:crypto';
+import {createHash, createPublicKey, KeyObject, randomBytes, verify as verifySignature} from 'node:crypto';
 import {PINNED_CONSTITUTION_SHA256} from '../src/constitution-lock.mjs';
 
 const VERSION=1;
@@ -77,8 +77,11 @@ function keyInfo(record){
      typeof record.keyId!=='string'||!record.keyId||
      record.keyId.length>64)return null;
   try {
-    const key=createPublicKey(record.publicKey);
-    if(key.asymmetricKeyType!=='ed25519')return null;
+    // Node's createPublicKey(KeyObject) expects a private KeyObject;
+    // already-public ephemeral test KeyObjects must be used directly.
+    const key=record.publicKey instanceof KeyObject && record.publicKey.type==='public' ?
+      record.publicKey : createPublicKey(record.publicKey);
+    if(key.asymmetricKeyType!=='ed25519'||key.type!=='public')return null;
     return {keyId:record.keyId,key,der:key.export({format:'der',type:'spki'}).toString('hex')};
   } catch {return null;}
 }
