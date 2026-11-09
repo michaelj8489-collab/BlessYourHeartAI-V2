@@ -14,6 +14,7 @@ on:
       - draft/offline-semantic-review-interface-2026-11-08
       - draft/offline-self-cross-examination-2026-11-09
       - draft/offline-evidence-provenance-2026-11-09
+      - draft/offline-evidence-to-cross-examination-2026-11-09
   pull_request:
     branches:
       - main
@@ -29,6 +30,7 @@ on:
       - draft/offline-semantic-review-interface-2026-11-08
       - draft/offline-self-cross-examination-2026-11-09
       - draft/offline-evidence-provenance-2026-11-09
+      - draft/offline-evidence-to-cross-examination-2026-11-09
   workflow_dispatch:
 permissions:
   contents: read
