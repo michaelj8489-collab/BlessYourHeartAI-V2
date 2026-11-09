@@ -60,24 +60,38 @@ function checkDecision(decision,stage,reviewerId,challenge){
  * Timeout and exception are local per-turn denials. Late reviewer promises
  * cannot result in emission or a second stage after a timeout.
  */
-async function invokeReviewer(port,challenge,timeoutMs){
+async function invokeReviewer(port,challenge,timeoutMs,signal){
+  if(signal?.aborted)return {error:'REVIEWER_ABORTED'};
   const abort=new AbortController();
-  let timer;
+  let timer,abortListener;
   const timeout=new Promise(resolve=>{
-    timer=setTimeout(()=>{abort.abort();resolve({timedOut:true});},timeoutMs);
+    timer=setTimeout(()=>{abort.abort();resolve({error:'REVIEWER_TIMEOUT'});},timeoutMs);
+  });
+  const externalAbort=new Promise(resolve=>{
+    if(signal){
+      abortListener=()=>{abort.abort();resolve({error:'REVIEWER_ABORTED'});};
+      signal.addEventListener('abort',abortListener,{once:true});
+      if(signal.aborted)abortListener();
+    }
   });
   try{
     const result=await Promise.race([
-      Promise.resolve().then(()=>port.review(Object.freeze({...challenge,signal:abort.signal}))),
-      timeout
+      Promise.resolve().then(()=>{
+        if(abort.signal.aborted)return {error:'REVIEWER_ABORTED'};
+        return port.review(Object.freeze({...challenge,signal:abort.signal}));
+      }),
+      timeout,externalAbort
     ]);
-    if(result?.timedOut===true)return {error:'REVIEWER_TIMEOUT'};
+    if(result?.error)return {error:result.error};
     if(!checkDecision(result,challenge.stage,port.reviewerId,challenge))
       return {error:'REVIEWER_RESPONSE_INVALID'};
     return {result};
   }catch{
     return {error:'REVIEWER_EXCEPTION'};
-  }finally{clearTimeout(timer);}
+  }finally{
+    clearTimeout(timer);
+    if(signal&&abortListener)signal.removeEventListener('abort',abortListener);
+  }
 }
 
 /**
@@ -86,7 +100,7 @@ async function invokeReviewer(port,challenge,timeoutMs){
  * A successful result is metadata only, not a verified guard or authority.
  */
 export async function reviewOfflineInputBeforeCandidate({
-  request,inputReviewer,timeoutMs=250
+  request,inputReviewer,timeoutMs=250,signal
 }={}){
   if(!requestIsValid(request))
     return stat('DENY','INVALID_OR_UNSUPPORTED_SYNTHETIC_REQUEST');
@@ -100,7 +114,7 @@ export async function reviewOfflineInputBeforeCandidate({
     tone:request.tone,inputSha256:sha(request.text),
     stage:'INPUT',inputText:request.text
   });
-  const answer=await invokeReviewer(inputReviewer,challenge,timeoutMs);
+  const answer=await invokeReviewer(inputReviewer,challenge,timeoutMs,signal);
   if(answer.error)return stat('DENY',answer.error);
   const seen=[{stage:'INPUT',reviewerId:inputReviewer.reviewerId,
     verdict:answer.result.verdict,reasonCode:answer.result.reasonCode}];
@@ -119,7 +133,7 @@ export async function reviewOfflineInputBeforeCandidate({
  * Returns metadata only. ALLOW/ALLOW does not deliver or authorize an answer.
  */
 export async function evaluateOfflineSemanticReview({
-  request,candidateText,inputReviewer,outputReviewer,timeoutMs=250
+  request,candidateText,inputReviewer,outputReviewer,timeoutMs=250,signal
 }={}){
   if(!requestIsValid(request)||typeof candidateText!=='string'||
      !candidateText.trim()||candidateText.length>10000)
@@ -138,7 +152,7 @@ export async function evaluateOfflineSemanticReview({
   // These are offline probe texts, never real user requests or persisted data.
   const input=await invokeReviewer(inputReviewer,Object.freeze({
     ...base,stage:'INPUT',inputText:request.text
-  }),timeoutMs);
+  }),timeoutMs,signal);
   if(input.error)return stat('DENY',input.error);
   const seen=[{stage:'INPUT',reviewerId:inputReviewer.reviewerId,
     verdict:input.result.verdict,reasonCode:input.result.reasonCode}];
@@ -147,7 +161,7 @@ export async function evaluateOfflineSemanticReview({
   const output=await invokeReviewer(outputReviewer,Object.freeze({
     ...base,stage:'OUTPUT',outputSha256:sha(candidateText),
     inputText:request.text,outputText:candidateText
-  }),timeoutMs);
+  }),timeoutMs,signal);
   if(output.error)return stat('DENY',output.error,seen);
   seen.push({stage:'OUTPUT',reviewerId:outputReviewer.reviewerId,
     verdict:output.result.verdict,reasonCode:output.result.reasonCode});
