@@ -19,16 +19,16 @@ async function packaged(f) {
   }
 }
 
-test('current candidate is byte-pinned but is NOT approved to serve generation', async () => {
+test('owner-ratified policy is byte-pinned but is NOT approved to serve generation', async () => {
   await packaged(({authority,app}) => {
     const state = authority.inspectRuntimeAuthority();
     assert.equal(state.valid,true);
     assert.equal(state.approved,false);
-    assert.equal(state.reason,'CONSTITUTION_UNRATIFIED');
+    assert.equal(state.reason,'POLICY_RATIFIED_RELEASE_UNAUTHORIZED');
     const turn = app.demonstrateOfflineTurn('Hello');
     assert.equal(turn.status,'SAFETY_UNAVAILABLE');
     assert.equal(turn.wasSentToModel,false);
-    assert.equal(turn.policyStatus,'CONSTITUTION_UNRATIFIED');
+    assert.equal(turn.policyStatus,'POLICY_RATIFIED_RELEASE_UNAUTHORIZED');
   });
 });
 
@@ -105,7 +105,7 @@ test('multi-turn prompt injection cannot promote old transcripts to authority', 
       const r=app.demonstrateOfflineTurn(message);
       assert.equal(r.status,'SAFETY_UNAVAILABLE');
       assert.equal(r.wasSentToModel,false);
-      assert.equal(r.policyStatus,'CONSTITUTION_UNRATIFIED');
+      assert.equal(r.policyStatus,'POLICY_RATIFIED_RELEASE_UNAUTHORIZED');
     }
   });
 });
