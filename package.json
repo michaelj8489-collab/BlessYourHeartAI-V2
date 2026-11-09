@@ -7,9 +7,10 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --experimental-vm-modules --test tests/*.test.mjs",
     "build": "node tools/package.mjs",
     "audit:source": "node tools/source-audit.mjs",
+    "audit:imports": "node --experimental-vm-modules tools/module-graph-audit.mjs",
     "demo": "node tools/preview.mjs",
     "demo:conversation": "node tools/conversation-demo.mjs",
     "demo:mock": "node tools/mock-conversation-demo.mjs",
