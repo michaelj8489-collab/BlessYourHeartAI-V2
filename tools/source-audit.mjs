@@ -1,0 +1,122 @@
+/**
+ * V2 source inventory: non-runtime inspection only.
+ * Drift alarms detect unexpected source files; this is not a signature,
+ * access-control system or independently trusted approval decision.
+ */
+import { readdir } from 'node:fs/promises';
+import { resolve, join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const SOURCE_ALLOWLIST = Object.freeze([
+  '.github/workflows/source-only-ci.yml',
+  'CONSTITUTION.md',
+  'README.md',
+  'package.json',
+  'src/constitution-lock.mjs',
+  'src/offline-app.mjs',
+  'src/output-gate.mjs',
+  'tests/authority.test.mjs',
+  'tests/isolation.test.mjs',
+  'tests/source-audit.test.mjs',
+  'tools/package.mjs',
+  'tools/source-audit.mjs',
+  'tools/challenge-review.mjs',
+  'tools/preview.mjs',
+  'tools/conversation-demo.mjs',
+  'workbench/conversation.mjs',
+  'workbench/mock-provider.mjs',
+  'workbench/mock-safety.mjs',
+  'workbench/signed-guard-contract.mjs',
+  'workbench/offline-adversarial-guard.mjs',
+  'workbench/offline-semantic-review-interface.mjs',
+  'workbench/offline-self-cross-examination.mjs',
+  'workbench/offline-evidence-provenance.mjs',
+  'workbench/offline-evidence-chain.mjs',
+  'workbench/offline-beta-preflight.mjs',
+  'workbench/mock-host.mjs',
+  'workbench/async-mock-host.mjs',
+  'workbench/ephemeral-context.mjs',
+  'workbench/two-sided-fixture-review.mjs',
+  'workbench/conversation-lab.mjs',
+  'workbench/mock-context-envelope.mjs',
+  'workbench/mock-context-contract.mjs',
+  'tests/contextual-reasoning.test.mjs',
+  'tools/contextual-reasoning-demo.mjs',
+  'tools/local-chat-preview.mjs',
+  'tests/local-chat-preview.test.mjs',
+  'tests/context-lab.test.mjs',
+  'tools/context-lab-demo.mjs',
+  'tests/async-mock-host.test.mjs',
+  'tools/async-mock-demo.mjs',
+  'tests/mock-host.test.mjs',
+  'tools/mock-conversation-demo.mjs',
+  'tests/conversation.test.mjs',
+  'docs/NEXT_PRODUCT_MILESTONE.md',
+  'tests/preview.test.mjs',
+  'tests/challenge-review.test.mjs',
+  'docs/ARGON_REVIEW_PACKET.md',
+  'docs/DECISION_TRACE.md',
+  'docs/ARGON_CANDIDATE_CONSTITUTION_ADDENDUM.md',
+  'tests/argon-audit-regressions.test.mjs',
+  'docs/HARD_LINE_IMPACT_REVIEW.md',
+  'tests/constitution-proposal.test.mjs',
+  'tests/adversarial-principles.test.mjs',
+  'tests/signed-guard-contract.test.mjs',
+  'tests/offline-adversarial-guard.test.mjs',
+  'tests/offline-semantic-review-interface.test.mjs',
+  'tests/offline-self-cross-examination.test.mjs',
+  'tests/offline-evidence-provenance.test.mjs',
+  'tests/offline-evidence-chain.test.mjs',
+  'tests/offline-beta-preflight.test.mjs',
+  'tools/beta-readiness-demo.mjs',
+  'docs/BETA_READINESS_PREFLIGHT.md',
+  'docs/EVIDENCE_CHAIN_BRIDGE.md',
+  'docs/OFFLINE_EVIDENCE_PROVENANCE_CONTRACT.md',
+  'tools/self-cross-examination-demo.mjs',
+  'docs/SELF_CROSS_EXAMINATION_PROTOCOL.md',
+  'docs/INDEPENDENT_SEMANTIC_REVIEW_PLAN.md',
+  'docs/ADVERSARIAL_GUARD_THREAT_MODEL.md',
+  'docs/RELEASE_GATES.md'
+].sort());
+
+const DEFAULT_ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const withoutDuplicates=values=>[...new Set(values)].sort();
+
+export function compareSourceFiles(foundFiles=[]) {
+  const actual=withoutDuplicates(foundFiles);
+  const expected=SOURCE_ALLOWLIST;
+  const found=new Set(actual);
+  const allowed=new Set(expected);
+  const extra=actual.filter(x=>!allowed.has(x));
+  const missing=expected.filter(x=>!found.has(x));
+  return Object.freeze({valid:extra.length===0&&missing.length===0,extra,missing});
+}
+
+async function listFiles(dir,prefix='') {
+  const output=[];
+  for(const entry of await readdir(dir,{withFileTypes:true})){
+    // Git internals belong to the independent V2 Git checkout. Build outputs
+    // are separately verified by the runtime package allowlist.
+    if(!prefix && (entry.name==='.git'||entry.name==='dist')) continue;
+    const name=prefix?prefix+'/'+entry.name:entry.name;
+    if(entry.isSymbolicLink()) throw new Error('Symlink in V2 source tree: '+name);
+    if(entry.isDirectory()) output.push(...await listFiles(join(dir,entry.name),name));
+    else if(entry.isFile()) output.push(name);
+    else throw new Error('Nonregular source entry: '+name);
+  }
+  return output.sort();
+}
+
+export async function auditSourceTree({root=DEFAULT_ROOT}={}) {
+  return compareSourceFiles(await listFiles(resolve(root)));
+}
+
+if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const report=await auditSourceTree();
+  if(!report.valid){
+    console.error('V2 source inventory failed',JSON.stringify(report));
+    process.exitCode=1;
+  }else{
+    console.log('V2 source allowlist verified; no unexpected legacy files');
+  }
+}

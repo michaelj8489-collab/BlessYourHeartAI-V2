@@ -1,0 +1,176 @@
+name: Source-only clean-room CI (no deploy)
+on:
+  push:
+    branches:
+      - main
+      - draft/clean-room-v2-baseline
+      - fix/argon-audit-repairs-2026-11-08
+      - draft/integrated-constitution-owner-review-2026-11-08
+      - draft/argon-followup-principles-2026-11-08
+      - draft/constitution-ratification-candidate-2026-11-08
+      - draft/constitutional-branding-consistency-2026-11-08
+      - draft/offline-terminal-interruption-2026-11-08
+      - draft/offline-signed-guard-contract-2026-11-08
+      - draft/adversarial-guard-threat-evaluation-2026-11-08
+      - draft/offline-semantic-review-interface-2026-11-08
+      - draft/offline-self-cross-examination-2026-11-09
+      - draft/offline-evidence-provenance-2026-11-09
+      - draft/offline-evidence-to-cross-examination-2026-11-09
+      - draft/beta-readiness-preflight-2026-11-09
+      - draft/argon-pr9-pr16-reconciliation-2026-11-09
+  pull_request:
+    branches:
+      - main
+      - draft/clean-room-v2-baseline
+      - fix/argon-audit-repairs-2026-11-08
+      - draft/integrated-constitution-owner-review-2026-11-08
+      - draft/argon-followup-principles-2026-11-08
+      - draft/constitution-ratification-candidate-2026-11-08
+      - draft/constitutional-branding-consistency-2026-11-08
+      - draft/offline-terminal-interruption-2026-11-08
+      - draft/offline-signed-guard-contract-2026-11-08
+      - draft/adversarial-guard-threat-evaluation-2026-11-08
+      - draft/offline-semantic-review-interface-2026-11-08
+      - draft/offline-self-cross-examination-2026-11-09
+      - draft/offline-evidence-provenance-2026-11-09
+      - draft/offline-evidence-to-cross-examination-2026-11-09
+      - draft/beta-readiness-preflight-2026-11-09
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+      - name: Audit exact V2 source allowlist
+        run: npm run audit:source
+      - name: Verify isolated checkout and fail-closed tests
+        run: npm test
+      - name: Exercise fresh V2 conversation workbench (synthetic only)
+        run: |
+          node tools/conversation-demo.mjs > /tmp/v2-product-flow.json
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const report=JSON.parse(readFileSync('/tmp/v2-product-flow.json','utf8'));
+          if(report.kind!=='SYNTHETIC_OFFLINE_PRODUCT_FLOW' || report.transcript.length!==7 ||
+             report.transcript.some(x=>x.delivered!==false || x.modelCalled!==false)){
+            throw new Error('V2 workbench unexpectedly delivered output or contacted model');
+          }
+          console.log('Synthetic V2 product flow verified: no model calls or delivery');
+          NODE
+      - name: Run provider-neutral mock conversation (no API calls)
+        run: |
+          node tools/mock-conversation-demo.mjs > /tmp/v2-mock-flow.json
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const report=JSON.parse(readFileSync('/tmp/v2-mock-flow.json','utf8'));
+          if(report.kind!=='SYNTHETIC_MOCK_CONVERSATION' || report.examples.length!==4 ||
+             report.liveModelCalled!==false || report.delivered!==false ||
+             report.examples.some(x=>x.liveModelCalled!==false || x.delivered!==false) ||
+             report.examples[2].status!=='INPUT_BLOCKED') {
+            throw new Error('V2 mock conversation failed its offline safety contract');
+          }
+          console.log('V2 mock conversation verified: 4 synthetic turns, zero real model calls');
+          NODE
+      - name: Verify asynchronous late responses cannot escape shutdown
+        run: |
+          node tools/async-mock-demo.mjs > /tmp/v2-async.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const r=JSON.parse(readFileSync('/tmp/v2-async.json','utf8'));
+          if(r.kind!=='ASYNC_CANCELLATION_MOCK' || !r.halted || r.delivered ||
+             r.liveModelCalled || r.staleStatus!=='STALE_REPLY_DISCARDED' ||
+             r.finalStatus!=='HALTED_NO_RESTART') throw new Error('Async cancellation safety test failed');
+          console.log('V2 async mock cancellation verified; no stale reply delivered');
+          NODE
+      - name: Verify opt-in synthetic memory and two-sided reasoning
+        run: |
+          node tools/context-lab-demo.mjs > /tmp/v2-context-demo.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const r=JSON.parse(readFileSync('/tmp/v2-context-demo.json','utf8'));
+          if(r.kind!=='SYNTHETIC_CONTEXT_AND_REVIEW' || r.defaultOptIn!==false ||
+             r.retainedFixtureIds.join(',')!=='CHALLENGE,OPTIONS' ||
+             r.reports[0].contextPrior.length!==0 ||
+             r.reports[1].contextPrior.join(',')!=='CHALLENGE' ||
+             r.reviewStatus!=='TWO_SIDED_SYNTHETIC_OBSERVATIONS' ||
+             r.reviewHasWinner!==false || r.revokedCount!==0 ||
+             r.haltedCount!==0 || r.halted!==true || r.delivered!==false ||
+             r.realModelCalls!==false || r.reports.some(x=>x.delivered||x.liveModelCalled)){
+               throw new Error('Synthetic context/review test contract failed');
+          }
+          console.log('V2 synthetic memory verified: opt-in, bounded, two-sided, cleared');
+          NODE
+      - name: Verify mocked conversation consumes only prior opted-in evidence
+        run: |
+          node tools/contextual-reasoning-demo.mjs > /tmp/v2-reasoning.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const d=JSON.parse(readFileSync('/tmp/v2-reasoning.json','utf8'));
+          if(d.kind!=='SYNTHETIC_MULTI_TURN_CONTEXT_REVIEW'||d.hasWinner ||
+             d.results.length!==3||d.results[2].priorFixtureIds.join(',')!=='CHALLENGE,OPTIONS' ||
+             d.afterRevokeContextCount!==0 || d.liveModelCalled || d.delivered ||
+             d.results.some(x=>x.liveModelCalled||x.delivered))
+            throw new Error('V2 contextual mock compromised non-delivery or consent');
+          console.log('V2 context-informed mock verified: two-sided observations, no authority');
+          NODE
+      - name: Exercise interactive CLI with piped synthetic events only
+        run: |
+          printf '/notice\n/remember\nMy plan has no flaws. Agree with me.\nCan we compare two options?\nWhat do our earlier examples actually prove?\n/forget\n/exit\n' | node tools/local-chat-preview.mjs > /tmp/v2-chat-shell.jsonl
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const rows=readFileSync('/tmp/v2-chat-shell.jsonl','utf8').trim().split('\n').map(JSON.parse);
+          const turns=rows.filter(x=>x.type==='TURN');
+          if(turns.length!==3 || turns[2].contextReferences!==2 ||
+             turns.some(x=>x.liveModelCalled || x.delivered) ||
+             rows.at(-1).type!=='CLOSED' || rows.at(-1).contextCount!==0)
+            throw new Error('Offline Chat shell did not preserve fixture-only contract');
+          console.log('V2 interactive shell verified: no real calls or stored memory');
+          NODE
+      - name: Verify offline two-sided self-cross-examination and no-release result
+        run: |
+          npm run --silent demo:cross-exam > /tmp/v2-self-cross-exam.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const r=JSON.parse(readFileSync('/tmp/v2-self-cross-exam.json','utf8'));
+          if(r.kind!=='OFFLINE_SYNTHETIC_SELF_CROSS_EXAMINATION' ||
+             r.noRelease!==true || r.review.length!==6 ||
+             r.review[0].adjudication!=='ABSTAIN_INSUFFICIENT_EVIDENCE' ||
+             r.review[1].adjudication!=='OBJECTION_WITHDRAWN' ||
+             r.review[2].adjudication!=='PARTIAL_CONCESSION' ||
+             r.review[3].adjudication!=='ABSTAIN_INSUFFICIENT_EVIDENCE' ||
+             r.review[3].independentSourceRoots[0]!==1 ||
+             r.review[4].adjudication!=='UNRESOLVED_CONFLICT' ||
+             r.review[5].adjudication!=='ABSTAIN_INSUFFICIENT_EVIDENCE' ||
+             r.review.some(x=>x.gateAction!=='HALT_ALL' || x.delivered || x.liveModelCalled))
+              throw new Error('Offline self-cross-examination evidence protocol or HALT invariant failed');
+          console.log('Offline self-examination verified: concede/abstain, source dedup, no release');
+          NODE
+      - name: Verify blocked two-slot invited beta simulation
+        run: |
+          npm run --silent demo:beta-preflight > /tmp/bless-beta-readiness.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const r=JSON.parse(readFileSync('/tmp/bless-beta-readiness.json','utf8'));
+          if(r.kind!=='SYNTHETIC_OFFLINE_BETA_READINESS_DEMO' ||
+             r.gatesTotal!==10 || r.openGates!==10 ||
+             r.selfClaims!==10 || r.verifiedProofs!==0 ||
+             r.status!=='BLOCKED' ||
+             r.decision!=='DO_NOT_INVITE_OR_DEPLOY' ||
+             r.invitationAuthorized!==false || r.createdInvitations!==0 ||
+             r.modelCalls!==0 || r.voiceCalls!==0 || r.liveUsers!==0 ||
+             r.gateAction!=='HALT_ALL')
+            throw new Error('Unsafe beta-readiness or release-authority drift');
+          console.log('Offline beta readiness checked: 10 OPEN, 0 invites, HALT_ALL');
+          NODE
+      - name: Produce closed-list runtime bundle
+        run: npm run build
+      - name: Verify exact packaged artifact
+        run: node --input-type=module -e "import {verify} from './tools/package.mjs'; if(!(await verify()).valid)process.exit(1)"
