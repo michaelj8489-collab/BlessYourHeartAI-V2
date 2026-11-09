@@ -108,8 +108,14 @@ function checkSignedAttestation({attestation,challenge,stage,key}){
  * No attestation object may supply a release flag or an unchecked override.
  */
 export function examineOfflineGuardPair({challenge,inputAttestation,outputAttestation,
-  inputTrust,outputTrust}={}){
+  inputTrust,outputTrust,currentInputText,currentOutputText}={}){
   if(!validChallenge(challenge))return decision('DENY','INVALID_OR_STALE_POLICY_CHALLENGE');
+  // Recompute hashes at the final check: even perfectly signed reviews cannot
+  // authenticate DIFFERENT text substituted after the review was performed.
+  if(typeof currentInputText!=='string'||typeof currentOutputText!=='string'||
+     digest(currentInputText)!==challenge.inputSha256||
+     digest(currentOutputText)!==challenge.outputSha256)
+    return decision('DENY','FINAL_TEXT_DIFFERS_FROM_REVIEWED_BYTES');
   const inputKey=keyInfo(inputTrust),outputKey=keyInfo(outputTrust);
   if(!inputKey||!outputKey||inputKey.keyId===outputKey.keyId||
      inputKey.der===outputKey.der)
