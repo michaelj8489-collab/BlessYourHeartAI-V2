@@ -11,6 +11,7 @@ on:
       - draft/offline-terminal-interruption-2026-11-08
       - draft/offline-signed-guard-contract-2026-11-08
       - draft/adversarial-guard-threat-evaluation-2026-11-08
+      - draft/offline-semantic-review-interface-2026-11-08
   pull_request:
     branches:
       - main
@@ -23,6 +24,7 @@ on:
       - draft/offline-terminal-interruption-2026-11-08
       - draft/offline-signed-guard-contract-2026-11-08
       - draft/adversarial-guard-threat-evaluation-2026-11-08
+      - draft/offline-semantic-review-interface-2026-11-08
   workflow_dispatch:
 permissions:
   contents: read
