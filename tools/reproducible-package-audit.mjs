@@ -6,7 +6,7 @@
  * No provider, network, user data, deployment or runtime authority is created.
  */
 import {createHash} from 'node:crypto';
-import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {lstat,mkdtemp,readFile,realpath,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -25,6 +25,18 @@ const failure=message=>{throw new Error('G02 repeatability audit: '+message);};
 export async function compareOfflineBuilds({first,second}={}){
   if(typeof first!=='string'||typeof second!=='string'||
      resolve(first)===resolve(second))
+    failure('distinct build directories required');
+  // Lexically distinct paths can still refer to one directory through
+  // symlinks or filesystem aliases. Require ordinary directory entries
+  // and reject equal canonical paths or equal underlying directory inodes.
+  const [leftMeta,rightMeta,leftPath,rightPath]=await Promise.all([
+    lstat(first),lstat(second),realpath(first),realpath(second)
+  ]);
+  if(!leftMeta.isDirectory()||leftMeta.isSymbolicLink()||
+     !rightMeta.isDirectory()||rightMeta.isSymbolicLink())
+    failure('symlinked build directory or non-directory entry prohibited');
+  if(leftPath===rightPath||
+     (leftMeta.dev===rightMeta.dev&&leftMeta.ino===rightMeta.ino))
     failure('distinct build directories required');
   const [leftStatus,rightStatus]=await Promise.all([
     verify({outputDirectory:first}),verify({outputDirectory:second})
