@@ -197,4 +197,4 @@ test('FAILED-RECEIPT METADATA: conversation lab reports exact abandoned receipt 
   assert.equal(lab.session.active,null);
 });
 
-test.todo('USER-VISIBLE LIVE INTERRUPT UX: terminal preview currently processes /tone and /forget serially; add non-blocking interactive client and verify cancellation notice plus /retry prompt before claiming voice readiness');
+test.todo('LIVE TRANSPORT / VOICE INTERRUPT GATE: offline terminal cancellation tests cannot prove user-visible real model or voice transport interruption; independently validate live network and speech cancellation before any release');
