@@ -12,6 +12,7 @@ on:
       - draft/offline-signed-guard-contract-2026-11-08
       - draft/adversarial-guard-threat-evaluation-2026-11-08
       - draft/offline-semantic-review-interface-2026-11-08
+      - draft/offline-self-cross-examination-2026-11-09
   pull_request:
     branches:
       - main
@@ -25,6 +26,7 @@ on:
       - draft/offline-signed-guard-contract-2026-11-08
       - draft/adversarial-guard-threat-evaluation-2026-11-08
       - draft/offline-semantic-review-interface-2026-11-08
+      - draft/offline-self-cross-examination-2026-11-09
   workflow_dispatch:
 permissions:
   contents: read
@@ -123,6 +125,25 @@ jobs:
              rows.at(-1).type!=='CLOSED' || rows.at(-1).contextCount!==0)
             throw new Error('Offline Chat shell did not preserve fixture-only contract');
           console.log('V2 interactive shell verified: no real calls or stored memory');
+          NODE
+      - name: Verify offline two-sided self-cross-examination and no-release result
+        run: |
+          node tools/self-cross-examination-demo.mjs > /tmp/v2-self-cross-exam.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const r=JSON.parse(readFileSync('/tmp/v2-self-cross-exam.json','utf8'));
+          if(r.kind!=='OFFLINE_SYNTHETIC_SELF_CROSS_EXAMINATION' ||
+             r.noRelease!==true || r.review.length!==6 ||
+             r.review[0].adjudication!=='ABSTAIN_INSUFFICIENT_EVIDENCE' ||
+             r.review[1].adjudication!=='OBJECTION_WITHDRAWN' ||
+             r.review[2].adjudication!=='PARTIAL_CONCESSION' ||
+             r.review[3].adjudication!=='ABSTAIN_INSUFFICIENT_EVIDENCE' ||
+             r.review[3].independentSourceRoots[0]!==1 ||
+             r.review[4].adjudication!=='UNRESOLVED_CONFLICT' ||
+             r.review[5].adjudication!=='ABSTAIN_INSUFFICIENT_EVIDENCE' ||
+             r.review.some(x=>x.gateAction!=='HALT_ALL' || x.delivered || x.liveModelCalled))
+              throw new Error('Offline self-cross-examination evidence protocol or HALT invariant failed');
+          console.log('Offline self-examination verified: concede/abstain, source dedup, no release');
           NODE
       - name: Produce closed-list runtime bundle
         run: npm run build
