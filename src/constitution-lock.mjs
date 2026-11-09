@@ -1,7 +1,8 @@
 /**
- * ONE constitutional ratification CANDIDATE, byte-pinned to exact staging bytes.
- * NOT RATIFIED: a matching digest is not ratification, authenticated provenance,
- * independent code signing, or authorization to answer real user requests.
+ * ONE owner-ratified policy text, byte-pinned to the exact human-approved bytes.
+ * POLICY RATIFICATION IS NOT RELEASE APPROVAL. A matching digest is not
+ * authenticated release provenance, independent code signing, or permission
+ * to serve real user requests.
  * No Git, archive, fallback, config, environment or network lookup is used.
  */
 import { createHash } from 'node:crypto';
@@ -60,7 +61,7 @@ export function inspectRuntimeAuthority() {
     }
     return Object.freeze({
       valid:true, approved:false,
-      reason:'CONSTITUTION_UNRATIFIED',
+      reason:'POLICY_RATIFIED_RELEASE_UNAUTHORIZED',
       policySha256:PINNED_CONSTITUTION_SHA256
     });
   } catch {
