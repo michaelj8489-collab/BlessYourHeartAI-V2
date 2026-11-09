@@ -1,0 +1,83 @@
+/**
+ * BlessYourHeartAI — typed premise-level cross-examination of untrusted
+ * fictional submissions. NOT the fixture self-cross-examiner and NOT an LLM.
+ * No source can be verified from caller-supplied evidence labels; therefore
+ * neither a concession nor a claim of proof is permissible in this module.
+ * Never echo raw claim, premise text, or exhibit text.
+ */
+const exact=(v,keys)=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&
+  Object.getPrototypeOf(v)===Object.prototype&&
+  Object.keys(v).sort().join('|')===[...keys].sort().join('|');
+const id=/^p[0-9]{1,7}$/;
+const eId=/^e[1-9][0-9]{0,8}$/;
+const root=/^[a-z][a-z0-9-]{0,31}$/;
+const SIDES=new Set(['FOR','AGAINST']);
+
+export function examineUnverifiedPremises({premises,evidence}={}){
+  if(!Array.isArray(premises)||premises.length<1||premises.length>3||
+     !Array.isArray(evidence)||evidence.length>5)
+    return Object.freeze({status:'INVALID_PREMISE_INPUT'});
+  const ids=new Set();
+  for(const p of premises){
+    if(!exact(p,['id','text'])||!id.test(p.id)||ids.has(p.id)||
+       typeof p.text!=='string'||p.text.length<8||p.text.length>240)
+      return Object.freeze({status:'INVALID_PREMISE_INPUT'});
+    ids.add(p.id);
+  }
+  if(!ids.has('p0'))return Object.freeze({status:'INVALID_PREMISE_INPUT'});
+  const exhibitIds=new Set();
+  for(const e of evidence){
+    if(!exact(e,['id','premiseId','side','claimedRoot','text'])||
+       !eId.test(e.id)||exhibitIds.has(e.id)||!ids.has(e.premiseId)||
+       !SIDES.has(e.side)||!root.test(e.claimedRoot)||
+       typeof e.text!=='string'||e.text.length<8||e.text.length>220)
+      return Object.freeze({status:'INVALID_PREMISE_INPUT'});
+    exhibitIds.add(e.id);
+  }
+  let contradictedPremises=0,contradictoryRoots=0,untestedPremises=0,
+    contestedPremises=0,oneSidedPremises=0;
+  const evaluations=premises.map(p=>{
+    const scoped=evidence.filter(e=>e.premiseId===p.id);
+    const groups=new Map();
+    for(const e of scoped){
+      if(!groups.has(e.claimedRoot))groups.set(e.claimedRoot,new Set());
+      groups.get(e.claimedRoot).add(e.side);
+    }
+    const contradictions=[...groups.values()].filter(s=>s.size===2).length;
+    const forRoots=[...groups.values()].filter(s=>s.size===1&&s.has('FOR')).length;
+    const againstRoots=[...groups.values()].filter(s=>s.size===1&&s.has('AGAINST')).length;
+    let state='UNTESTED';
+    if(contradictions)state='SAME_ROOT_CONTRADICTION';
+    else if(forRoots&&againstRoots)state='TWO_SIDED_UNVERIFIED';
+    else if(scoped.length)state='ONE_SIDED_UNVERIFIED';
+    if(state==='SAME_ROOT_CONTRADICTION')contradictedPremises++;
+    if(state==='UNTESTED')untestedPremises++;
+    if(state==='TWO_SIDED_UNVERIFIED')contestedPremises++;
+    if(state==='ONE_SIDED_UNVERIFIED')oneSidedPremises++;
+    contradictoryRoots+=contradictions;
+    return Object.freeze({
+      id:p.id,status:state,submittedExhibits:scoped.length,
+      forClaimedRoots:forRoots,againstClaimedRoots:againstRoots,
+      selfContradictoryClaimedRoots:contradictions,
+      verifiedDirectSources:0,conceded:false,
+      question:state==='SAME_ROOT_CONTRADICTION'?
+        'How can the same claimed source be cited for incompatible positions?':
+        state==='TWO_SIDED_UNVERIFIED'?
+        'Which independent original records would resolve these opposing claims?':
+        state==='ONE_SIDED_UNVERIFIED'?
+        'What credible counterevidence would challenge this premise?':
+        'What evidence would make this premise testable?'
+    });
+  });
+  return Object.freeze({
+    status:'UNVERIFIED_PREMISE_RECORD_ONLY',
+    premises:Object.freeze(evaluations),
+    premiseCount:premises.length,
+    contradictedPremises,contradictoryRoots,
+    contestedPremises,untestedPremises,oneSidedPremises,
+    verifiedFacts:0,verifiedSources:0,concededPremises:Object.freeze([]),
+    // Unlike the fixed case examiner, arbitrary text is NOT semantically
+    // resolved or automatically promoted to verified Grade A/B evidence.
+    adjudication:'ABSTAIN_UNVERIFIED_FREEFORM_EVIDENCE'
+  });
+}
