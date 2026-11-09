@@ -114,10 +114,12 @@ function validSignature({record,role,trust,exhibit}){
  * Claimed grades and sourceRootIds are assertions inside test envelopes, not
  * independently corroborated facts or permission to modify operating policy.
  */
-export function verifyOfflineEvidenceProvenance({
-  exhibit,currentContent,witnessAttestation,assessmentAttestation,
-  witnessTrust,assessmentTrust
-}={}){
+export function verifyOfflineEvidenceProvenance(args){
+  // Trust-boundary inputs can be null, arrays, primitives or malformed; none
+  // may escape as uncaught errors or trigger an unchecked fallback.
+  if(!ownPlain(args))return result('DENY','INVALID_OR_UNPINNED_EXHIBIT');
+  const {exhibit,currentContent,witnessAttestation,assessmentAttestation,
+    witnessTrust,assessmentTrust}=args;
   if(!validExhibit(exhibit))return result('DENY','INVALID_OR_UNPINNED_EXHIBIT');
   if(typeof currentContent!=='string'||sha(currentContent)!==exhibit.contentSha256)
     return result('DENY','EXHIBIT_BYTES_CHANGED_AFTER_SIGNING');
