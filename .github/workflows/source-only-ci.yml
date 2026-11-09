@@ -8,6 +8,7 @@ on:
       - draft/argon-followup-principles-2026-11-08
       - draft/constitution-ratification-candidate-2026-11-08
       - draft/constitutional-branding-consistency-2026-11-08
+      - draft/offline-terminal-interruption-2026-11-08
   pull_request:
     branches:
       - main
@@ -17,6 +18,7 @@ on:
       - draft/argon-followup-principles-2026-11-08
       - draft/constitution-ratification-candidate-2026-11-08
       - draft/constitutional-branding-consistency-2026-11-08
+      - draft/offline-terminal-interruption-2026-11-08
   workflow_dispatch:
 permissions:
   contents: read
