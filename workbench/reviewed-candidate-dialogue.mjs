@@ -100,7 +100,8 @@ export class ReviewedCandidateDialogue {
       try{
         // This call MUST finish with ALLOW before generate() is ever invoked.
         const pre=await reviewOfflineInputBeforeCandidate({
-          request,inputReviewer:this.#inputReviewer,timeoutMs:this.#timeoutMs
+          request,inputReviewer:this.#inputReviewer,timeoutMs:this.#timeoutMs,
+          signal:token.controller.signal
         });
         if(!current())return report('STALE_CANDIDATE_DISCARDED');
         if(pre.status!=='INPUT_REVIEWED_OFFLINE_NOT_RELEASED')
@@ -129,7 +130,8 @@ export class ReviewedCandidateDialogue {
         const reviewed=await evaluateOfflineSemanticReview({
           request,candidateText:candidate.text,
           inputReviewer:this.#inputReviewer,
-          outputReviewer:this.#outputReviewer,timeoutMs:this.#timeoutMs
+          outputReviewer:this.#outputReviewer,timeoutMs:this.#timeoutMs,
+          signal:token.controller.signal
         });
         if(!current())return report('STALE_CANDIDATE_DISCARDED');
         if(reviewed.status==='HOLD')
@@ -137,7 +139,11 @@ export class ReviewedCandidateDialogue {
         if(reviewed.status!=='EVALUATED_OFFLINE_NOT_RELEASED'||
            reviewed.gateAction!=='HALT_ALL'){
           this.dispatch({type:'HALT_ALL'});
-          return report('OUTPUT_REVIEW_DENIED_HALTED',{reviewReason:reviewed.reason});
+          const stage=reviewed.reason==='REVIEWER_SEPARATION_NOT_ESTABLISHED'?
+            'REVIEW_CONFIGURATION_DENIED_HALTED':
+            reviewed.reason.startsWith('INPUT_')||reviewed.reviewers.length===0?
+              'SECOND_INPUT_REVIEW_DENIED_HALTED':'OUTPUT_REVIEW_DENIED_HALTED';
+          return report(stage,{reviewReason:reviewed.reason});
         }
         return report('OFFLINE_REVIEWED_CANDIDATE_PREVIEW',{
           previewText:candidate.text,
