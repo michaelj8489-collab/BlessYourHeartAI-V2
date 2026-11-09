@@ -79,6 +79,13 @@ export function validateStaticModuleGraph(sources){
       edges++;
     }
     if(Object.hasOwn(EXPECTED_RUNTIME_IMPORTS,filename)){
+      // V8 exposes DISTINCT dependency specifiers, not every declaration.
+      // A conservative count of source-level static import declarations
+      // therefore catches repeated already-approved imports. The actual
+      // runtime package scanner independently checks exact declarations.
+      const declarationCount=(source.match(/^\s*import(?=\s)(?!\s*\()/gm)||[]).length;
+      if(declarationCount!==EXPECTED_RUNTIME_IMPORTS[filename].length)
+        failure('runtime static import declaration count changed: '+filename);
       if(!same(specifiers,EXPECTED_RUNTIME_IMPORTS[filename]))
         failure('runtime static import signature changed: '+filename);
       runtimeGraph[filename]=Object.freeze([...specifiers].sort());
