@@ -86,6 +86,15 @@ test('duplicate approved runtime import cannot hide behind V8 module-edge dedup'
     /runtime static import declaration count changed/);
 });
 
+test('duplicate re-export from an already approved module fails despite V8 edge dedup',async()=>{
+  const s=await baseline(),p='src/offline-app.mjs';
+  // V8 dependencySpecifiers already contains this path and deduplicates it;
+  // the import declaration counter also remains unchanged.
+  assert.throws(()=>validateStaticModuleGraph(changed(s,p,
+    s[p]+"\nexport { decideOutput } from './output-gate.mjs';\n")),
+    /unapproved import\/re-export token/);
+});
+
 test('only source code is inspected; reports cannot grant owner or user authority',async()=>{
   const s=await baseline();
   const out=validateStaticModuleGraph(s);
