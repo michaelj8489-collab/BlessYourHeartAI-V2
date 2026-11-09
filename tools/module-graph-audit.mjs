@@ -14,6 +14,7 @@ import {lstat,readFile} from 'node:fs/promises';
 import {posix,resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {SOURCE_ALLOWLIST,auditSourceTree} from './source-audit.mjs';
+import {validateRuntimeSourceGraph} from './package.mjs';
 
 const ROOT=resolve(fileURLToPath(new URL('../',import.meta.url)));
 export const MODULE_PATHS=Object.freeze(SOURCE_ALLOWLIST.filter(x=>x.endsWith('.mjs')).sort());
@@ -91,6 +92,15 @@ export function validateStaticModuleGraph(sources){
       runtimeGraph[filename]=Object.freeze([...specifiers].sort());
     }
   }
+  // V8 deduplicates a static re-export pointing at an already-imported
+  // specifier. Cross-check all three closed runtime files against the
+  // existing package scanner, which rejects any unapproved export-from
+  // tokens. This scanner is heuristic, not a complete AST security proof.
+  validateRuntimeSourceGraph({
+    gate:sources['src/output-gate.mjs'],
+    app:sources['src/offline-app.mjs'],
+    authority:sources['src/constitution-lock.mjs']
+  });
   return Object.freeze({
     valid:true,inspectedEsmFiles:MODULE_PATHS.length,staticImportEdges:edges,
     runtimeImportSignatures:Object.freeze(runtimeGraph),
