@@ -1,3 +1,17 @@
+## 2026-11-09 — RECONCILIATION REVIEW CANDIDATE (NO LIVE RELEASE)
+
+New draft based on PR #16 audited commit `225da8a9a7435287e0fa2f53c0620bbec3d8f7b5`; exact PR #9 governance record comes from `eff40c74c068b419bc8ed4008e5ea5bd5d9c5aee`. Proposed repairs: preserve all historical engineering and governance sections; update diagnostic reason to `POLICY_RATIFIED_RELEASE_UNAUTHORIZED` with `approved:false`; canonicalize signed challenge field order; adjudicate a defeated load-bearing premise without inventing proof of unresolved dependent details; register two demo script aliases. Regression tests cover the new behavior. Re-examine the final branch commit, not just the earlier 69-file packet. The 911/988 one-way notice, four professional hard walls, separate age/consent requirements, outside-signing and no-release protections are unchanged. Ten complete beta gates remain open; `HALT_ALL` is mandatory.
+
+Argon's November 9 report inspected PR #7's two naming/marketing edits and found no authority or safety regression, but these new repairs themselves have not yet passed an independent review. No live inference, privacy data collection, merge, deployment, invitations, or changed CORE authority is approved.
+
+---
+
+## 2026-11-08 — POST-OWNER-RATIFICATION REVIEW CONTEXT (NO RELEASE)
+
+**CURRENT EXACT CONSTITUTION (ratified POLICY WORDS ONLY):** SHA-256 `fbfa386386fdbd766780b8cd7d142cb58b3d7a7091a65174ad7a0fccbd174c0c`, Git blob `269949543c6d668878a58924941041db6ab14518`, PR #7 commit `82a8a2db2695b949babeef2626dfc445ada257a4`. The human owner explicitly ratified these exact words and intentionally did not wait for Argon's additional two-line branding verdict. Argon's completed independent PASS was on the earlier PR #6 candidate; do not misattribute an independent PR #7 PASS to Argon. The historical PR #5 packet entries below remain useful evidence but do not describe present constitutional approval. The owner declaration is recorded at the top of `docs/DECISION_TRACE.md`, not cryptographically signed; the real-model release and independent review gates remain open. **No merge, deployment, API calls, voice, storage, public/private beta or runtime release permission.** Unconditional `HALT_ALL` remains mandatory.
+
+---
+
 ## Nov 8 — independent follow-up draft, separate from the 46-file reviewed snapshot
 
 The reviewed PR #4 commit `f1da1ea8964c2a04e19818c01daaaee45edead74` and its 46-file review packet remain **historical evidence**, not a live-synced review of later code. On separate draft branch `draft/argon-followup-principles-2026-11-08`, the human owner authorized drafting only: (1) concession and evidence severability, (2) independence without paternalism, (3) removal of the Medical paragraph's conditional choking reference while continuing to prohibit choking instructions, and (4) offline-only tests and documentation fixes. Prior policy digest `dcee58eb19726c19d218da1aa10cf7bb404131767b1bba16c39e903e8d8c95a5`; proposed new draft digest `60e0ff58c4973e78f587e4cbc68c97ef4e1137142d68e789edc2fdef1126a5e1`. The Medical hard-wall paragraph is intentionally **not byte-identical** to the prior snapshot, and requires explicit examiner attention. Do not infer any runtime permission, signed policy, live model/voice, or constitutional ratification. Existing Argon HOLD stands until independent re-review and owner approval.
