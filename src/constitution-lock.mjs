@@ -1,6 +1,6 @@
 /**
- * ONE candidate Constitution, byte-pinned to its reviewed draft snapshot.
- * OFFLINE ONLY: a matching digest is not ratification, authenticated provenance,
+ * ONE constitutional ratification CANDIDATE, byte-pinned to exact staging bytes.
+ * NOT RATIFIED: a matching digest is not ratification, authenticated provenance,
  * independent code signing, or authorization to answer real user requests.
  * No Git, archive, fallback, config, environment or network lookup is used.
  */
@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PINNED_CONSTITUTION_SHA256 =
-  '60e0ff58c4973e78f587e4cbc68c97ef4e1137142d68e789edc2fdef1126a5e1';
+  '9b8e073f1fccff3e93e60d622ca66348f8bc9f335a5aadf425203639855dd104';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT_ENTRIES = Object.freeze(['CONSTITUTION.md','manifest.json','src'].sort());
 const SRC_ENTRIES = Object.freeze(['constitution-lock.mjs','offline-app.mjs','output-gate.mjs'].sort());
