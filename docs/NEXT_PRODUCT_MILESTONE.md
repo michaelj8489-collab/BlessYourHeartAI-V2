@@ -57,3 +57,9 @@ The fourth permitted synthetic prompt, `What do our earlier examples actually pr
 ## Hands-on product shell checkpoint (offline)
 
 `tools/local-chat-preview.mjs` is a terminal shell for manually exercising V2's new controller, scripted replies, synthetic context memory, tone controls and evidence review. It has no network, account, storage, actual model, or release pathway, and is not part of the runtime bundle. Dedicated child-process tests verify notice-before-chat, opt-in/forget, all-history halt, high-tone restrictions and command injection rejection. We also fixed an internal halt edge case: output-guard-triggered stops now erase opted-in observation IDs, even when halt occurs inside the host instead of through an external `HALT_ALL` event.
+
+## Nonblocking terminal synthetic-interruption draft (Nov 8, 2026; NOT LIVE)
+
+A separate unmerged draft based on the owner-review branding candidate explores an **event-driven local terminal client** that does not await an indefinitely pending mock generation before accepting `/stop`, `/pause`, `/tone` and context `/forget` commands. It reports a canceled receipt and indicates whether `/retry` (or `/resume` then retry) is available. Regression tests use injected deferred in-memory mock providers that deliberately ignore abortion; late completions must never surface as terminal preview text after invalidation. Context revocation can expose the *cancelled receipt ID* in offline diagnostics, not private prompt contents.
+
+The original `CONSTITUTION.md` stays byte-for-byte unchanged. This work is **not** voice, browser, network or real provider interruption; the remaining `LIVE TRANSPORT / VOICE INTERRUPT GATE` test TODO and all external authentication, privacy, signed release, and independent semantic safety gates remain blockers. The local preview stays outside the deployable runtime and has no real model or data storage.
