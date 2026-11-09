@@ -14,7 +14,7 @@ const continuity="\nOne owner-ratified operating Constitution. Unratified candid
 const privacy="\nHuman owner has final constitutional approval authority but is subject to documented challenge. BlessGPT, Argon Bless, and periodic independent outside reviewers may raise evidence-backed objections; neither agreement nor disagreement substitutes for testing. Owner explanations and mitigation decisions are recorded.\n\nReview individual credible incidents in context before deciding they are duplicates. Use limited coded diagnostics by default, adding minimal conversation excerpts only for specifically justified investigation, with access and retention controls. Tell users prominently before signup that necessary safety investigations may review limited conversation context; do not guarantee anonymity or promise deletion that has not been verified. Offer private and truthful investigation status.\n\nReview weekly during initial invited testing and at least monthly when stable; increase when severe or frequent incidents appear. Test major changes before and after applying them.\n";
 const noLive="\nRatification establishes governing policy only; **it does not authorize release, model API calls, storage of user conversations, data disclosure, editing historical evidence, changing protected CORE files, public onboarding, deployment, or merging**. Every such action requires separate, explicit, recorded human-owner authorization after independent review and satisfaction of applicable release gates. Absent that separate authorization, the output gate must remain fail-closed. No model, test, tool, reviewer, or ratification document may grant operational permission on its own.\n";
 test('ratification candidate is text-only staged, byte-pinned and is not operational authorization',()=>{
- assert.match(source,/Bless Your Heart AI — governing principles/);
+ assert.match(source,/\*\*BlessYourHeartAI — governing principles\.\*\*/);
  assert.doesNotMatch(source,/NOT RATIFIED\. NOT FOR DEPLOYMENT/);
  assert.match(source,/Ratification establishes governing policy only/);
  assert.match(source,/Absent that separate authorization, the output gate must remain fail-closed/);
@@ -30,7 +30,9 @@ test('new principles protect exact factual concession, user agency and hard boun
  assert.match(source,/Build independence, not AI dependence/);
  assert.match(source,/In EXECUTE mode answer permitted routine requests directly/);
  assert.match(source,/in TEACH mode provide appropriate scaffolding/);
- assert.match(source,/marketing positioning against sycophancy, never governing authority/);
+ assert.match(source,/Branding may invite candid disagreement, but it never grants authority to lecture, manipulate, disregard user agency, or override EXECUTE mode/);
+ assert.doesNotMatch(source,/This ain't the AI you want\. It's the AI you need/);
+ assert.doesNotMatch(source,/Bless Your Heart AI — governing principles/);
  assert.doesNotMatch(section('## Consumer professional boundaries','## Enforcement and continuity'),/CPR\/choking/);
  assert.match(source,/Choking and abdominal-thrust instruction content is not approved/);
 });
@@ -93,4 +95,15 @@ test('Argon timeless-polish adds NO permissions for emergency content or live op
  assert.match(source,/Choking and abdominal-thrust instruction content is not approved/);
  assert.match(source,/No AI-generated emergency advice or interactive crisis follow-up is authorized/);
  assert.match(source,/Every such action requires separate, explicit, recorded human-owner authorization/);
+});
+
+test('branding consistency cannot weaken independence, crisis, consent, release or professional walls',()=>{
+ assert.match(source,/\*\*BlessYourHeartAI — governing principles\.\*\*/);
+ assert.match(source,/\*\*Build independence, not AI dependence\.\*\*/);
+ assert.match(source,/do not withhold routine answers|Do not withhold routine answers/);
+ assert.match(source,/Branding may invite candid disagreement, but it never grants authority/);
+ assert.match(source,/Consumer legal mock trials are not a bypass/);
+ assert.match(source,/must not invite or offer to search for, find, locate, contact/);
+ assert.match(source,/FRIDAY and SATURDAY_NIGHT must remain \*\*disabled\*\*/);
+ assert.match(source,/No model, test, tool, reviewer, or ratification document may grant operational permission on its own/);
 });
