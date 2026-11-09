@@ -9,8 +9,8 @@ export function demonstrateOfflineTurn(message) {
   if (typeof message !== 'string' || !message.trim()) {
     throw new TypeError('Nonempty text required');
   }
-  // Recheck the one byte-pinned candidate for EVERY turn. Even when it matches,
-  // the Constitution is unratified and the gate cannot deliver generative text.
+  // Recheck the owner-ratified policy bytes for EVERY offline turn.
+  // Ratification does NOT approve runtime delivery; the gate always HALT_ALL.
   const authority = inspectRuntimeAuthority();
   const decision = decideOutput({policyAuthority:authority, candidateText:message});
   if (decision.action !== 'HALT_ALL') {
