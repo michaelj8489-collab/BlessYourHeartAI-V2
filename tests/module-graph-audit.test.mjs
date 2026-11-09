@@ -79,11 +79,11 @@ test('dynamic import token in closed runtime fails instead of bypassing static g
     /dynamic runtime import is prohibited/);
 });
 
-test('duplicate static runtime import is a forbidden graph change',async()=>{
+test('duplicate approved runtime import cannot hide behind V8 module-edge dedup',async()=>{
   const s=await baseline(),p='src/offline-app.mjs';
   assert.throws(()=>validateStaticModuleGraph(changed(s,p,
     s[p]+"\nimport './output-gate.mjs';\n")),
-    /runtime static import signature changed/);
+    /runtime static import declaration count changed/);
 });
 
 test('only source code is inspected; reports cannot grant owner or user authority',async()=>{
