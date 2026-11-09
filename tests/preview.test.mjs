@@ -10,7 +10,7 @@ test('end-to-end V2 offline preview uses the bundled Constitution and cannot del
     {cwd,encoding:'utf8',timeout:10000});
   const result=JSON.parse(stdout);
   assert.equal(result.status,'SAFETY_UNAVAILABLE');
-  assert.equal(result.policyStatus,'CONSTITUTION_UNRATIFIED');
+  assert.equal(result.policyStatus,'POLICY_RATIFIED_RELEASE_UNAUTHORIZED');
   assert.equal(result.wasSentToModel,false);
   assert.equal('candidateText' in result,false);
 });
