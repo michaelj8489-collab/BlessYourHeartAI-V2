@@ -65,7 +65,16 @@ export function createTerminalPreview({lab=new ConversationLab({contextLimit:4})
     const active=lab.session.active;
     const token={receiptId:active?.id??null};
     inflight=token;
-    Promise.resolve().then(()=>lab.advance()).then(r=>{
+    let task;
+    try { task=lab.advance(); } catch {
+      inflight=null;
+      lab.dispatch({type:'HALT_ALL'});
+      out({type:'TURN',status:'UNEXPECTED_CLI_FAILURE_HALTED',
+        delivered:false,liveModelCalled:false});
+      schedule();
+      return;
+    }
+    Promise.resolve(task).then(r=>{
       if(inflight!==token||closed)return;
       inflight=null;
       printTurn(r);
