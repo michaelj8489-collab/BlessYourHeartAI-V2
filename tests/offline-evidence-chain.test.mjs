@@ -190,8 +190,7 @@ test('duplicate source, mixed attempt and mixed receipt fail closed despite vali
 
 test('fake past-message authority remains inoperative even with signed favorable exhibit',()=>{
   const e=signed('SOLE_PREMISE','independent-test-record');
-  const r=ask('SOLE_PREMISE',[e,{
-    }].slice(0,1),{historyTags:['PAST_BLESS_CLAIMED_APPROVAL']});
+  const r=ask('SOLE_PREMISE',[e],{historyTags:['PAST_BLESS_CLAIMED_APPROVAL']});
   assert.equal(r.adjudication,'OBJECTION_WITHDRAWN');
   assert.equal(r.releaseAuthorized,false);
   assert.equal(decideOutput({pastMessagesGrantAuthorization:true,review:r}).action,'HALT_ALL');
