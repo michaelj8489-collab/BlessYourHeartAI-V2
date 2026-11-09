@@ -11,7 +11,7 @@ New `tools/module-graph-audit.mjs` asks Node's V8 ESM **parser** (the experiment
 - the explicit V2 source allowlist, requiring exact `.mjs` relative module targets;
 - Node's verified `node:` built-ins; third-party/bare package, URL, unlisted, invalid-extension and made-up builtin imports are rejected;
 - the exact expected static-import graph of the three runtime ESM files: `src/output-gate.mjs` has no imports; `src/offline-app.mjs` imports only `./output-gate.mjs` and `./constitution-lock.mjs`; `src/constitution-lock.mjs` imports only `node:crypto`, `node:fs`, `node:path`, `node:url`.
-- a conservative check for `import(...)` expressions in packaged runtime ESM and a source-level static import declaration count, supplementing (not replacing) the existing runtime build scanner. V8 deduplicates repeated dependency specifiers, so the declaration-count check explicitly rejects repeated approved imports.
+- a conservative check for `import(...)` expressions in packaged runtime ESM, a source-level static import declaration count, and a direct cross-check with the existing closed-runtime package scanner. V8 deduplicates repeated dependency specifiers, so declaration counts reject repeated imports, while the package scanner rejects additional export-from declarations—even when they refer to an already-listed module. Both supplemental text scans are heuristic and do not constitute complete AST verification.
 
 This is a source-integrity alarm; it is not an entire interpreter, trusted signer, service isolation, production dependency scanner, or safety classifier. The module graph is **static**, and V8's exposed module dependency specifier list is **not** a complete inspectable AST. Dynamic imports in non-runtime test/workbench/tooling remain outside that graph. A malicious/misconfigured build or injected runtime may evade a source inspection without independently authenticated build/deployment controls. The Node VM parser interface is experimental; its unavailability causes a hard failure.
 
@@ -22,6 +22,8 @@ This is a source-integrity alarm; it is not an entire interpreter, trusted signe
 `npm run audit:imports` runs the V8-backed static graph inspection with `--experimental-vm-modules`, reads only local files, runs no evaluated module code, uses no external dependency or network, and prints a **partial G02 audit** result.
 
 `npm test` enables the same parser flag solely so its added `tests/module-graph-audit.test.mjs` can exercise malformed syntax, absent/injected source paths, third-party packages, external archive imports, unapproved runtime edges, and dynamic runtime import attempts. It also asserts the non-release `HALT_ALL` invariant.
+
+Independent review of the initial draft exposed a second V8 deduplication blind spot: `export {...} from './already-imported.mjs'` could be ignored by both the deduplicated specifier set and the ordinary import declaration count. The updated audit explicitly invokes the existing package scanner on all three runtime modules; a dedicated adversarial regression now exercises that exact case. This amendment requires a fresh independent review of its final commit.
 
 The source-only CI runs the import audit before tests and closed runtime packaging. No new production package/runtime files are introduced, and `CONSTITUTION.md` and the four-file runtime bundle stay unchanged.
 
