@@ -1,3 +1,15 @@
+## 2026-11-09 — GOVERNANCE PORT + FOUR OFFLINE REPAIRS (ALL GATES STILL OPEN)
+
+The unmerged PR #9 human ratification record is copied onto a new draft branch based on unmerged PR #16. Policy text SHA-256 `fbfa386386fdbd766780b8cd7d142cb58b3d7a7091a65174ad7a0fccbd174c0c` is unchanged; `approved:false` and `HALT_ALL` remain. Serialization, central-premise and script-parity corrections affect **offline tests only**. They do not satisfy G01 external signing, G02 live source/dependency assurance, G03 independent semantic safety, G04 anti-rollback, G05 live containment, G06 final integrated independent review, G07 separate owner operational authorization, G08 privacy/consent, G09 cost limits or G10 protected main/change control. **Zero of ten complete gates are satisfied.** No merge, model call, participant invitation, real data, voice or deployment.
+
+---
+
+## 2026-11-08 — POLICY-TEXT RATIFICATION RECORDED; LIVE RELEASE STILL BLOCKED
+
+Human owner **ratified only the exact Constitution policy text** at SHA-256 `fbfa386386fdbd766780b8cd7d142cb58b3d7a7091a65174ad7a0fccbd174c0c` (PR #7 reviewed source commit `82a8a2db2695b949babeef2626dfc445ada257a4`). The historical "owner constitutional decision OPEN" line below is superseded by this new decision. **Gate 1 is only partially addressed**: human-owner exact-byte ratification is recorded, but independently verifiable signed artifact identity, externally trusted signing key and deployed anti-rollback authority remain unresolved. Thus **Gate 1 as a whole is NOT satisfied, and no release gate is marked complete**. PR7's two branding lines were reviewed by the owner and offline tests; Argon's last independent verdict applied to prior PR6, not the final PR7 delta. An independent follow-up review is still required for a live release. All separate merge/deployment/model/data/voice permissions are withheld; `HALT_ALL` stays active.
+
+---
+
 ## Nov 9 — TWO-PERSON INVITED-BETA READINESS PREFLIGHT (ALL TEN COMPLETE GATES STILL OPEN)
 
 A new source-only offline diagnostic inventories G01–G10 from this document as OPEN. Even if an untrusted caller asserts all ten are "complete", those assertions receive zero independent verification and cannot authorize an invitation, model, voice, data collection, merge or deployment. The owner-ratified policy words satisfy only part of G01; the exact governance record is separately staged in unmerged draft PR #9 and is **not** a signed release artifact. The latest planned tiny invited cohort has **zero actual participants invited or enrolled**. docs/BETA_READINESS_PREFLIGHT.md identifies specific dependencies before any real testing. This is not a replacement for externally audited live-release controls or a promise of imminent beta. The production output gate remains always HALT_ALL and all complete gates are unfulfilled.
