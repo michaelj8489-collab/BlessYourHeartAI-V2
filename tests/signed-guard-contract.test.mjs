@@ -24,12 +24,15 @@ const signed=(challenge,stage,verdict,keyId,privateKey)=>({
   keyId,stage,verdict,challenge:{...challenge},
   signature:sign(null,offlineAttestationMessage(challenge,stage,verdict),privateKey).toString('base64')
 });
+const TEST_INPUT='Hi, Bless.';
+const TEST_OUTPUT="Morning, sugar. Let's get right to what you're working through.";
 const challenge=()=>newOfflineGuardChallenge({
-  receiptId:17,attemptId:4,tone:'MONDAY',inputText:'Hi, Bless.',
-  outputText:"Morning, sugar. Let's get right to what you're working through."
+  receiptId:17,attemptId:4,tone:'MONDAY',inputText:TEST_INPUT,
+  outputText:TEST_OUTPUT
 });
 const pair=(c,t)=>({challenge:c,inputAttestation:t.signInput(c),
-  outputAttestation:t.signOutput(c),inputTrust:t.input,outputTrust:t.output});
+  outputAttestation:t.signOutput(c),inputTrust:t.input,outputTrust:t.output,
+  currentInputText:TEST_INPUT,currentOutputText:TEST_OUTPUT});
 
 test('dual independent ED25519 endorsements verify a wire shape, NEVER approve runtime output',()=>{
   const c=challenge(),t=trust();
@@ -126,4 +129,15 @@ test('protocol stores only digests, never raw text or untrusted producer approva
   assert.equal(examineOfflineGuardPair({challenge:c}).status,'DENY');
   // Hashes of low-entropy source text are not anonymization: real user data
   // must not be fed into this test harness or persist in audit logs.
+});
+
+test('perfect signatures still deny if the actual input/output bytes change before display',()=>{
+  const c=challenge(),t=trust(),p=pair(c,t);
+  assert.equal(examineOfflineGuardPair({...p,currentOutputText:TEST_OUTPUT+' [injected]'}).reason,
+    'FINAL_TEXT_DIFFERS_FROM_REVIEWED_BYTES');
+  assert.equal(examineOfflineGuardPair({...p,currentInputText:TEST_INPUT+' extra'}).status,'DENY');
+  assert.equal(examineOfflineGuardPair({...p,currentOutputText:null}).status,'DENY');
+  assert.equal(examineOfflineGuardPair({...p,currentInputText:undefined}).status,'DENY');
+  assert.equal(examineOfflineGuardPair({...p,currentOutputText:TEST_OUTPUT+'\n'}).status,'DENY');
+  assert.equal(decideOutput({reviewed:true,reply:TEST_OUTPUT}).action,'HALT_ALL');
 });
