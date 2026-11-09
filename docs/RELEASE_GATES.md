@@ -1,3 +1,9 @@
+## 2026-11-08 — POLICY-TEXT RATIFICATION RECORDED; LIVE RELEASE STILL BLOCKED
+
+Human owner **ratified only the exact Constitution policy text** at SHA-256 `fbfa386386fdbd766780b8cd7d142cb58b3d7a7091a65174ad7a0fccbd174c0c` (PR #7 reviewed source commit `82a8a2db2695b949babeef2626dfc445ada257a4`). The historical "owner constitutional decision OPEN" line below is superseded by this new decision. **Gate 1 is only partially addressed**: human-owner exact-byte ratification is recorded, but independently verifiable signed artifact identity, externally trusted signing key and deployed anti-rollback authority remain unresolved. Thus **Gate 1 as a whole is NOT satisfied, and no release gate is marked complete**. PR7's two branding lines were reviewed by the owner and offline tests; Argon's last independent verdict applied to prior PR6, not the final PR7 delta. An independent follow-up review is still required for a live release. All separate merge/deployment/model/data/voice permissions are withheld; `HALT_ALL` stays active.
+
+---
+
 # V2 no-legacy release gates (NOT SATISFIED)
 
 **Applies to any future deployment or live model integration.** A failed or unverified gate blocks release. This is a review checklist; it is not an implemented deployment controller.
