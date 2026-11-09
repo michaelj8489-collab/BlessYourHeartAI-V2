@@ -20,6 +20,7 @@ on:
       - draft/argon-pr9-pr16-reconciliation-2026-11-09
       - draft/g02-parser-checked-import-closure-2026-11-09
       - draft/g02-repeatable-offline-package-2026-11-09
+      - draft/product-evidence-dialogue-lab-2026-11-09
   pull_request:
     branches:
       - main
@@ -71,6 +72,14 @@ jobs:
           }
           console.log('Synthetic V2 product flow verified: no model calls or delivery');
           NODE
+      - name: Exercise stateful evidence dialogue product lab (fictional only)
+        run: |
+          printf '/case SOLE_PREMISE\\n/add old-assumption\\n/add independent-test-record\\n/review\\n/forget\\n/stop\\n' | npm run --silent demo:evidence-dialogue > /tmp/bless-evidence-dialogue.txt
+          grep -q 'OFFLINE FICTIONAL PRODUCT LAB' /tmp/bless-evidence-dialogue.txt
+          grep -q 'PREVIOUS POSITION REVISED' /tmp/bless-evidence-dialogue.txt
+          grep -q 'OBJECTION_WITHDRAWN' /tmp/bless-evidence-dialogue.txt
+          grep -q 'HALTED_CLEARED' /tmp/bless-evidence-dialogue.txt
+          echo 'Fictional stateful dialogue verified; no model or runtime delivery'
       - name: Run provider-neutral mock conversation (no API calls)
         run: |
           node tools/mock-conversation-demo.mjs > /tmp/v2-mock-flow.json
