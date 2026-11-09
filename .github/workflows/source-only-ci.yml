@@ -16,6 +16,7 @@ on:
       - draft/offline-evidence-provenance-2026-11-09
       - draft/offline-evidence-to-cross-examination-2026-11-09
       - draft/beta-readiness-preflight-2026-11-09
+      - draft/argon-pr9-pr16-reconciliation-2026-11-09
   pull_request:
     branches:
       - main
@@ -134,7 +135,7 @@ jobs:
           NODE
       - name: Verify offline two-sided self-cross-examination and no-release result
         run: |
-          node tools/self-cross-examination-demo.mjs > /tmp/v2-self-cross-exam.json
+          npm run --silent demo:cross-exam > /tmp/v2-self-cross-exam.json
           node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync('/tmp/v2-self-cross-exam.json','utf8'));
@@ -153,7 +154,7 @@ jobs:
           NODE
       - name: Verify blocked two-slot invited beta simulation
         run: |
-          node tools/beta-readiness-demo.mjs > /tmp/bless-beta-readiness.json
+          npm run --silent demo:beta-preflight > /tmp/bless-beta-readiness.json
           node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';
           const r=JSON.parse(readFileSync('/tmp/bless-beta-readiness.json','utf8'));
