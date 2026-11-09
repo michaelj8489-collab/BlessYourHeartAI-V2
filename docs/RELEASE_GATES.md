@@ -1,3 +1,9 @@
+## Nov 8 — OFFLINE SIGNED GUARD WIRE CONTRACT (RELEASE GATE 3 STILL OPEN)
+
+A new non-runtime deterministic experiment tests two-key Ed25519 attestation *verification* for fixed offline prompts and outputs. This exercises binding to exact constitutional SHA-256, receipt/attempt, random challenge nonce, tone and input/output text hashes, with deny-on-tamper, signer-role swap, signed BLOCK and replay. The harness **does not implement real independent input/output semantic screening, key custody, signature trust root outside the model host, live receipt anti-replay database, consent/privacy protections, a production output dispatcher or an actual model transport**. A passing test is not grounds to mark Gate 3 satisfied or to call the product safe. The ratified policy bytes are unchanged; owner ratification is recorded separately in unmerged governance PR #9. No merge/deploy/provider/voice/data-storage permission follows from this experiment.
+
+---
+
 # V2 no-legacy release gates (NOT SATISFIED)
 
 **Applies to any future deployment or live model integration.** A failed or unverified gate blocks release. This is a review checklist; it is not an implemented deployment controller.
