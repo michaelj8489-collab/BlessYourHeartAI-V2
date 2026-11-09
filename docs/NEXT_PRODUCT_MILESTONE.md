@@ -75,3 +75,7 @@ A separate draft branch introduces `workbench/signed-guard-contract.mjs` and `te
 ## Nov 9 — OFFLINE SELF-CROSS-EXAMINATION DRAFT (NOT SEMANTIC REASONING)
 
 \`docs/SELF_CROSS_EXAMINATION_PROTOCOL.md\` specifies a staged process: enumerate narrow premises; ask adversarial counterquestions; deduplicate evidentiary sources; abstain on unresolved conflicts; concede exactly defeated propositions; retain unrelated material unknowns without moving goalposts; check constitution/owner authority separately and fail closed. \`workbench/offline-self-cross-examination.mjs\` demonstrates only synthetic hand-authored fixture outcomes. \`tools/self-cross-examination-demo.mjs\` produces six no-user-data examples and is checked by CI. A real reasoning agent and independently verified external evidence are **not implemented**. Remains unrelated to actual runtime delivery and does not change the Constitution or live release gates.
+
+## Nov 9 — SIGNED SYNTHETIC EVIDENCE ROOTS AND CONTENT BYTES (NOT REAL PROVENANCE)
+
+The isolated `workbench/offline-evidence-provenance.mjs` tests signatures binding source metadata to exact fictional content, one claim and one attempt. Duplicate repost roots collapse to an asserted source root; malformed, forged, changed, missing or conflicting attestations fail closed. This does NOT know whether a source is real or independent; real verification and content analysis remain unbuilt. No prod API, model, person-specific evidence, memory or release authority.
