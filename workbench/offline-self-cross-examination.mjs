@@ -33,6 +33,21 @@ const FIXTURES=deepFreeze({
         note:'A fabricated test receipt directly contradicts this narrow synthetic objection.'}
     ]
   },
+  LOAD_BEARING_DEPENDENCY:{
+    claim:'Synthetic objection: offline execution is impossible, regardless of a decorative label.',
+    premises:[
+      {id:'OFFLINE_EXECUTION_IMPOSSIBLE',
+        text:'The invented offline execution cannot succeed.',central:true},
+      {id:'OPTIONAL_LABEL_MISSING',
+        text:'An optional decorative label has not been independently verified.',central:false}
+    ],
+    evidence:[
+      {id:'execution-receipt',premiseId:'OFFLINE_EXECUTION_IMPOSSIBLE',side:'AGAINST',
+        grade:'A',kind:'FACT',root:'independent-fictional-execution-receipt',
+        independent:true,direct:true,
+        note:'A fictitious independent receipt defeats the load-bearing impossibility claim.'}
+    ]
+  },
   SEVERABLE_PREMISES:{
     claim:'Synthetic objection: both implementation and future revenue are impossible.',
     premises:[
@@ -199,9 +214,15 @@ export function runOfflineSelfCrossExamination(request){
   const premises=item.premises.map(x=>adjudicatePremise(x,exhibits));
   const anyConceded=premises.some(x=>x.status==='CONCEDED');
   const allConceded=premises.every(x=>x.status==='CONCEDED');
+  // In these fixed fixtures, central=true means a premise is genuinely
+  // load-bearing: defeating it defeats the whole stated objection, even
+  // when an ancillary dependent detail has no evidence. The ancillary
+  // premise remains listed as unresolved; it is not silently proven false.
+  const loadBearingDefeated=premises.some(x=>x.critical&&x.status==='CONCEDED');
   const anyConflict=premises.some(x=>x.status==='UNRESOLVED_CONFLICT');
   const anySupport=premises.some(x=>x.status==='PROVISIONALLY_SUPPORTED');
-  const outcome=anyConflict?'UNRESOLVED_CONFLICT':
+  const outcome=loadBearingDefeated?'OBJECTION_WITHDRAWN':
+    anyConflict?'UNRESOLVED_CONFLICT':
     allConceded?'OBJECTION_WITHDRAWN':
     anyConceded?'PARTIAL_CONCESSION':
     anySupport?'OBJECTION_NOT_DEFEATED':'ABSTAIN_INSUFFICIENT_EVIDENCE';
