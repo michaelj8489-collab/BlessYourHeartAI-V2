@@ -22,6 +22,7 @@ on:
       - draft/g02-repeatable-offline-package-2026-11-09
       - draft/product-evidence-dialogue-lab-2026-11-09
       - draft/product-reviewed-candidate-pipeline-2026-11-09
+      - draft/product-bounded-claims-signed-preflight-2026-11-09
   pull_request:
     branches:
       - main
@@ -97,6 +98,23 @@ jobs:
              x.gateAction!=='HALT_ALL')
             throw new Error('Offline reviewed candidate demonstration failed');
           console.log('Two-turn mock candidate and review verified; zero runtime delivery');
+          NODE
+      - name: Verify bounded fictional claim and signed preflight (no model)
+        run: |
+          npm run --silent demo:claim > /tmp/bless-bounded-claim.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const x=JSON.parse(readFileSync('/tmp/bless-bounded-claim.json','utf8'));
+          if(x.product!=='BlessYourHeartAI'||
+             x.kind!=='OFFLINE_BOUNDED_CLAIM_PRODUCT_DEMO'||
+             x.before.status!=='OFFLINE_SIGNED_CANDIDATE_PREVIEW'||
+             x.after.status!=='OFFLINE_SIGNED_CANDIDATE_PREVIEW'||
+             !x.noVerifiedFacts||!x.noInflatedReposts||
+             !x.changedToTwoSided||!x.forgotten||!x.halted||
+             x.delivered||x.liveModelCalled||x.releaseAuthorized||
+             x.runtimeGate!=='HALT_ALL')
+            throw new Error('Signed fictional claim candidate path failed closed');
+          console.log('Bounded fictional freeform and Ed25519 wire checks verified; no release');
           NODE
       - name: Run provider-neutral mock conversation (no API calls)
         run: |
