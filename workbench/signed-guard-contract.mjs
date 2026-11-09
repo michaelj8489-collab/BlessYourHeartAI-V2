@@ -65,10 +65,12 @@ export function offlineAttestationMessage(challenge,stage,verdict){
   if(!validChallenge(challenge)||!['INPUT','OUTPUT'].includes(stage)||
      !['ALLOW','BLOCK'].includes(verdict))
     throw new TypeError('Invalid offline attestation payload');
-  // No personal or model text enters the signed protocol, only its digest.
+  // Canonical field order prevents valid JSON reserialization from breaking
+  // cross-process signatures. No personal text enters, only its digests.
+  const ordered=Object.fromEntries(KEYS.map(key=>[key,challenge[key]]));
   return Buffer.from(JSON.stringify({
     domain:'BlessYourHeartAI/OFFLINE-GUARD-CONTRACT/v1',
-    stage,verdict,...challenge
+    stage,verdict,...ordered
   }),'utf8');
 }
 
