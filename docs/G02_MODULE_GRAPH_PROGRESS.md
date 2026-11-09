@@ -11,7 +11,7 @@ New `tools/module-graph-audit.mjs` asks Node's V8 ESM **parser** (the experiment
 - the explicit V2 source allowlist, requiring exact `.mjs` relative module targets;
 - Node's verified `node:` built-ins; third-party/bare package, URL, unlisted, invalid-extension and made-up builtin imports are rejected;
 - the exact expected static-import graph of the three runtime ESM files: `src/output-gate.mjs` has no imports; `src/offline-app.mjs` imports only `./output-gate.mjs` and `./constitution-lock.mjs`; `src/constitution-lock.mjs` imports only `node:crypto`, `node:fs`, `node:path`, `node:url`.
-- a conservative check for `import(...)` expressions in packaged runtime ESM, supplementing (not replacing) the existing runtime build scanner.
+- a conservative check for `import(...)` expressions in packaged runtime ESM and a source-level static import declaration count, supplementing (not replacing) the existing runtime build scanner. V8 deduplicates repeated dependency specifiers, so the declaration-count check explicitly rejects repeated approved imports.
 
 This is a source-integrity alarm; it is not an entire interpreter, trusted signer, service isolation, production dependency scanner, or safety classifier. The module graph is **static**, and V8's exposed module dependency specifier list is **not** a complete inspectable AST. Dynamic imports in non-runtime test/workbench/tooling remain outside that graph. A malicious/misconfigured build or injected runtime may evade a source inspection without independently authenticated build/deployment controls. The Node VM parser interface is experimental; its unavailability causes a hard failure.
 
