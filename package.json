@@ -22,6 +22,7 @@
     "demo:cross-exam": "node tools/self-cross-examination-demo.mjs",
     "demo:evidence-dialogue": "node tools/evidence-dialogue-cli.mjs",
     "demo:candidate": "node tools/reviewed-candidate-demo.mjs",
+    "demo:claim": "node tools/bounded-claim-demo.mjs",
     "demo:beta-preflight": "node tools/beta-readiness-demo.mjs"
   }
 }
