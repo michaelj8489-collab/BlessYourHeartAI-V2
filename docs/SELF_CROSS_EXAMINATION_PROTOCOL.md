@@ -3,7 +3,7 @@
 **Status:** Isolated design/fixture rehearsal. NOT a model, independent source-verification system, user conversation handler, policy authority, or live product.
 **Source branch:** \`draft/offline-self-cross-examination-2026-11-09\`, based on unmerged PR #12.
 **Constitution:** Ratified owner policy SHA-256 \`fbfa386386fdbd766780b8cd7d142cb58b3d7a7091a65174ad7a0fccbd174c0c\`; Git blob \`269949543c6d668878a58924941041db6ab14518\`. Unchanged.
-**Governance record:** The owner's exact-byte decision is documented in separate unmerged draft PR #9; this branch does not merge or republish it.
+**Governance record:** The owner's exact-byte decision originated in separate unmerged draft PR #9 and was copied, with its stated evidence limitations, into the unified unmerged PR #17 offline engineering branch. The historical PR #9 remains unmerged; neither record is an external owner-signed release artifact.
 **Operational authority:** \`src/output-gate.mjs\` still unconditionally \`HALT_ALL\`, \`inspectRuntimeAuthority().approved:false\`. No generative API, voice, real user data, database, web retrieval, model-driven debate, or release.
 
 ## What this actually builds
