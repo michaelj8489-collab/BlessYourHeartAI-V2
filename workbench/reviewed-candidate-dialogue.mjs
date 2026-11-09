@@ -115,6 +115,9 @@ export class ReviewedCandidateDialogue {
           timer=setTimeout(()=>{token.controller.abort();resolve(timeoutToken);},this.#timeoutMs);
         });
         const candidate=await Promise.race([generation,timed]);
+        // Generation timeout applies ONLY to generation. It must not abort
+        // subsequent slower independent review callbacks.
+        if(timer!==null){clearTimeout(timer);timer=null;}
         if(candidate===timeoutToken)return report('CANDIDATE_TIMED_OUT');
         if(!current())return report('STALE_CANDIDATE_DISCARDED');
         if(!candidate||candidate.kind!=='OFFLINE_CANNED_CANDIDATE'||
