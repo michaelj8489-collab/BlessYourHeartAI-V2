@@ -1,3 +1,19 @@
+## CURRENT DRAFT — ARGON NOV 9 AUDIT RECONCILIATION (NOT MERGED OR LIVE)
+
+This branch preserves the exact owner-ratified Constitution (SHA-256 `fbfa386386fdbd766780b8cd7d142cb58b3d7a7091a65174ad7a0fccbd174c0c`) and ports the governance record from separate unmerged PR #9 onto the stacked engineering source from unmerged PR #16. It addresses Argon's four offline findings: authority-state divergence, Ed25519 signature payload field ordering, load-bearing premise adjudication, and missing npm demo aliases. A new review and green CI are required for this changed source. Nothing merged, deployed, or given live model or tester access. Ten complete beta gates remain OPEN.
+
+Argon's November 9 independent report additionally examined PR #7's two branding edits and found no weakening of the hard walls, user agency or consent. That does not certify this subsequent reconciliation branch or authorize runtime use.
+
+---
+
+## GOVERNANCE MILESTONE — CONSTITUTION RATIFIED BY OWNER, NOT LIVE (Nov 8, 2026)
+
+The human owner has **formally ratified** the exact 110-line `CONSTITUTION.md` text from unmerged draft PR #7: SHA-256 `fbfa386386fdbd766780b8cd7d142cb58b3d7a7091a65174ad7a0fccbd174c0c`; Git blob `269949543c6d668878a58924941041db6ab14518`; source commit `82a8a2db2695b949babeef2626dfc445ada257a4`. The exact human instruction and context are recorded at the top of `docs/DECISION_TRACE.md`. All older `UNRATIFIED` paragraphs below are **historical**. Argon reviewed and passed PR #6's preceding Constitution, NOT the two branding edits in PR #7; the owner explicitly directed ratification after separately reviewing and test-verifying those exact editorial changes, without claiming Argon's further approval. This GitHub record is not an external owner cryptographic signature.
+
+**Policy ratification does not authorize a live application.** No source branch is merged; no model APIs, voice, persistent user memory, private/public beta or deployment. The offline runtime remains `approved:false`, always `HALT_ALL`; only the **status reason** may acknowledge that the policy text is now ratified while release remains unapproved. All release gates remain unfulfilled, including independent release signing and real safeguards. The newer PR #8 terminal-interruption work remains a separate **unmerged, unratified-as-engineering** draft; it does not alter the constitutional bytes.
+
+---
+
 ## CURRENT DRAFT — INVITED-BETA READINESS PREFLIGHT (NO INVITATIONS OR LIVE ACCESS)
 
 Two prospective testers have expressed enthusiasm, but **no beta invitation or access is authorized**. Draft branch draft/beta-readiness-preflight-2026-11-09 adds an offline, fail-closed readiness inventory derived from the ten actual release gates. docs/BETA_READINESS_PREFLIGHT.md distinguishes the owner's ratified constitutional policy words (separate unmerged PR #9) from externally signed release authority and real safeguards. The preflight accepts only anonymous cohort size and mock evidence-claim identifiers; even ten self-reported gate passes yield 0 authenticated proofs and DO_NOT_INVITE_OR_DEPLOY. The demo checks a hypothetical two-slot beta and proves it creates 0 invitations, 0 live users and 0 provider calls. The new module is non-runtime and excluded from packaging. Ratified Constitution SHA-256 fbfa386386fdbd766780b8cd7d142cb58b3d7a7091a65174ad7a0fccbd174c0c is untouched. Real input/output guards, independent safety audits, release signing, privacy, age/consent, reliable interruption, costs, main protections and separate owner beta authorization remain OPEN. Nothing merged or deployed.
