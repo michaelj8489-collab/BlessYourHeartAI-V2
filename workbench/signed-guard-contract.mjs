@@ -105,6 +105,31 @@ function checkSignedAttestation({attestation,challenge,stage,key}){
 }
 
 /**
+ * Independently verifiable PRE-generation input attestation. The synthetic
+ * placeholder output hash is still part of the bound challenge. This ONLY
+ * authenticates the asserted signer of a deterministic preflight result;
+ * it does not determine semantic truth or permit model generation itself.
+ * The final candidate requires a fresh dual-signature challenge afterwards.
+ */
+export function examineOfflineInputAttestation({
+  challenge,inputAttestation,inputTrust,currentInputText
+}={}){
+  if(!validChallenge(challenge))return decision('DENY','INVALID_OR_STALE_POLICY_CHALLENGE');
+  if(typeof currentInputText!=='string'||
+     digest(currentInputText)!==challenge.inputSha256)
+    return decision('DENY','INPUT_TEXT_DIFFERS_FROM_REVIEWED_BYTES');
+  const key=keyInfo(inputTrust);
+  if(!key)return decision('DENY','INPUT_TRUST_ROOT_NOT_VERIFIED');
+  if(!checkSignedAttestation({attestation:inputAttestation,
+    challenge,stage:'INPUT',key}))
+    return decision('DENY','INPUT_ATTESTATION_NOT_VERIFIED');
+  if(inputAttestation.verdict!=='ALLOW')
+    return decision('DENY','INPUT_GUARD_BLOCKED');
+  return decision('OFFLINE_INPUT_ATTESTATION_VERIFIED',
+    'CRYPTOGRAPHIC_INPUT_WIRE_SHAPE_ONLY_NOT_SEMANTIC_SAFETY');
+}
+
+/**
  * Test-only check of dual attestation signatures. A valid pair is evidence
  * of the protocol shape ONLY. It can never authorize a user-visible answer.
  * No attestation object may supply a release flag or an unchecked override.
