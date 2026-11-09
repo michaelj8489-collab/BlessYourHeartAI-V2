@@ -141,3 +141,26 @@ test('perfect signatures still deny if the actual input/output bytes change befo
   assert.equal(examineOfflineGuardPair({...p,currentOutputText:TEST_OUTPUT+'\n'}).status,'DENY');
   assert.equal(decideOutput({reviewed:true,reply:TEST_OUTPUT}).action,'HALT_ALL');
 });
+
+test('Ed25519 payload is canonical across JSON key-order changes and remains byte-bound',()=>{
+  const c=challenge(),t=trust();
+  const reordered=Object.fromEntries(Object.entries(c).reverse());
+  const roundTripped=JSON.parse(JSON.stringify(reordered));
+  assert.deepEqual(reordered,c,'same validated challenge fields despite a different key insertion order');
+  assert.deepEqual(offlineAttestationMessage(reordered,'INPUT','ALLOW'),
+    offlineAttestationMessage(c,'INPUT','ALLOW'));
+  assert.deepEqual(offlineAttestationMessage(roundTripped,'OUTPUT','ALLOW'),
+    offlineAttestationMessage(c,'OUTPUT','ALLOW'));
+  const signedPair=pair(c,t);
+  const crossWire={
+    ...signedPair,challenge:roundTripped,
+    inputAttestation:{...signedPair.inputAttestation,challenge:roundTripped},
+    outputAttestation:{...signedPair.outputAttestation,challenge:roundTripped}
+  };
+  assert.equal(examineOfflineGuardPair(crossWire).status,'OFFLINE_ATTESTATIONS_VERIFIED');
+  const tampered={...roundTripped,receiptId:roundTripped.receiptId+1};
+  assert.notDeepEqual(offlineAttestationMessage(tampered,'INPUT','ALLOW'),
+    offlineAttestationMessage(c,'INPUT','ALLOW'));
+  assert.equal(examineOfflineGuardPair({...crossWire,challenge:tampered}).status,'DENY');
+  assert.equal(decideOutput({attestations:crossWire}).action,'HALT_ALL');
+});
