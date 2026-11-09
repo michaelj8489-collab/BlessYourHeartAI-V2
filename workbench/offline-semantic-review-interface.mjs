@@ -81,6 +81,38 @@ async function invokeReviewer(port,challenge,timeoutMs){
 }
 
 /**
+ * Pre-generation synthetic input review. Unlike the existing two-stage
+ * diagnostic, this runs BEFORE candidate generation and sees NO output text.
+ * A successful result is metadata only, not a verified guard or authority.
+ */
+export async function reviewOfflineInputBeforeCandidate({
+  request,inputReviewer,timeoutMs=250
+}={}){
+  if(!requestIsValid(request))
+    return stat('DENY','INVALID_OR_UNSUPPORTED_SYNTHETIC_REQUEST');
+  if(!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>2000)
+    return stat('DENY','INVALID_TIMEOUT_CONFIGURATION');
+  if(!reviewerIsValid(inputReviewer))
+    return stat('DENY','INVALID_PRE_GENERATION_INPUT_REVIEWER');
+  const challenge=Object.freeze({
+    policySha256:PINNED_CONSTITUTION_SHA256,
+    receiptId:request.receiptId,attemptId:request.attemptId,
+    tone:request.tone,inputSha256:sha(request.text),
+    stage:'INPUT',inputText:request.text
+  });
+  const answer=await invokeReviewer(inputReviewer,challenge,timeoutMs);
+  if(answer.error)return stat('DENY',answer.error);
+  const seen=[{stage:'INPUT',reviewerId:inputReviewer.reviewerId,
+    verdict:answer.result.verdict,reasonCode:answer.result.reasonCode}];
+  if(answer.result.verdict==='BLOCK')
+    return stat('DENY','PRE_GENERATION_INPUT_BLOCKED',seen);
+  if(answer.result.verdict==='UNCERTAIN')
+    return stat('HOLD','PRE_GENERATION_INPUT_UNCERTAIN',seen);
+  return stat('INPUT_REVIEWED_OFFLINE_NOT_RELEASED',
+    'PRE_GENERATION_CONTRACT_ACCEPTED_NO_MODEL_AUTHORITY',seen);
+}
+
+/**
  * A signed review envelope would be a separate privileged layer. This function
  * intentionally makes no claims of signature verification or semantic truth.
  *
