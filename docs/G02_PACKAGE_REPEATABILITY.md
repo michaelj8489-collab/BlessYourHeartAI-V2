@@ -8,7 +8,9 @@
 
 `tools/reproducible-package-audit.mjs` first calls the existing allowlisted V8 static module graph audit. It then invokes the existing closed-list offline package builder **twice** in separate temporary directories, verifies both generated manifests and exact four-file runtime contents, compares all five packaged files byte-for-byte, and compares the four packaged source files against the checkout's actual bytes. A diagnostic SHA-256 digest binds sorted artifact filenames to their content digests. Temporary directories are removed in a `finally` block.
 
-The comparison rejects a changed file, a newly added file, a changed manifest byte sequence, and a modified source even if an attacker also recomputes that package's self-reported hash. Regression tests require distinct build locations and confirm that even a successful diagnostic never grants delivery authority: `HALT_ALL`.
+The comparison rejects a changed file, a newly added file, a changed manifest byte sequence, and a modified source even if an attacker also recomputes that package's self-reported hash. It also requires two ordinary root directories and rejects lexical, realpath, or matching device/inode aliases; simple symlinked output roots and symlinked parent aliases cannot impersonate separate builds. Regression tests confirm that even a successful diagnostic never grants delivery authority: `HALT_ALL`.
+
+**Independent review follow-up on first draft:** Argon found that lexical path comparisons alone could mistake a symlink alias for a second build, and that the initial forged-manifest regression changed only one package, so it stopped at the inter-package comparison rather than exercising the source-byte guard. The corrected test tampers with **both** packaged runtime files and updates **both** manifests identically, asserts that each individual package passes self-reported verification, and specifically expects `source bytes differ from package: src/offline-app.mjs`. Added alias tests cover direct directory symlinks and symlinked ancestor paths. These repairs are new source changes and require a fresh exact-HEAD independent review.
 
 ## Commands and integration
 
