@@ -74,7 +74,7 @@ jobs:
           NODE
       - name: Exercise stateful evidence dialogue product lab (fictional only)
         run: |
-          printf '/case SOLE_PREMISE\\n/add old-assumption\\n/add independent-test-record\\n/review\\n/forget\\n/stop\\n' | npm run --silent demo:evidence-dialogue > /tmp/bless-evidence-dialogue.txt
+          printf '/case SOLE_PREMISE\n/add old-assumption\n/add independent-test-record\n/review\n/forget\n/stop\n' | npm run --silent demo:evidence-dialogue > /tmp/bless-evidence-dialogue.txt
           grep -q 'OFFLINE FICTIONAL PRODUCT LAB' /tmp/bless-evidence-dialogue.txt
           grep -q 'PREVIOUS POSITION REVISED' /tmp/bless-evidence-dialogue.txt
           grep -q 'OBJECTION_WITHDRAWN' /tmp/bless-evidence-dialogue.txt
