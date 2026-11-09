@@ -9,6 +9,7 @@ on:
       - draft/constitution-ratification-candidate-2026-11-08
       - draft/constitutional-branding-consistency-2026-11-08
       - draft/offline-terminal-interruption-2026-11-08
+      - draft/offline-signed-guard-contract-2026-11-08
   pull_request:
     branches:
       - main
@@ -19,6 +20,7 @@ on:
       - draft/constitution-ratification-candidate-2026-11-08
       - draft/constitutional-branding-consistency-2026-11-08
       - draft/offline-terminal-interruption-2026-11-08
+      - draft/offline-signed-guard-contract-2026-11-08
   workflow_dispatch:
 permissions:
   contents: read
