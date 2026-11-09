@@ -134,6 +134,11 @@ export class ReviewedCandidateDialogue {
           signal:token.controller.signal
         });
         if(!current())return report('STALE_CANDIDATE_DISCARDED');
+        if(reviewed.reason==='REVIEWER_TIMEOUT')
+          return report('REVIEWER_TIMED_OUT_NO_PREVIEW',{
+            timeoutStage:reviewed.reviewers.length===0?'SECOND_INPUT':'OUTPUT',
+            reviewReason:reviewed.reason
+          });
         if(reviewed.status==='HOLD')
           return report('CANDIDATE_HELD_NO_PREVIEW',{reviewReason:reviewed.reason});
         if(reviewed.status!=='EVALUATED_OFFLINE_NOT_RELEASED'||
