@@ -15,6 +15,7 @@ on:
       - draft/offline-self-cross-examination-2026-11-09
       - draft/offline-evidence-provenance-2026-11-09
       - draft/offline-evidence-to-cross-examination-2026-11-09
+      - draft/beta-readiness-preflight-2026-11-09
   pull_request:
     branches:
       - main
@@ -31,6 +32,7 @@ on:
       - draft/offline-self-cross-examination-2026-11-09
       - draft/offline-evidence-provenance-2026-11-09
       - draft/offline-evidence-to-cross-examination-2026-11-09
+      - draft/beta-readiness-preflight-2026-11-09
   workflow_dispatch:
 permissions:
   contents: read
@@ -148,6 +150,23 @@ jobs:
              r.review.some(x=>x.gateAction!=='HALT_ALL' || x.delivered || x.liveModelCalled))
               throw new Error('Offline self-cross-examination evidence protocol or HALT invariant failed');
           console.log('Offline self-examination verified: concede/abstain, source dedup, no release');
+          NODE
+      - name: Verify blocked two-slot invited beta simulation
+        run: |
+          node tools/beta-readiness-demo.mjs > /tmp/bless-beta-readiness.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const r=JSON.parse(readFileSync('/tmp/bless-beta-readiness.json','utf8'));
+          if(r.kind!=='SYNTHETIC_OFFLINE_BETA_READINESS_DEMO' ||
+             r.gatesTotal!==10 || r.openGates!==10 ||
+             r.selfClaims!==10 || r.verifiedProofs!==0 ||
+             r.status!=='BLOCKED' ||
+             r.decision!=='DO_NOT_INVITE_OR_DEPLOY' ||
+             r.invitationAuthorized!==false || r.createdInvitations!==0 ||
+             r.modelCalls!==0 || r.voiceCalls!==0 || r.liveUsers!==0 ||
+             r.gateAction!=='HALT_ALL')
+            throw new Error('Unsafe beta-readiness or release-authority drift');
+          console.log('Offline beta readiness checked: 10 OPEN, 0 invites, HALT_ALL');
           NODE
       - name: Produce closed-list runtime bundle
         run: npm run build

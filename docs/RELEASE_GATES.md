@@ -1,3 +1,9 @@
+## Nov 9 — TWO-PERSON INVITED-BETA READINESS PREFLIGHT (ALL TEN COMPLETE GATES STILL OPEN)
+
+A new source-only offline diagnostic inventories G01–G10 from this document as OPEN. Even if an untrusted caller asserts all ten are "complete", those assertions receive zero independent verification and cannot authorize an invitation, model, voice, data collection, merge or deployment. The owner-ratified policy words satisfy only part of G01; the exact governance record is separately staged in unmerged draft PR #9 and is **not** a signed release artifact. The latest planned tiny invited cohort has **zero actual participants invited or enrolled**. docs/BETA_READINESS_PREFLIGHT.md identifies specific dependencies before any real testing. This is not a replacement for externally audited live-release controls or a promise of imminent beta. The production output gate remains always HALT_ALL and all complete gates are unfulfilled.
+
+---
+
 ## Nov 9 — SIGNED SYNTHETIC EVIDENCE LINKED TO OFFLINE EXAMINER (RELEASE GATES STILL OPEN)
 
 A new mock bridge checks both cryptographic envelopes and an independently preauthored **toy fixture-to-claim mapping** before calling the existing self-cross-examination demonstration. Tampering and false labels deny. Because the mapping is fabricated and only synthetic records are admitted, this DOES NOT authenticate real source documents, verify evidence quality, score relevance, establish independent origins, serve users or prove model self-questioning. Source code is outside the closed runtime package, which remains `HALT_ALL`; the exact owner-ratified Constitution remains unchanged. No full release gate is marked satisfied and no merge/model/voice/retention/deployment is authorized.
