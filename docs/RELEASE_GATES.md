@@ -1,3 +1,9 @@
+## Nov 9 — SIGNED SYNTHETIC EVIDENCE LINKED TO OFFLINE EXAMINER (RELEASE GATES STILL OPEN)
+
+A new mock bridge checks both cryptographic envelopes and an independently preauthored **toy fixture-to-claim mapping** before calling the existing self-cross-examination demonstration. Tampering and false labels deny. Because the mapping is fabricated and only synthetic records are admitted, this DOES NOT authenticate real source documents, verify evidence quality, score relevance, establish independent origins, serve users or prove model self-questioning. Source code is outside the closed runtime package, which remains `HALT_ALL`; the exact owner-ratified Constitution remains unchanged. No full release gate is marked satisfied and no merge/model/voice/retention/deployment is authorized.
+
+---
+
 ## Nov 9 — SYNTHETIC SIGNED EVIDENCE-PROVENANCE DRAFT (REAL VERIFICATION STILL OPEN)
 
 A new **non-runtime** offline workbench demonstrates dual Ed25519 signature checks on fictional source evidence and claimed source-root grouping, with explicit denial of altered content/policy/receipt/claim and no release authority. This is **not verified real source retrieval, authentic independent source custody, true evidence grading, semantic reviewer expertise, or privacy approval**. Signed fiction remains fiction; two apparent sources with concealed common ownership can still evade root grouping. No model, provider, voice, data retention or deployment is connected. The current owner-ratified policy bytes are unchanged. All complete release gates remain incomplete: external source trust, independent semantic input/output guards, real data protections, signed artifact provenance, rollback protection and distinct owner merge/release authorization are still required.
