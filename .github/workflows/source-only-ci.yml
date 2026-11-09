@@ -23,6 +23,7 @@ on:
       - draft/product-evidence-dialogue-lab-2026-11-09
       - draft/product-reviewed-candidate-pipeline-2026-11-09
       - draft/product-bounded-claims-signed-preflight-2026-11-09
+      - draft/product-freeform-premise-challenge-2026-11-09
   pull_request:
     branches:
       - main
@@ -115,6 +116,26 @@ jobs:
              x.runtimeGate!=='HALT_ALL')
             throw new Error('Signed fictional claim candidate path failed closed');
           console.log('Bounded fictional freeform and Ed25519 wire checks verified; no release');
+          NODE
+      - name: Verify freeform fictional premise challenge and abstention
+        run: |
+          npm run --silent demo:premises > /tmp/bless-premise-challenge.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const x=JSON.parse(readFileSync('/tmp/bless-premise-challenge.json','utf8'));
+          if(x.product!=='BlessYourHeartAI'||
+             x.kind!=='OFFLINE_FREEFORM_PREMISE_CHALLENGE_DEMO'||
+             !x.claimAccepted||!x.premiseAccepted||
+             x.before.status!=='OFFLINE_SIGNED_CANDIDATE_PREVIEW'||
+             x.after.status!=='OFFLINE_SIGNED_CANDIDATE_PREVIEW'||
+             x.before.premiseCount!==2||x.after.premiseCount!==2||
+             x.before.contradictionCount!==0||x.after.contradictionCount!==1||
+             x.after.adjudication!=='ABSTAIN_UNVERIFIED_FREEFORM_EVIDENCE'||
+             !x.abstains||!x.forgotten||!x.halted||
+             x.runtimeGate!=='HALT_ALL'||
+             x.delivered||x.liveModelCalled||x.releaseAuthorized)
+            throw new Error('Freeform fictional premise challenge did not fail closed');
+          console.log('Fictional premise conflicts reviewed; zero output release');
           NODE
       - name: Run provider-neutral mock conversation (no API calls)
         run: |
