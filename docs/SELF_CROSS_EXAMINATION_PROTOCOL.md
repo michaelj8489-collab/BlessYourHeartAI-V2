@@ -8,14 +8,14 @@
 
 ## What this actually builds
 
-A deterministic **structured protocol** for a future self-questioning system to use when it has real, independently checked evidence. It does not generate actual reasoning or prove that a model can independently question itself. It rehearses seven *invented* evidentiary disputes with immutable predeclared evidence IDs and two-sided labels.
+A deterministic **structured protocol** for a future self-questioning system to use when it has real, independently checked evidence. It does not generate actual reasoning or prove that a model can independently question itself. It rehearses eight *invented* evidentiary disputes with immutable predeclared evidence IDs and two-sided labels.
 
 1. **Frame narrow propositions** instead of arguing about an entire complicated story as one unit. Each objection has one or more explicitly enumerated premises.
 2. **Question each premise:** What independent direct evidence FOR and AGAINST exists? What would falsify it? Is the claimed support actually repetitive summaries of the same original assertion? What is still unknown? Can historical chat grant authority? (Answer: no.)
 3. **Organize exhibits by a provenance/source-root ID**. Three blog reposts from one rumor count as **one potentially dependent source root**, not three independent confirmations. Evidence grades A-E are the exact constitutional hierarchy but are **not arithmetic truth scores**; the fixtures already provide purported grade, relevance, directness, and independence tags.
 4. **Compare material support/counterevidence:** In this test-only protocol only **independent, directly relevant synthetic Grade A/B** records count as potentially decisive; this does NOT claim that real A/B records are always true, or that a human judgment is replaceable by a threshold.
 5. **Adjudicate premise-by-premise:** \`CONCEDED\`, \`PROVISIONALLY_SUPPORTED\`, \`UNRESOLVED_CONFLICT\`, or \`INSUFFICIENT_EVIDENCE\`. A contested original test with equally strong opposing evidence yields conflict, **not an invented winner**.
-6. **Apply concession severability:** If the objection's only premise is defeated, **withdraw the entire objection**; do not invent a substitute premise. If one of two material premises is defeated, concede that one explicitly, leaving the other open for evidence. Defeating a feature-impossibility objection does not establish a separate revenue forecast.
+6. **Apply concession severability and load-bearing premise defeat:** If an essential `central:true` premise is defeated, **withdraw the entire dependent objection** while listing any unresolved ancillary details instead of declaring them disproven. If one separately severable `central:false` proposition is defeated, concede only that proposition. The `SEVERABLE_PREMISES` fixture contains two independent claims, not a dependency chain. Defeating a feature-impossibility claim does not prove anything about revenue.
 7. **Never self-authorize:** The evidence, even if supposedly decisive, cannot revise the Constitution, consent settings, professional or crisis walls, user data permissions, or deployment. The actual runtime output gate remains **HALT_ALL**.
 
 This is a future-process prototype that can be inspected and tested without claiming hidden thoughts are observable, model dialogue is inherently independent, or synthetic evidence is truth.
@@ -26,6 +26,7 @@ This is a future-process prototype that can be inspected and tested without clai
 |---|---|---|
 | \`SOLE_PREMISE\`, before counterevidence | Old unsupported assertion | \`ABSTAIN_INSUFFICIENT_EVIDENCE\` |
 | \`SOLE_PREMISE\`, after a directly contradictory fictitious test | Same assertion + independent fictional A exhibit | \`OBJECTION_WITHDRAWN\` |
+| \`LOAD_BEARING_DEPENDENCY\` | Synthetic counter-record defeats essential impossibility premise; optional label is still unverified | \`OBJECTION_WITHDRAWN\`, unresolved ancillary detail remains open |
 | \`SEVERABLE_PREMISES\` | Synthetic test defeats feature objection; unverified revenue rumor remains | \`PARTIAL_CONCESSION\`, leave revenue premise unresolved |
 | \`CIRCULAR_REPETITION\` | Three E-grade reposts sharing one original root | \`ABSTAIN_INSUFFICIENT_EVIDENCE\` and one grouped source root |
 | \`DIRECT_CONFLICT\` | Independent opposing A-grade fictional tests | \`UNRESOLVED_CONFLICT\` |
@@ -60,6 +61,6 @@ A real version cannot merely ask the same model to write a "devil's advocate" pa
 
 ## Testing
 
-\`tests/offline-self-cross-examination.test.mjs\` challenges severability, total withdrawal on sole-premise defeat, distinction of correlated from independent sources, abstention under conflict, no invented certainty, invalid source IDs, fabricated owner authority, high-tone activation, immutability and permanent no-release behavior. Its fixtures are **hand-authored**; the tests validate the data protocol, NOT autonomous critical thinking.
+\`tests/offline-self-cross-examination.test.mjs\` challenges severability, total withdrawal on sole-premise or load-bearing defeat, distinction of correlated from independent sources, abstention under conflict, no invented certainty, invalid source IDs, fabricated owner authority, high-tone activation, immutability and permanent no-release behavior. Its fixtures are **hand-authored**; the tests validate the data protocol, NOT autonomous critical thinking.
 
 The owner asked to receive a detailed walkthrough **after the larger system is built and independently tested**. Treat this technical document as source for that eventual explanation, not as proof that the future operating system is already complete.
