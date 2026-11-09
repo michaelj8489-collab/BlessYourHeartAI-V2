@@ -41,7 +41,9 @@ export class ConversationLab {
       const invalidated=this.#host.invalidateContextGenerationIfUsed();
       if(invalidated.status==='CONTEXT_GENERATION_INVALIDATED_FOR_RETRY')
         this.#pendingTurn=null;
-      return action(revoked.status,this.context);
+      // Expose only the cancelled receipt ID, never private context data,
+      // so the offline CLI can acknowledge cancellation and offer /retry.
+      return action(revoked.status,this.context,invalidated.receiptId);
     }
     // An attempt to bypass the context ledger via unrelated control fields
     // never changes memory. HALT_ALL destroys the session evidence references.
