@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PINNED_CONSTITUTION_SHA256 =
-  '9b8e073f1fccff3e93e60d622ca66348f8bc9f335a5aadf425203639855dd104';
+  'fbfa386386fdbd766780b8cd7d142cb58b3d7a7091a65174ad7a0fccbd174c0c';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT_ENTRIES = Object.freeze(['CONSTITUTION.md','manifest.json','src'].sort());
 const SRC_ENTRIES = Object.freeze(['constitution-lock.mjs','offline-app.mjs','output-gate.mjs'].sort());
