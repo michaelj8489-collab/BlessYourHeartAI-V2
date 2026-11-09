@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,writeFile,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {build,RUNTIME_FILES} from '../tools/package.mjs';
+import {build,verify,RUNTIME_FILES} from '../tools/package.mjs';
 import {auditReproducibleOfflinePackage,compareOfflineBuilds}
   from '../tools/reproducible-package-audit.mjs';
 import {decideOutput} from '../src/output-gate.mjs';
@@ -37,17 +37,23 @@ test('comparative audit detects a modified package file',async()=>{
   }finally{await rm(root,{recursive:true,force:true});}
 });
 
-test('internally consistent rewritten manifest cannot conceal source mutation',async()=>{
+test('matching forged packages with rewritten manifests still differ from checked-out source',async()=>{
   const {root,first,second}=await pair();
   try{
-    const path=join(second,'src/offline-app.mjs');
-    const modified=Buffer.concat([await readFile(path),Buffer.from('\n// modified\n')]);
-    await writeFile(path,modified);
-    const manifestPath=join(second,'manifest.json');
-    const manifest=JSON.parse(await readFile(manifestPath,'utf8'));
-    manifest.files['src/offline-app.mjs']=sha256(modified);
-    await writeFile(manifestPath,JSON.stringify(manifest,null,2)+'\n');
-    await assert.rejects(compareOfflineBuilds({first,second}),/source bytes differ|build outputs differ/);
+    for(const directory of [first,second]){
+      const path=join(directory,'src/offline-app.mjs');
+      const modified=Buffer.concat([await readFile(path),Buffer.from('\n// modified\n')]);
+      await writeFile(path,modified);
+      const manifestPath=join(directory,'manifest.json');
+      const manifest=JSON.parse(await readFile(manifestPath,'utf8'));
+      manifest.files['src/offline-app.mjs']=sha256(modified);
+      await writeFile(manifestPath,JSON.stringify(manifest,null,2)+'\n');
+      assert.equal((await verify({outputDirectory:directory})).valid,true);
+    }
+    // The packages and both manifests now match each other byte-for-byte.
+    // Only the checked-out source comparison can reject this pair.
+    await assert.rejects(compareOfflineBuilds({first,second}),
+      /source bytes differ from package: src\/offline-app\.mjs/);
   }finally{await rm(root,{recursive:true,force:true});}
 });
 
@@ -66,6 +72,27 @@ test('extra artifact entries are forbidden during repeatability comparison',asyn
   try{
     await writeFile(join(second,'unexpected-file.txt'),'wrong artifact');
     await assert.rejects(compareOfflineBuilds({first,second}),/verification failed/);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test('direct directory symlink cannot masquerade as a separate package build',async()=>{
+  const {root,first}=await pair();
+  try{
+    const alias=join(root,'alias-to-first');
+    await symlink(first,alias,'dir');
+    await assert.rejects(compareOfflineBuilds({first,second:alias}),
+      /symlinked build directory|distinct build directories/);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test('symlinked parent path cannot masquerade as a second package build',async()=>{
+  const {root,first}=await pair();
+  try{
+    const parentAlias=join(root,'alias-parent');
+    await symlink(root,parentAlias,'dir');
+    await assert.rejects(compareOfflineBuilds({
+      first,second:join(parentAlias,'first')
+    }),/distinct build directories/);
   }finally{await rm(root,{recursive:true,force:true});}
 });
 
