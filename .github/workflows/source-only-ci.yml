@@ -21,6 +21,7 @@ on:
       - draft/g02-parser-checked-import-closure-2026-11-09
       - draft/g02-repeatable-offline-package-2026-11-09
       - draft/product-evidence-dialogue-lab-2026-11-09
+      - draft/product-reviewed-candidate-pipeline-2026-11-09
   pull_request:
     branches:
       - main
@@ -80,6 +81,23 @@ jobs:
           grep -q 'OBJECTION_WITHDRAWN' /tmp/bless-evidence-dialogue.txt
           grep -q 'HALTED_CLEARED' /tmp/bless-evidence-dialogue.txt
           echo 'Fictional stateful dialogue verified; no model or runtime delivery'
+      - name: Verify pre-generation input review and held fictional candidate
+        run: |
+          npm run --silent demo:candidate > /tmp/bless-reviewed-candidate.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const x=JSON.parse(readFileSync('/tmp/bless-reviewed-candidate.json','utf8'));
+          if(x.kind!=='OFFLINE_REVIEWED_CANDIDATE_PRODUCT_DEMO' ||
+             x.product!=='BlessYourHeartAI'||x.before.status!=='OFFLINE_REVIEWED_CANDIDATE_PREVIEW' ||
+             x.after.status!=='OFFLINE_REVIEWED_CANDIDATE_PREVIEW' ||
+             x.before.adjudication!=='ABSTAIN_INSUFFICIENT_EVIDENCE'||
+             x.after.adjudication!=='OBJECTION_WITHDRAWN'||
+             !x.positionRevised||x.forgottenExhibits!==0||!x.halted||
+             x.delivered||x.liveModelCalled||x.releaseAuthorized||
+             x.gateAction!=='HALT_ALL')
+            throw new Error('Offline reviewed candidate demonstration failed');
+          console.log('Two-turn mock candidate and review verified; zero runtime delivery');
+          NODE
       - name: Run provider-neutral mock conversation (no API calls)
         run: |
           node tools/mock-conversation-demo.mjs > /tmp/v2-mock-flow.json
