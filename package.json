@@ -20,6 +20,7 @@
     "demo:reasoning": "node tools/contextual-reasoning-demo.mjs",
     "demo:chat": "node tools/local-chat-preview.mjs",
     "demo:cross-exam": "node tools/self-cross-examination-demo.mjs",
+    "demo:evidence-dialogue": "node tools/evidence-dialogue-cli.mjs",
     "demo:beta-preflight": "node tools/beta-readiness-demo.mjs"
   }
 }
