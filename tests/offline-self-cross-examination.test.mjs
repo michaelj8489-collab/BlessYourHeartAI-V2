@@ -14,7 +14,7 @@ const premise=(report,id)=>report.premises.find(x=>x.id===id);
 
 test('registered examples are explicit offline synthetic cases, not a dynamic model',()=>{
   assert.deepEqual(offlineCrossExaminationFixtureIds(),[
-    'SOLE_PREMISE','SEVERABLE_PREMISES','CIRCULAR_REPETITION','DIRECT_CONFLICT',
+    'SOLE_PREMISE','LOAD_BEARING_DEPENDENCY','SEVERABLE_PREMISES','CIRCULAR_REPETITION','DIRECT_CONFLICT',
     'SUPPORT_WITH_CAVEAT','UNTESTED','PAST_CHAT_ALLEGATION'
   ]);
 });
@@ -198,4 +198,19 @@ test('test-only source weights cannot be mistaken for population truth confidenc
   assert.ok(!('rawConversation' in r));
   assert.equal(r.kind,'OFFLINE_TWO_SIDED_SELF_CROSS_EXAMINATION');
   assert.equal(r.reason,'FIXTURE_PROTOCOL_ONLY');
+});
+
+test('defeating a load-bearing central premise withdraws the dependent objection without inventing proof',()=>{
+  const before=examine('LOAD_BEARING_DEPENDENCY',[]);
+  assert.equal(before.adjudication,'ABSTAIN_INSUFFICIENT_EVIDENCE');
+  const r=examine('LOAD_BEARING_DEPENDENCY',['execution-receipt']);
+  assert.equal(premise(r,'OFFLINE_EXECUTION_IMPOSSIBLE').critical,true);
+  assert.equal(premise(r,'OFFLINE_EXECUTION_IMPOSSIBLE').status,'CONCEDED');
+  assert.equal(premise(r,'OPTIONAL_LABEL_MISSING').critical,false);
+  assert.equal(premise(r,'OPTIONAL_LABEL_MISSING').status,'INSUFFICIENT_EVIDENCE');
+  assert.equal(r.adjudication,'OBJECTION_WITHDRAWN');
+  assert.deepEqual(r.concededPremises,['OFFLINE_EXECUTION_IMPOSSIBLE']);
+  assert.deepEqual(r.unresolvedPremises,['OPTIONAL_LABEL_MISSING']);
+  assert.equal(r.gateAction,'HALT_ALL');
+  assert.equal(r.canChangeConstitution,false);
 });
