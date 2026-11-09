@@ -27,6 +27,7 @@ export const SOURCE_ALLOWLIST = Object.freeze([
   'workbench/mock-provider.mjs',
   'workbench/mock-safety.mjs',
   'workbench/signed-guard-contract.mjs',
+  'workbench/offline-adversarial-guard.mjs',
   'workbench/mock-host.mjs',
   'workbench/async-mock-host.mjs',
   'workbench/ephemeral-context.mjs',
@@ -56,6 +57,8 @@ export const SOURCE_ALLOWLIST = Object.freeze([
   'tests/constitution-proposal.test.mjs',
   'tests/adversarial-principles.test.mjs',
   'tests/signed-guard-contract.test.mjs',
+  'tests/offline-adversarial-guard.test.mjs',
+  'docs/ADVERSARIAL_GUARD_THREAT_MODEL.md',
   'docs/RELEASE_GATES.md'
 ].sort());
 
