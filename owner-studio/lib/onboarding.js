@@ -12,6 +12,6 @@ export function welcomeScript(kind) {
 export function welcomeDisplay(kind) {
   const script=welcomeScript(kind);
   if(!script)return '';
-  return script.replace(/\\*\\*/g,'').replace(/\\[[^\\]]+\\]\\s*/g,'')
-    .replace(/\\b(Sunday|Monday|Wednesday|Friday|Saturday Night!):/g,'\\n\\n$1:').trim();
+  return script.replace(/\*\*/g,'').replace(/\[[^\]]+\]\s*/g,'')
+    .replace(/\b(Sunday|Monday|Wednesday|Friday|Saturday Night!):/g,'\n\n$1:').trim();
 }
