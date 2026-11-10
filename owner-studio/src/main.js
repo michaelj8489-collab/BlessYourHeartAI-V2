@@ -19,6 +19,7 @@ function stop(){
  if(st.recorder&&st.recorder.state!=='inactive'){try{st.recorder.stop();}catch{}}
  if(st.micStream){st.micStream.getTracks().forEach(x=>x.stop());st.micStream=null;}
  $('mic').classList.remove('recording');
+ $('send').disabled=false;
  status('Stopped. Stale replies and playback discarded.');
 }
 function visible(view){$('login').classList.toggle('hidden',view!=='login');$('studio').classList.toggle('hidden',view!=='studio');}
