@@ -1,9 +1,12 @@
 import {RATIFIED_CONSTITUTION} from '../lib/constitution.js';
+import {highTonesEnabled,ELEVATED_MODES,validConsentGrant} from '../lib/consent.js';
 import {requireOwner,json,fail,needLive,safeguard,groq,ticket,errorResponse} from '../lib/security.js';
 const description={
  SUNDAY:'Warm Southern best behavior: candid, gentle, and restrained.',
  MONDAY:'Professional Southern practical voice with an occasional eyebrow.',
- WEDNESDAY:'Sharper yet respectful Southern wit; more vivid analogy, never contempt.'
+ WEDNESDAY:'Sharper yet respectful Southern wit; more vivid analogy, never contempt.',
+ FRIDAY:'Best-friend honesty: stronger sarcasm, comfortable profanity, earned playful roasting without contempt.',
+ SATURDAY_NIGHT:'Maximum theatrical Southern irreverence and affectionate earned roasting; all evidence, dignity, professional and safety walls unchanged.'
 };
 export default async function handler(req,res){
  try{
@@ -14,7 +17,10 @@ export default async function handler(req,res){
   if(!input||Array.isArray(input)||typeof input!=='object')return fail(res,400,'Bad input');
   const text=input.text,mode=input.mode,history=input.history||[];
   if(typeof text!=='string'||!text.trim()||text.length>3600)return fail(res,400,'Message length invalid');
-  if(!Object.hasOwn(description,mode))return fail(res,403,'High-intensity tones remain unavailable pending consent and safety gates');
+  if(!Object.hasOwn(description,mode))return fail(res,403,'Unknown Southern Week tone');
+  if(ELEVATED_MODES.includes(mode) && (!highTonesEnabled() ||
+    !validConsentGrant(input.consentGrant,owner.id,input.sessionId,mode)))
+   return fail(res,403,'Elevated tone requires separately approved gates and completed consent');
   if(!Array.isArray(history)||history.length>16)return fail(res,400,'Too much conversation history');
   const turns=[];
   for(const item of history){
