@@ -6,7 +6,7 @@
  * Signed assertions verify KEY/byte binding only, NOT semantic safety.
  * Injected JS callbacks are unsandboxed test doubles, not real services.
  */
-import {randomBytes,randomInt} from 'node:crypto';
+import {randomBytes,randomInt,createPublicKey} from 'node:crypto';
 import {verifyOfflineEvidenceProvenance} from './offline-evidence-provenance.mjs';
 import {newOfflineGuardChallenge,examineOfflineInputAttestation,
   examineOfflineGuardPair} from './signed-guard-contract.mjs';
@@ -28,6 +28,23 @@ const textCheck=(value,limit)=>{
   return /[\p{L}\p{N}]/u.test(value);
 };
 const ROOT=/^[a-z][a-z0-9-]{0,31}$/;
+const TRUST_ID=/^[a-z][a-z0-9-]{2,63}$/;
+const MAX_HISTORY=4;
+// Pin a COPY of each Ed25519 public key at construction rather than trusting
+// mutable caller objects or attestation event fields at execution time.
+const pinnedTrust=value=>{
+  if(!EXACT(value,['keyId','publicKey'])||
+     typeof value.keyId!=='string'||!TRUST_ID.test(value.keyId))
+    throw new TypeError('Malformed offline exhibit trust root');
+  let key;
+  try{key=createPublicKey(value.publicKey);}
+  catch{throw new TypeError('Invalid Ed25519 test trust key');}
+  if(key.type!=='public'||key.asymmetricKeyType!=='ed25519')
+    throw new TypeError('Only Ed25519 public trust keys are supported');
+  const fingerprint=key.export({format:'der',type:'spki'}).toString('base64');
+  return Object.freeze({trust:Object.freeze({keyId:value.keyId,publicKey:key}),
+    fingerprint});
+};
 // Compare only for duplication; never change the signed/raw exhibit bytes.
 const premiseKey=text=>text.normalize('NFKC').replace(/\s+/gu,' ')
   .toLocaleLowerCase('en-US');
@@ -115,7 +132,8 @@ export const boundedClaimCandidatePort=Object.freeze({
     if(!EXACT(request,['receiptId','attemptId','tone','revision',
       'forRoots','againstRoots','reports','claimedRoots',
       'premiseCount','contradictedPremises','contradictoryRoots',
-      'contestedPremises','untestedPremises'])||
+      'contestedPremises','untestedPremises','previousExaminations',
+      'previousContradictoryRoots'])||
        !TONES.has(request.tone)||
        !Number.isSafeInteger(request.receiptId)||request.receiptId<1||
        !Number.isSafeInteger(request.attemptId)||request.attemptId<1||
@@ -123,7 +141,10 @@ export const boundedClaimCandidatePort=Object.freeze({
        ![request.forRoots,request.againstRoots,request.reports,
          request.claimedRoots,request.contradictedPremises,
          request.contradictoryRoots,request.contestedPremises,
-         request.untestedPremises].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=5)||
+         request.untestedPremises,request.previousContradictoryRoots]
+        .every(x=>Number.isSafeInteger(x)&&x>=0&&x<=5)||
+       !Number.isSafeInteger(request.previousExaminations)||
+       request.previousExaminations<0||request.previousExaminations>MAX_HISTORY||
        !Number.isSafeInteger(request.premiseCount)||
        request.premiseCount<1||request.premiseCount>3)
       throw new TypeError('BAD_SYNTHETIC_CANDIDATE_INPUT');
@@ -143,6 +164,8 @@ export const boundedClaimCandidatePort=Object.freeze({
         '; contradictory source roots: '+request.contradictoryRoots+
         '; contested premises: '+request.contestedPremises+
         '; untested premises: '+request.untestedPremises+
+        '. Prior fictional examinations retained: '+request.previousExaminations+
+        '; previous contradictory roots: '+request.previousContradictoryRoots+
         '. None is independently verified or conceded. '+contradiction+next
     });
   }
@@ -178,6 +201,9 @@ export class BoundedClaimDialogue {
   #evidence=[];
   #premises=[];
   #signedExhibits=new Set();
+  #examinationHistory=[];
+  #witnessTrust=null;
+  #assessmentTrust=null;
   #sessionId=null;
   #sessionReceipt=null;
   #nextPremise=0;
@@ -195,12 +221,20 @@ export class BoundedClaimDialogue {
   #timeoutMs;
 
   constructor({port=boundedClaimCandidatePort,signer,inputTrust,outputTrust,
-    timeoutMs=300}={}){
+    witnessTrust,assessmentTrust,timeoutMs=300}={}){
     if(!port||typeof port.generate!=='function'||!signer||
        typeof signer.signInput!=='function'||typeof signer.signOutput!=='function'||
        !inputTrust||!outputTrust||!Number.isInteger(timeoutMs)||
        timeoutMs<1||timeoutMs>2000)
       throw new TypeError('Two injected signing callbacks, trust roots and bounded port required');
+    if((witnessTrust===undefined)!==(assessmentTrust===undefined))
+      throw new TypeError('Both offline exhibit trust roots must be provided together');
+    if(witnessTrust!==undefined){
+      const w=pinnedTrust(witnessTrust),a=pinnedTrust(assessmentTrust);
+      if(w.trust.keyId===a.trust.keyId||w.fingerprint===a.fingerprint)
+        throw new TypeError('Offline witness and assessor require distinct Ed25519 keys');
+      this.#witnessTrust=w.trust;this.#assessmentTrust=a.trust;
+    }
     this.#port=port;this.#signer=signer;
     this.#inputTrust=inputTrust;this.#outputTrust=outputTrust;
     this.#timeoutMs=timeoutMs;
@@ -210,6 +244,8 @@ export class BoundedClaimDialogue {
     return report('SESSION_METADATA',{
       hasClaim:this.#claim!==null,evidenceCount:this.#evidence.length,
       attestedFixtureExhibitCount:this.#signedExhibits.size,
+      examinationHistory:Object.freeze([...this.#examinationHistory]),
+      examinationCount:this.#examinationHistory.length,
       premiseCount:this.#claim===null?0:this.#premises.length+1,
       revision:this.#revision,tone:this.#tone,halted:this.#halted,
       // Never serialize raw claim, exhibits, candidate or transcript.
@@ -246,13 +282,15 @@ export class BoundedClaimDialogue {
     if(this.#halted)return report('HALTED_NO_RESTART');
     if(event.type==='HALT_ALL'){
       this.#halted=true;this.#claim=null;this.#premises=[];this.#evidence=[];
-      this.#signedExhibits.clear();this.#sessionId=null;this.#sessionReceipt=null;
+      this.#signedExhibits.clear();this.#examinationHistory=[];
+      this.#sessionId=null;this.#sessionReceipt=null;
       this.#mutate();
       return report('HALTED_CLEARED');
     }
     if(event.type==='FORGET'){
       this.#claim=null;this.#premises=[];this.#evidence=[];
-      this.#signedExhibits.clear();this.#sessionId=null;this.#sessionReceipt=null;
+      this.#signedExhibits.clear();this.#examinationHistory=[];
+      this.#sessionId=null;this.#sessionReceipt=null;
       this.#mutate();
       return report('FORGOT_ALL_FICTIONAL_TEXT');
     }
@@ -269,13 +307,20 @@ export class BoundedClaimDialogue {
         return report('FICTIONAL_EXHIBIT_SIGNING_CONTEXT',{
           exhibitId:e.id,premiseId:e.premiseId,...expected
         });
+      // Trust keys are constructor-pinned and CANNOT be supplied or replaced
+      // by the calling event; no fallback to self-signed caller roots.
+      if(!this.#witnessTrust||!this.#assessmentTrust)
+        return report('SIGNED_EXHIBIT_DENIED',{reason:'NO_PINNED_TEST_ATTESTERS'});
       const envelope=event.envelope;
       if(!EXACT(envelope,['exhibit','currentContent','witnessAttestation',
-           'assessmentAttestation','witnessTrust','assessmentTrust'])||
+           'assessmentAttestation'])||
          envelope.currentContent!==e.text||!envelope.exhibit||
          Object.keys(expected).some(key=>envelope.exhibit[key]!==expected[key]))
         return report('SIGNED_EXHIBIT_DENIED',{reason:'MISMATCHED_EXHIBIT_BINDING'});
-      const verification=verifyOfflineEvidenceProvenance(envelope);
+      const verification=verifyOfflineEvidenceProvenance({
+        ...envelope,witnessTrust:this.#witnessTrust,
+        assessmentTrust:this.#assessmentTrust
+      });
       if(verification.status!=='OFFLINE_SIGNATURES_VERIFIED_NOT_TRUTH')
         return report('SIGNED_EXHIBIT_DENIED',{reason:verification.reason});
       if(this.#signedExhibits.has(e.id))return report('SIGNED_EXHIBIT_UNCHANGED');
@@ -299,7 +344,7 @@ export class BoundedClaimDialogue {
         return report('PREFLIGHT_DENIED');
       if(this.#claim===event.text)return report('CLAIM_UNCHANGED');
       this.#claim=event.text;this.#premises=[];this.#evidence=[];
-      this.#signedExhibits.clear();
+      this.#signedExhibits.clear();this.#examinationHistory=[];
       // A fresh, explicitly public binding prevents reusing an attestation
       // from an earlier fictional claim/session as this exhibit's proof.
       this.#sessionId='session-'+randomBytes(12).toString('hex');
@@ -366,6 +411,8 @@ export class BoundedClaimDialogue {
     if(preflight.status!=='BOUNDED_FICTIONAL_INPUT_ONLY')
       return Promise.resolve(report('PREFLIGHT_DENIED',{reason:preflight.reason}));
     const revision=this.#revision,tone=this.#tone,epoch=this.#epoch;
+    const previous=this.#examinationHistory.at(-1);
+    const previousExaminations=this.#examinationHistory.length;
     const receiptId=++this.#attempt;
     const controller=new AbortController();
     const current=()=>!controller.signal.aborted&&this.#epoch===epoch&&
@@ -379,7 +426,9 @@ export class BoundedClaimDialogue {
       contradictedPremises:preflight.premiseReview.contradictedPremises,
       contradictoryRoots:preflight.premiseReview.contradictoryRoots,
       contestedPremises:preflight.premiseReview.contestedPremises,
-      untestedPremises:preflight.premiseReview.untestedPremises
+      untestedPremises:preflight.premiseReview.untestedPremises,
+      previousExaminations,
+      previousContradictoryRoots:previous?.contradictoryRoots??0
     });
 
     const job=(async()=>{
@@ -431,8 +480,23 @@ export class BoundedClaimDialogue {
           this.dispatch({type:'HALT_ALL'});
           return report('FINAL_ATTESTATION_DENIED_HALTED',{reason:checked.reason});
         }
+        // Preserve only bounded signed EXAMINATION METADATA for next turn.
+        // Never retain fictional claim/exhibit text, signature, trust roots,
+        // candidate preview, or a falsely adjudicated conclusion in history.
+        const entry=Object.freeze({
+          revision,receiptId,tone,
+          premiseCount:preflight.premiseReview.premiseCount,
+          exhibitCount:preflight.reports,
+          contradictoryRoots:preflight.premiseReview.contradictoryRoots,
+          attestedFixtureExhibitCount:this.#signedExhibits.size,
+          status:'UNVERIFIED_FICTIONAL_EXAMINATION'
+        });
+        this.#examinationHistory=[...this.#examinationHistory,entry]
+          .slice(-MAX_HISTORY);
         return report('OFFLINE_SIGNED_CANDIDATE_PREVIEW',{
           previewText:candidate.text,
+          priorExaminationCount:previousExaminations,
+          examinationHistoryCount:this.#examinationHistory.length,
           unverifiedClaimedRoots:preflight.claimedRoots,
           attestedFixtureExhibitCount:this.#signedExhibits.size,
           provenanceSignaturesDoNotVerifyTruth:true,
