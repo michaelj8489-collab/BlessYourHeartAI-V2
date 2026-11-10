@@ -224,9 +224,10 @@ test('tone changes preserve signed status and history, but not stale candidate r
   let entered;
   const gate=new Promise(resolve=>{entered=resolve;});
   const held=new Promise(resolve=>{unblock=resolve;});
+  let calls=0;
   const {lab,roots}=setup({port:{async generate(args){
-    entered();
-    await held;
+    calls++;
+    if(calls===2){entered();await held;}
     return boundedClaimCandidatePort.generate(args);
   }}});
   newClaim(lab);const id=add(lab).exhibitId;
