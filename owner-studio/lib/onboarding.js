@@ -15,3 +15,25 @@ export function welcomeDisplay(kind) {
   return script.replace(/\*\*/g,'').replace(/\[[^\]]+\]\s*/g,'')
     .replace(/\b(Sunday|Monday|Wednesday|Friday|Saturday Night!):/g,'\n\n$1:').trim();
 }
+
+/** Explicit day selection only. Enthusiasm or pre-answer text never counts as consent. */
+export function requestedDay(text){
+ if(typeof text!=='string')return null;
+ const day=text.trim().toLowerCase().replace(/[.!?]+$/,'')
+  .replace(/^(?:switch me to|put me on|choose|set (?:my )?(?:tone|attitude) to)\s+/,'');
+ switch(day){
+  case 'sunday':return 'SUNDAY';
+  case 'monday':return 'MONDAY';
+  case 'wednesday':case 'skip':return 'WEDNESDAY';
+  case 'friday':case 'friday night':return 'FRIDAY';
+  case 'saturday night':return 'SATURDAY_NIGHT';
+  default:return null;
+ }
+}
+/** This recognizes a response only after the actual server-side challenge exists. */
+export function consentReply(text,stage){
+ if(typeof text!=='string')return false;
+ const ans=text.trim().toLowerCase().replace(/[.!]/g,'').replace(/\s+/g,' ');
+ if(stage===2)return /^(?:yes i have been warned|i'm sure and i have been warned|im sure and i have been warned)$/.test(ans);
+ return /^(?:yes|yep|yes i'm sure|yes im sure|i am sure|i'm sure|im sure)$/.test(ans);
+}
