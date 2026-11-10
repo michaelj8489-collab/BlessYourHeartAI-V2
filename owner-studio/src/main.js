@@ -1,7 +1,8 @@
 import {createClient} from '@supabase/supabase-js';
 import './style.css';
+import {welcomeDisplay} from '../lib/onboarding.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
-const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null};
+const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingConsent:null,consentGrants:{},queuedSend:false};
 const status=s=>$('status').textContent=s;
 const hint=s=>$('hint').textContent=s;
 function stopAudio(){
@@ -24,24 +25,117 @@ function stop(){
 }
 function visible(view){$('login').classList.toggle('hidden',view!=='login');$('studio').classList.toggle('hidden',view!=='studio');}
 function storageKey(){return 'bless-private-sessions:'+(st.user?.id||'none');}
+function welcomeKey(){return 'bless-welcome-seen:'+(st.user?.id||'none');}
+const isElevated=mode=>mode==='FRIDAY'||mode==='SATURDAY_NIGHT';
 function save(){
  if(!st.user||!$('save').checked)return;
- try{localStorage.setItem(storageKey(),JSON.stringify(st.sessions.slice(0,20)));}catch{}
+ try{
+  const saved=st.sessions.slice(0,20).map(({id,title,mode,messages,intro})=>({id,title,mode,messages,intro}));
+  localStorage.setItem(storageKey(),JSON.stringify(saved));
+ }catch{}
 }
 function storagePreference(){
  if(!st.user)return;
  $('save').checked=localStorage.getItem('bless-save-enabled:'+st.user.id)==='yes';
  st.sessions=[];
- if($('save').checked){try{const data=JSON.parse(localStorage.getItem(storageKey())||'[]');if(Array.isArray(data))st.sessions=data.slice(0,20);}catch{}}
+ if($('save').checked){
+  try{
+   const data=JSON.parse(localStorage.getItem(storageKey())||'[]');
+   if(Array.isArray(data))st.sessions=data.slice(0,20).map(s=>({
+    id:s.id,title:s.title,mode:isElevated(s.mode)?null:s.mode,
+    messages:Array.isArray(s.messages)?s.messages:[],intro:s.intro||'return',consentGrant:null
+   }));
+  }catch{}
+ }
  $('storage').textContent=$('save').checked?'Saved on this device':'Ephemeral sessions';
 }
 function newSession(){
- stop();
- st.sessions.unshift({id:uid(),title:'New conversation',mode:$('tone').value,messages:[]});
+ stop();st.pendingConsent=null;st.queuedSend=false;
+ const intro=localStorage.getItem(welcomeKey())==='yes'?'return':'first';
+ st.sessions.unshift({id:uid(),title:'New conversation',mode:null,intro,consentGrant:null,messages:[]});
  st.sessions=st.sessions.slice(0,20);
  st.current=st.sessions[0].id;save();render();
 }
-function selectSession(id){stop();st.current=id;render();}
+function selectSession(id){stop();st.pendingConsent=null;st.queuedSend=false;st.current=id;render();}
+function completeDay(session,mode,grant=null){
+ session.mode=mode;session.consentGrant=grant;st.pendingConsent=null;
+ try{localStorage.setItem(welcomeKey(),'yes');}catch{}
+ save();render();status('Bless is ready in '+mode.replace('_',' ')+' mode.');
+ if(st.queuedSend&&$('prompt').value.trim()){st.queuedSend=false;void send();}
+}
+async function chooseDay(mode){
+ const session=st.sessions.find(s=>s.id===st.current);if(!session||!mode)return;
+ if(!isElevated(mode)){
+  st.pendingConsent=null;
+  completeDay(session,mode);
+  return;
+ }
+ if(!st.config?.highTonesEnabled){
+  status('Friday and Saturday Night await independent review, age assurance and consent approval.');
+  render();return;
+ }
+ const existing=st.consentGrants[session.id]?.[mode];
+ if(existing){completeDay(session,mode,existing);return;}
+ const epoch=st.epoch,sessionId=session.id;
+ try{
+  const result=await api('/api/consent',{action:'start',sessionId,mode});
+  if(st.epoch!==epoch||st.current!==sessionId)return;
+  st.pendingConsent={sessionId,mode,...result};render();
+  status('Bless needs your explicit permission before '+mode.replace('_',' ')+'.');
+ }catch(e){status(e.message);render();}
+}
+async function confirmPending(){
+ const p=st.pendingConsent;
+ if(!p||p.sessionId!==st.current)return;
+ const epoch=st.epoch;
+ try{
+  const answer=p.mode==='SATURDAY_NIGHT'&&p.stage===2?'YES_I_HAVE_BEEN_WARNED':'YES';
+  const next=await api('/api/consent',{action:'confirm',sessionId:p.sessionId,mode:p.mode,challenge:p.challenge,answer});
+  if(st.epoch!==epoch||st.current!==p.sessionId||st.pendingConsent!==p)return;
+  if(next.stage==='granted'){
+   (st.consentGrants[p.sessionId]??={})[p.mode]=next.grant;
+   completeDay(st.sessions.find(s=>s.id===p.sessionId),p.mode,next.grant);
+  }else{st.pendingConsent={...p,...next};render();status('One more separate confirmation is required.');}
+ }catch(e){st.pendingConsent=null;status(e.message);render();}
+}
+function button(label,onclick){
+ const b=document.createElement('button');b.type='button';b.className='quiet';b.textContent=label;b.onclick=onclick;return b;
+}
+function welcomePanel(session,container){
+ const greeting=document.createElement('article');greeting.className='bubble assistant welcome-card';
+ const heading=document.createElement('div');heading.className='bubble-head';
+ heading.textContent=session.intro==='first'?'BLESS · FIRST-TIME WELCOME':'BLESS · WELCOME BACK';
+ const words=document.createElement('div');words.className='welcome-copy';
+ words.textContent=welcomeDisplay(session.intro||'return');
+ greeting.append(heading,words);
+ if(st.config?.liveEnabled&&st.config?.voiceConfigured)
+  greeting.append(button('▶ Hear Ms. Harris welcome you',()=>speakWelcome(session.intro||'return')));
+ else {
+  const note=document.createElement('p');note.className='welcome-note';
+  note.textContent='Spoken welcome becomes available after private live approval.';greeting.append(note);
+ }
+ const choices=document.createElement('div');choices.className='day-choices';
+ for(const [mode,label] of [
+  ['SUNDAY','Sunday proper'],['MONDAY','Monday professional'],['WEDNESDAY','Wednesday tired'],
+  ['FRIDAY','Friday best-friend honesty'],['SATURDAY_NIGHT','Saturday Night unapologetic']
+ ]){
+  const b=button(label+((isElevated(mode)&&!st.config?.highTonesEnabled)?' · in review':''),()=>chooseDay(mode));
+  b.disabled=isElevated(mode)&&!st.config?.highTonesEnabled;choices.append(b);
+ }
+ choices.append(button('Skip · start on Wednesday',()=>chooseDay('WEDNESDAY')));
+ greeting.append(choices);container.appendChild(greeting);
+}
+function consentPanel(p,container){
+ const card=document.createElement('article');card.className='bubble assistant welcome-card';
+ const heading=document.createElement('div');heading.className='bubble-head';
+ heading.textContent='BLESS · '+(p.mode==='FRIDAY'?'FRIDAY':'SATURDAY NIGHT')+' PERMISSION '+p.stage;
+ const words=document.createElement('p');words.textContent=p.prompt;card.append(heading,words);
+ const actions=document.createElement('div');actions.className='day-choices';
+ actions.append(button(p.mode==='FRIDAY'?'Yep. Friday means Friday.':p.stage===2?'YES. I HAVE BEEN WARNED.':'Yes, I am sure.',confirmPending));
+ actions.append(button('Actually, keep me on Wednesday.',()=>chooseDay('WEDNESDAY')));
+ actions.append(button('Choose another day.',()=>{st.pendingConsent=null;render();}));
+ card.append(actions);container.append(card);
+}
 function appendBubble(container,message){
  const bubble=document.createElement('article');bubble.className='bubble '+message.role;
  const head=document.createElement('div');head.className='bubble-head';
@@ -62,9 +156,11 @@ function render(){
  const current=st.sessions.find(s=>s.id===st.current);
  const panel=$('messages');panel.replaceChildren();
  if(!current)return;
- $('tone').value=current.mode||'SUNDAY';
+ $('tone').value=current.mode||'';
+ if(st.pendingConsent?.sessionId===current.id)consentPanel(st.pendingConsent,panel);
+ else if(!current.mode)welcomePanel(current,panel);
  for(const message of current.messages)appendBubble(panel,message);
- panel.scrollTop=panel.scrollHeight;
+ panel.scrollTop=current.mode?panel.scrollHeight:0;
 }
 async function bearer(){
  const {data,error}=await st.supa.auth.getSession();
@@ -84,6 +180,7 @@ async function send(){
  if(!st.user)return status('Please sign in');
  const text=$('prompt').value.trim();if(!text)return;
  const session=st.sessions.find(s=>s.id===st.current);if(!session)return;
+ if(!session.mode||st.pendingConsent){st.queuedSend=true;status('Pick your Southern Week attitude first. Your question is saved right here.');return;}
  stop();const epoch=st.epoch;
  const history=session.messages.map(m=>({role:m.role,content:m.content})).slice(-16);
  session.messages.push({role:'user',content:text});
@@ -91,7 +188,7 @@ async function send(){
  $('prompt').value='';save();render();$('send').disabled=true;
  st.abort=new AbortController();status('Bless is examining the evidence…');
  try{
-  const answer=await api('/api/chat',{text,mode:$('tone').value,history},st.abort.signal);
+  const answer=await api('/api/chat',{text,mode:session.mode,sessionId:session.id,consentGrant:session.consentGrant||null,history},st.abort.signal);
   if(st.epoch!==epoch)return;
   session.messages.push({role:'assistant',content:answer.text,mode:answer.mode,ticket:answer.speechTicket||null});
   save();render();status('Reply independently screened before display.');
@@ -99,13 +196,13 @@ async function send(){
  }catch(err){if(st.epoch===epoch){status(err.message);hint('No unchecked reply was shown or spoken.');}}
  finally{if(st.epoch===epoch){st.abort=null;$('send').disabled=false;}}
 }
-async function speak(text,ticket){
+async function playAudio(payload){
  stopAudio();const epoch=st.epoch;st.voiceAbort=new AbortController();
  try{
   const token=await bearer();
   status('ElevenLabs is preparing Bless’s voice…');
   const response=await fetch('/api/tts',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-   body:JSON.stringify({text,ticket}),signal:st.voiceAbort.signal});
+   body:JSON.stringify(payload),signal:st.voiceAbort.signal});
   if(!response.ok){const x=await response.json().catch(()=>({}));throw Error(x.error||'Voice unavailable');}
   const blob=await response.blob();
   if(epoch!==st.epoch)return;
@@ -115,6 +212,8 @@ async function speak(text,ticket){
   await audio.play();status('Bless is speaking. Tap STOP to interrupt.');
  }catch(err){if(epoch===st.epoch)status(err.message);}
 }
+async function speak(text,ticket){return playAudio({text,ticket});}
+async function speakWelcome(kind){return playAudio({welcome:kind});}
 async function mic(){
  if(st.recorder&&st.recorder.state==='recording'){st.recorder.stop();return;}
  stop();const epoch=st.epoch;
@@ -167,13 +266,7 @@ $('save').addEventListener('change',()=>{
  if($('save').checked){localStorage.setItem(key,'yes');save();$('storage').textContent='Saved on this device';}
  else{localStorage.removeItem(key);localStorage.removeItem(storageKey());$('storage').textContent='Ephemeral sessions';}
 });
-$('tone').addEventListener('change',()=>{
- const value=$('tone').value;
- if(!st.config.highTonesEnabled&&(value==='FRIDAY'||value==='SATURDAY_NIGHT')){
-  $('tone').value='SUNDAY';status('High-tone consent and safety gates are not yet authorized.');return;
- }
- stop();const active=st.sessions.find(s=>s.id===st.current);if(active)active.mode=value;save();
-});
+$('tone').addEventListener('change',()=>{void chooseDay($('tone').value);});
 $('logout').addEventListener('click',async()=>{
  stop();await st.supa?.auth.signOut();st.user=null;st.sessions=[];visible('login');
 });
