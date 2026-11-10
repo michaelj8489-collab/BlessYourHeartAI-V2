@@ -1,0 +1,27 @@
+import {requireOwner,needLive,verifyTicket,fail,errorResponse} from '../lib/security.js';
+export default async function handler(req,res){
+ try{
+  if(req.method!=='POST')return fail(res,405,'Method not allowed');
+  const owner=await requireOwner(req);needLive();
+  const key=process.env.ELEVENLABS_API_KEY,voice=process.env.ELEVENLABS_VOICE_ID;
+  if(!key||!voice)return fail(res,503,'ElevenLabs chosen voice is not configured');
+  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
+  if(typeof body?.text!=='string'||body.text.length>7000||!verifyTicket(body.ticket,owner.id,body.text))
+   return fail(res,403,'Only an independently reviewed recent reply can be spoken');
+  const controller=new AbortController();
+  req.on('close',()=>controller.abort());
+  const external=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(voice)+'/stream?output_format=mp3_44100_128',{
+    method:'POST',headers:{'xi-api-key':key,'Content-Type':'application/json'},
+    body:JSON.stringify({text:body.text,model_id:'eleven_flash_v2_5'}),
+    signal:AbortSignal.any([controller.signal,AbortSignal.timeout(45000)])
+  });
+  if(!external.ok||!external.body)return fail(res,502,'Speech provider unavailable');
+  res.statusCode=200;
+  res.setHeader('Content-Type','audio/mpeg');
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  const reader=external.body.getReader();
+  for(;;){const {done,value}=await reader.read();if(done||res.destroyed)break;res.write(Buffer.from(value));}
+  if(!res.destroyed)res.end();
+ }catch(e){if(!res.headersSent)return errorResponse(res,e);try{res.end();}catch{}}
+}
