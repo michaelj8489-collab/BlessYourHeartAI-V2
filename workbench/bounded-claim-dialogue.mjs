@@ -6,6 +6,8 @@
  * Signed assertions verify KEY/byte binding only, NOT semantic safety.
  * Injected JS callbacks are unsandboxed test doubles, not real services.
  */
+import {randomBytes,randomInt} from 'node:crypto';
+import {verifyOfflineEvidenceProvenance} from './offline-evidence-provenance.mjs';
 import {newOfflineGuardChallenge,examineOfflineInputAttestation,
   examineOfflineGuardPair} from './signed-guard-contract.mjs';
 import {decideOutput} from '../src/output-gate.mjs';
@@ -26,6 +28,9 @@ const textCheck=(value,limit)=>{
   return /[\p{L}\p{N}]/u.test(value);
 };
 const ROOT=/^[a-z][a-z0-9-]{0,31}$/;
+// Compare only for duplication; never change the signed/raw exhibit bytes.
+const premiseKey=text=>text.normalize('NFKC').replace(/\s+/gu,' ')
+  .toLocaleLowerCase('en-US');
 const report=(status,extra={})=>Object.freeze({
   kind:'OFFLINE_BOUNDED_CLAIM_CHALLENGE',status,syntheticOnly:true,
   releasedText:null,delivered:false,liveModelCalled:false,
@@ -48,11 +53,16 @@ export function screenFictionalClaim({claim,premises=[],evidence=[]}={}){
      !Array.isArray(evidence)||evidence.length>5)
     return report('PREFLIGHT_DENIED',{reason:'CLAIM_OR_CAP_INVALID'});
   const premiseIds=new Set(['p0']);
+  const premiseTexts=new Set([premiseKey(claim)]);
   for(const item of premises){
     if(!EXACT(item,['id','text'])||typeof item.id!=='string'||
        !/^p[1-9][0-9]{0,6}$/.test(item.id)||premiseIds.has(item.id)||
        !textCheck(item.text,180))
       return report('PREFLIGHT_DENIED',{reason:'PREMISE_SHAPE_INVALID'});
+    const key=premiseKey(item.text);
+    if(premiseTexts.has(key))
+      return report('PREFLIGHT_DENIED',{reason:'DUPLICATE_CLAIM_OR_PREMISE'});
+    premiseTexts.add(key);
     premiseIds.add(item.id);
   }
   for(const text of [claim,...premises.map(p=>p.text),...evidence.map(e=>e?.text)]){
@@ -84,12 +94,14 @@ export function screenFictionalClaim({claim,premises=[],evidence=[]}={}){
   const inputText=JSON.stringify({claim,premises,evidence:normalized});
   if(inputText.length>2000)
     return report('PREFLIGHT_DENIED',{reason:'INPUT_BYTES_TOO_LARGE'});
-  const forRoots=new Set(evidence.filter(e=>e.side==='FOR').map(e=>e.claimedRoot));
-  const againstRoots=new Set(evidence.filter(e=>e.side==='AGAINST').map(e=>e.claimedRoot));
+  // Session-wide conflicted roots are excluded from BOTH side counts.
+  // Repeated labels are assertions, never independently proven origins.
+  const claimedRoots=new Set(normalized.map(e=>e.claimedRoot));
   return Object.freeze({
     status:'BOUNDED_FICTIONAL_INPUT_ONLY',inputText,
-    forRoots:forRoots.size,againstRoots:againstRoots.size,
-    reports:evidence.length,claimedRoots:new Set([...forRoots,...againstRoots]).size,
+    forRoots:record.uncontestedForClaimedRoots,
+    againstRoots:record.uncontestedAgainstClaimedRoots,
+    reports:evidence.length,claimedRoots:claimedRoots.size,
     premiseReview:record,
     // Zero independent verification, zero concessions or model inference.
     verifiedRoots:0,verifiedFacts:0
@@ -165,6 +177,9 @@ export class BoundedClaimDialogue {
   #claim=null;
   #evidence=[];
   #premises=[];
+  #signedExhibits=new Set();
+  #sessionId=null;
+  #sessionReceipt=null;
   #nextPremise=0;
   #tone='SUNDAY';
   #halted=false;
@@ -194,6 +209,7 @@ export class BoundedClaimDialogue {
   get snapshot(){
     return report('SESSION_METADATA',{
       hasClaim:this.#claim!==null,evidenceCount:this.#evidence.length,
+      attestedFixtureExhibitCount:this.#signedExhibits.size,
       premiseCount:this.#claim===null?0:this.#premises.length+1,
       revision:this.#revision,tone:this.#tone,halted:this.#halted,
       // Never serialize raw claim, exhibits, candidate or transcript.
@@ -220,6 +236,8 @@ export class BoundedClaimDialogue {
       ADD_EVIDENCE:['type','text','side','claimedRoot'],
       ADD_PREMISE_EVIDENCE:['type','premiseId','text','side','claimedRoot'],
       REMOVE_EVIDENCE:['type','id'],
+      SIGNING_CONTEXT:['type','id'],
+      ATTEST_EXHIBIT:['type','id','envelope'],
       TONE:['type','tone'],
       FORGET:['type'],
       HALT_ALL:['type']
@@ -227,12 +245,47 @@ export class BoundedClaimDialogue {
     if(!keys||!EXACT(event,keys))return report('INVALID_OR_FORGED_EVENT');
     if(this.#halted)return report('HALTED_NO_RESTART');
     if(event.type==='HALT_ALL'){
-      this.#halted=true;this.#claim=null;this.#premises=[];this.#evidence=[];this.#mutate();
+      this.#halted=true;this.#claim=null;this.#premises=[];this.#evidence=[];
+      this.#signedExhibits.clear();this.#sessionId=null;this.#sessionReceipt=null;
+      this.#mutate();
       return report('HALTED_CLEARED');
     }
     if(event.type==='FORGET'){
-      this.#claim=null;this.#premises=[];this.#evidence=[];this.#mutate();
+      this.#claim=null;this.#premises=[];this.#evidence=[];
+      this.#signedExhibits.clear();this.#sessionId=null;this.#sessionReceipt=null;
+      this.#mutate();
       return report('FORGOT_ALL_FICTIONAL_TEXT');
+    }
+    if(event.type==='SIGNING_CONTEXT'||event.type==='ATTEST_EXHIBIT'){
+      const e=this.#evidence.find(x=>x.id===event.id);
+      if(!e||!this.#sessionId)return report('UNKNOWN_EXHIBIT');
+      const expected=Object.freeze({
+        claimId:this.#sessionId,receiptId:this.#sessionReceipt,attemptId:1,
+        sourceId:'local-'+e.premiseId+'-'+e.id,
+        sourceRootId:'root-'+e.claimedRoot,side:e.side,
+        sourceKind:'SYNTHETIC_NOTE',grade:'E'
+      });
+      if(event.type==='SIGNING_CONTEXT')
+        return report('FICTIONAL_EXHIBIT_SIGNING_CONTEXT',{
+          exhibitId:e.id,premiseId:e.premiseId,...expected
+        });
+      const envelope=event.envelope;
+      if(!EXACT(envelope,['exhibit','currentContent','witnessAttestation',
+           'assessmentAttestation','witnessTrust','assessmentTrust'])||
+         envelope.currentContent!==e.text||!envelope.exhibit||
+         Object.keys(expected).some(key=>envelope.exhibit[key]!==expected[key]))
+        return report('SIGNED_EXHIBIT_DENIED',{reason:'MISMATCHED_EXHIBIT_BINDING'});
+      const verification=verifyOfflineEvidenceProvenance(envelope);
+      if(verification.status!=='OFFLINE_SIGNATURES_VERIFIED_NOT_TRUTH')
+        return report('SIGNED_EXHIBIT_DENIED',{reason:verification.reason});
+      if(this.#signedExhibits.has(e.id))return report('SIGNED_EXHIBIT_UNCHANGED');
+      // Cache only the verified exhibit ID, not mutable external keys,
+      // signatures, envelope references, raw content, or claimed grades.
+      this.#signedExhibits.add(e.id);this.#mutate();
+      return report('FICTIONAL_EXHIBIT_SIGNATURES_CHECKED_NOT_TRUTH',{
+        exhibitId:e.id,attestedFixtureExhibitCount:this.#signedExhibits.size,
+        semanticTruthVerified:false,sourceIndependenceVerified:false
+      });
     }
     if(event.type==='TONE'){
       if(!TONES.has(event.tone))return report('INVALID_OR_HIGH_TONE');
@@ -245,7 +298,13 @@ export class BoundedClaimDialogue {
          inspectFictionalPolicySignals(event.text).status==='BLOCK')
         return report('PREFLIGHT_DENIED');
       if(this.#claim===event.text)return report('CLAIM_UNCHANGED');
-      this.#claim=event.text;this.#premises=[];this.#evidence=[];this.#mutate();
+      this.#claim=event.text;this.#premises=[];this.#evidence=[];
+      this.#signedExhibits.clear();
+      // A fresh, explicitly public binding prevents reusing an attestation
+      // from an earlier fictional claim/session as this exhibit's proof.
+      this.#sessionId='session-'+randomBytes(12).toString('hex');
+      this.#sessionReceipt=randomInt(1,2147483647);
+      this.#mutate();
       return report('FICTIONAL_CLAIM_ACCEPTED_UNVERIFIED');
     }
     if(this.#claim===null)return report('SET_FICTIONAL_CLAIM_FIRST');
@@ -253,7 +312,8 @@ export class BoundedClaimDialogue {
       if(this.#premises.length>=2||!textCheck(event.text,180)||
          inspectFictionalPolicySignals(event.text).status==='BLOCK')
         return report('PREFLIGHT_DENIED');
-      if(this.#premises.some(p=>p.text===event.text))
+      if(premiseKey(this.#claim)===premiseKey(event.text)||
+         this.#premises.some(p=>premiseKey(p.text)===premiseKey(event.text)))
         return report('DUPLICATE_PREMISE_IGNORED');
       const id='p'+(++this.#nextPremise);
       this.#premises=[...this.#premises,Object.freeze({id,text:event.text})];
@@ -264,6 +324,8 @@ export class BoundedClaimDialogue {
       if(!this.#premises.some(p=>p.id===event.id))
         return report('UNKNOWN_PREMISE');
       this.#premises=this.#premises.filter(p=>p.id!==event.id);
+      for(const e of this.#evidence.filter(x=>x.premiseId===event.id))
+        this.#signedExhibits.delete(e.id);
       this.#evidence=this.#evidence.filter(e=>e.premiseId!==event.id);
       this.#mutate();
       return report('FICTIONAL_PREMISE_WITHDRAWN');
@@ -289,6 +351,7 @@ export class BoundedClaimDialogue {
     if(!this.#evidence.some(e=>e.id===event.id))
       return report('UNKNOWN_EXHIBIT');
     this.#evidence=this.#evidence.filter(e=>e.id!==event.id);
+    this.#signedExhibits.delete(event.id);
     this.#mutate();
     return report('UNVERIFIED_EVIDENCE_WITHDRAWN');
   }
@@ -371,6 +434,8 @@ export class BoundedClaimDialogue {
         return report('OFFLINE_SIGNED_CANDIDATE_PREVIEW',{
           previewText:candidate.text,
           unverifiedClaimedRoots:preflight.claimedRoots,
+          attestedFixtureExhibitCount:this.#signedExhibits.size,
+          provenanceSignaturesDoNotVerifyTruth:true,
           premiseReview:preflight.premiseReview,
           verifiedFacts:0,verifiedSources:0,revision,
           preGenerationInputSigned:true,
