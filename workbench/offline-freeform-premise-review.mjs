@@ -49,8 +49,21 @@ export function examineUnverifiedPremises({premises,evidence}={}){
   }
   const conflicted=new Set([...allSides].filter(([,s])=>s.size===2)
     .map(([root])=>root));
+  // One conflict can span premises or already exist INSIDE a premise.
+  // Do not mislabel an intra-premise conflict as cross-premise simply
+  // because the same label was also repeated under a second premise.
+  const rootScope=new Map();
+  for(const e of evidence){
+    if(!rootScope.has(e.claimedRoot))rootScope.set(e.claimedRoot,new Map());
+    const premisesForRoot=rootScope.get(e.claimedRoot);
+    if(!premisesForRoot.has(e.premiseId))
+      premisesForRoot.set(e.premiseId,new Set());
+    premisesForRoot.get(e.premiseId).add(e.side);
+  }
+  const intra=new Set([...rootScope].filter(([,scope])=>
+    [...scope.values()].some(sides=>sides.size===2)).map(([root])=>root));
   const crossPremiseContradictoryRoots=[...conflicted].filter(
-    root=>rootPremises.get(root).size>1).length;
+    root=>!intra.has(root)&&rootPremises.get(root).size>1).length;
   let contradictedPremises=0,untestedPremises=0,
     contestedPremises=0,oneSidedPremises=0;
   const evaluations=premises.map(p=>{
@@ -92,6 +105,7 @@ export function examineUnverifiedPremises({premises,evidence}={}){
     premises:Object.freeze(evaluations),
     premiseCount:premises.length,
     contradictedPremises,contradictoryRoots:conflicted.size,
+    intraPremiseContradictoryRoots:intra.size,
     crossPremiseContradictoryRoots,
     uncontestedForClaimedRoots:[...allSides].filter(([r,s])=>
       !conflicted.has(r)&&s.has('FOR')).length,
