@@ -1,6 +1,6 @@
 import {createClient} from '@supabase/supabase-js';
 import './style.css';
-import {welcomeDisplay,requestedDay,consentReply} from '../lib/onboarding.js';
+import {welcomeDisplay,requestedDay,consentReply,isDownshift} from '../lib/onboarding.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
 const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingConsent:null,consentGrants:{},queuedSend:false};
 const status=s=>$('status').textContent=s;
@@ -51,7 +51,8 @@ function storagePreference(){
 }
 function newSession(){
  stop();st.pendingConsent=null;st.queuedSend=false;
- const intro=localStorage.getItem(welcomeKey())==='yes'?'return':'first';
+ let intro='first';
+ try{if(localStorage.getItem(welcomeKey())==='yes')intro='return';}catch{}
  st.sessions.unshift({id:uid(),title:'New conversation',mode:null,intro,consentGrant:null,messages:[]});
  st.sessions=st.sessions.slice(0,20);
  st.current=st.sessions[0].id;save();render();
@@ -71,6 +72,13 @@ function completeDay(session,mode,grant=null){
 }
 async function chooseDay(mode){
  const session=st.sessions.find(s=>s.id===st.current);if(!session||!mode)return;
+ // Changing a day must stop an in-flight old-tone reply and old-tone playback.
+ // Downgrading also invalidates cached browser consent: re-elevation re-prompts.
+ if(session.mode!==mode||st.pendingConsent)stop();
+ if(isDownshift(session.mode,mode)){
+  delete st.consentGrants[session.id];
+  session.consentGrant=null;
+ }
  if(!isElevated(mode)){
   st.pendingConsent=null;
   completeDay(session,mode);
