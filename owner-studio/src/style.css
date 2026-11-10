@@ -57,7 +57,7 @@ header b{font:500 10px 'DM Sans',sans-serif;letter-spacing:.13em}
 .stop{font:700 11px 'DM Sans',sans-serif}
 .main{background:radial-gradient(ellipse at 51% 50%,#34113b 0%,#17091f 47%,#090511 85%)}
 .studio{position:relative;isolation:isolate;max-width:1250px;padding:0 30px}
-.studio::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('/bless-logo.webp') center 49% / min(78%,760px) auto no-repeat;mix-blend-mode:screen;opacity:.34;-webkit-mask-image:radial-gradient(ellipse 52% 46% at 50% 49%,#000 13%,#000b 55%,transparent 100%);mask-image:radial-gradient(ellipse 52% 46% at 50% 49%,#000 13%,#000b 55%,transparent 100%)}
+.studio::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('/bless-logo-transparent.webp') center 51% / min(109%,1170px) auto no-repeat;opacity:.64;filter:drop-shadow(0 0 25px #b75dd255) blur(.35px);-webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 51%,#000 36%,#000c 64%,transparent 98%);mask-image:radial-gradient(ellipse 72% 70% at 50% 51%,#000 36%,#000c 64%,transparent 98%)}
 .studio::after{content:'';position:absolute;inset:15% 5% 12%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#812baf12,transparent 67%);filter:blur(35px)}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .welcome{flex:none;padding:17px 0 9px}
@@ -89,6 +89,6 @@ header b{font:500 10px 'DM Sans',sans-serif;letter-spacing:.13em}
 .login input{font:500 17px 'DM Sans',sans-serif}
 .login .footnote{font:400 12px/1.4 'DM Sans',sans-serif!important}
 .login-logo{-webkit-mask-image:radial-gradient(ellipse 70% 65% at 50% 50%,#000 48%,transparent 100%);mask-image:radial-gradient(ellipse 70% 65% at 50% 50%,#000 48%,transparent 100%)}
-@media(max-width:850px){.sidebar{left:-292px}.studio{padding:0 13px}.studio::before{background-size:min(98%,620px);opacity:.25}.welcome{padding:11px 0 7px}.welcome-motto{gap:7px;font-size:11px;letter-spacing:.025em}.toolbar{font-size:16px;gap:6px}.toolbar select{font-size:15px;max-width:180px}.messages{padding:17px 2px}.bubble{max-width:96%;font-size:19px;padding:17px 18px}.composer{padding:12px 13px;margin-bottom:9px}.composer textarea{font-size:20px}.composer p{font-size:11px}}
+@media(max-width:850px){.sidebar{left:-292px}.studio{padding:0 13px}.studio::before{background-size:min(123%,900px);opacity:.36;background-position:center 43%}.welcome{padding:11px 0 7px}.welcome-motto{gap:7px;font-size:11px;letter-spacing:.025em}.toolbar{font-size:16px;gap:6px}.toolbar select{font-size:15px;max-width:180px}.messages{padding:17px 2px}.bubble{max-width:96%;font-size:19px;padding:17px 18px}.composer{padding:12px 13px;margin-bottom:9px}.composer textarea{font-size:20px}.composer p{font-size:11px}}
 @media(prefers-reduced-transparency:reduce){.bubble,.composer,.login article{backdrop-filter:none;-webkit-backdrop-filter:none;background:#291337eb}}
 @media(prefers-reduced-motion:reduce){.session,.new{transition:none}}

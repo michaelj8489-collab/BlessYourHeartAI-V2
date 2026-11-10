@@ -51,6 +51,7 @@ export const SOURCE_ALLOWLIST = Object.freeze([
   'owner-studio/README.md',
   'owner-studio/package.json',
   'owner-studio/public/bless-logo.webp',
+  'owner-studio/public/bless-logo-transparent.webp',
   'owner-studio/vercel.json',
   'owner-studio/index.html',
   'owner-studio/src/main.js',
