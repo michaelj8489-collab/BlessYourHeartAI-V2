@@ -14,12 +14,7 @@
 .brand-mark,.seal{background:linear-gradient(135deg,#fce3a6,#a955ef 62%,#4b1977);color:#fff5d7;box-shadow:0 0 0 1px #d99bf05c,0 0 28px #9d3ee04a}
 .brand strong{color:#ffdfaa;text-shadow:0 0 12px #d59c5344}
 .login article,.composer{box-shadow:0 18px 65px #0008,0 0 32px #9836ca20}
-.login-kicker{font:400 34px 'Great Vibes','Playfair Display',serif;color:#f5cb8a;margin:8px 0 0!important}
 .welcome{padding:23px 0 19px}
-.welcome h1{font:400 clamp(43px,5.1vw,68px)/1.12 'Great Vibes','Playfair Display',serif;margin:4px 0 0;letter-spacing:.005em;color:#ffdcaa;text-shadow:0 0 16px #e3a75f70,0 0 29px #9f42de76}
-.wordmark-ai{color:#d7a0ff;text-shadow:0 0 9px #d68aff,0 0 26px #963adb}
-.welcome .eyebrow{font-family:'Playfair Display',serif;font-size:22px;letter-spacing:.03em;text-transform:none}
-.welcome-tagline{font:500 13px/1.5 'Playfair Display',serif!important;letter-spacing:.13em;color:#f5d19b!important;margin:4px 0 2px}
 .welcome-subtitle{font-size:10px!important;letter-spacing:.19em;color:#cbaad9!important}
 .primary{background:linear-gradient(135deg,#ffe6aa,#efb762);box-shadow:0 0 18px #eab35233}
 .primary:hover{background:linear-gradient(135deg,#fff2cb,#ffca7b)}
@@ -29,5 +24,13 @@
 .bubble.assistant{border-left:2px solid #e9bb70}
 .new{border-color:#72458c;background:linear-gradient(110deg,#281336,#170e21)}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #d79cf7;outline-offset:3px}
-@media(max-width:850px){.welcome{padding:14px 0}.welcome h1{font-size:clamp(36px,9vw,52px)}.welcome .eyebrow{font-size:19px}.welcome-tagline{font-size:11px!important;letter-spacing:.07em}}
+
 @media(prefers-reduced-motion:reduce){.mic.recording{animation:none}}
+
+/* Exact owner-approved artwork, kept local to the studio build. */
+.brand-mark{display:block;width:57px;height:57px;flex:none;object-fit:contain;background:#08040d;border:1px solid #714087;box-shadow:0 0 18px #b149f04c}
+.login-logo,.welcome-logo{display:block;height:auto;mix-blend-mode:screen;filter:drop-shadow(0 0 18px #a445cd59)}
+.login-logo{width:min(250px,80vw);margin:-23px auto -14px}
+.welcome{padding:0 0 11px}
+.welcome-logo{width:min(265px,80vw);margin:-26px auto -18px}
+@media(max-width:850px){.welcome-logo{width:205px;margin:-18px auto -10px}.login-logo{width:210px;margin:-15px auto -10px}}
