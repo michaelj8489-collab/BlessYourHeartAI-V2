@@ -178,14 +178,16 @@ $('logout').addEventListener('click',async()=>{
  stop();await st.supa?.auth.signOut();st.user=null;st.sessions=[];visible('login');
 });
 $('loginForm').addEventListener('submit',async e=>{
- e.preventDefault();$('loginMessage').textContent='Sending your private magic link…';
+ e.preventDefault();$('loginMessage').textContent='Verifying your owner login…';
  try{
   if(!st.config.ownerConfigured)throw Error('Owner email allowlist has not yet been configured.');
   const email=$('email').value.trim().toLowerCase();
-  const {error}=await st.supa.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin}});
+  const password=$('password').value;
+  const {error}=await st.supa.auth.signInWithPassword({email,password});
   if(error)throw error;
-  $('loginMessage').textContent='Check your mailbox for your private Supabase sign-in link.';
+  $('loginMessage').textContent='Credentials accepted. Verifying owner access…';
  }catch(err){$('loginMessage').textContent=err.message;}
+ finally{$('password').value='';}
 });
 async function init(){
  try{
