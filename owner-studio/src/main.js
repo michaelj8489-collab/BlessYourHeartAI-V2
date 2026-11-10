@@ -27,6 +27,18 @@ function visible(view){$('login').classList.toggle('hidden',view!=='login');$('s
 function storageKey(){return 'bless-private-sessions:'+(st.user?.id||'none');}
 function welcomeKey(){return 'bless-welcome-seen:'+(st.user?.id||'none');}
 const isElevated=mode=>mode==='FRIDAY'||mode==='SATURDAY_NIGHT';
+function requestedDay(text){
+ const day=text.trim().toLowerCase().replace(/[.!?]+$/,'')
+   .replace(/^(?:switch me to|put me on|choose|set (?:my )?(?:tone|attitude) to)\s+/,'');
+ return {'sunday':'SUNDAY','monday':'MONDAY','wednesday':'WEDNESDAY','friday':'FRIDAY',
+   'friday night':'FRIDAY','saturday night':'SATURDAY_NIGHT'}[day]||
+   (day==='skip'?'WEDNESDAY':null);
+}
+function consentReply(text,stage){
+ const ans=text.trim().toLowerCase().replace(/[.!]/g,'').replace(/\s+/g,' ');
+ if(stage===2)return /^(?:yes i have been warned|i'm sure and i have been warned|im sure and i have been warned)$/.test(ans);
+ return /^(?:yes|yep|yes i'm sure|yes im sure|i am sure|i'm sure|im sure)$/.test(ans);
+}
 function save(){
  if(!st.user||!$('save').checked)return;
  try{
@@ -57,6 +69,12 @@ function newSession(){
  st.current=st.sessions[0].id;save();render();
 }
 function selectSession(id){stop();st.pendingConsent=null;st.queuedSend=false;st.current=id;render();}
+function revokeElevated(){
+ const active=st.sessions.find(s=>s.id===st.current);if(!active)return;
+ delete st.consentGrants[active.id];st.pendingConsent=null;st.queuedSend=false;
+ completeDay(active,'WEDNESDAY');
+ status('Elevated consent withdrawn. Wednesday is active.');
+}
 function completeDay(session,mode,grant=null){
  session.mode=mode;session.consentGrant=grant;st.pendingConsent=null;
  try{localStorage.setItem(welcomeKey(),'yes');}catch{}
@@ -180,7 +198,17 @@ async function send(){
  if(!st.user)return status('Please sign in');
  const text=$('prompt').value.trim();if(!text)return;
  const session=st.sessions.find(s=>s.id===st.current);if(!session)return;
- if(!session.mode||st.pendingConsent){st.queuedSend=true;status('Pick your Southern Week attitude first. Your question is saved right here.');return;}
+ if(st.pendingConsent){
+  if(consentReply(text,st.pendingConsent.stage)){$('prompt').value='';void confirmPending();return;}
+  if(/^(?:no|nope|never mind|back off|wednesday)$/i.test(text)){$('prompt').value='';void chooseDay('WEDNESDAY');return;}
+  status('Finish the separate consent question above. A pre-answer or enthusiasm cannot skip a step.');return;
+ }
+ const requested=requestedDay(text);
+ if(requested){$('prompt').value='';void chooseDay(requested);return;}
+ if(/^(?:stop roasting me|back off|dial it down|that was too much)[.!?]*$/i.test(text)){
+  $('prompt').value='';revokeElevated();return;
+ }
+ if(!session.mode){st.queuedSend=true;status('Pick your Southern Week attitude first. Your question is saved right here.');return;}
  stop();const epoch=st.epoch;
  const history=session.messages.map(m=>({role:m.role,content:m.content})).slice(-16);
  session.messages.push({role:'user',content:text});
@@ -267,6 +295,7 @@ $('save').addEventListener('change',()=>{
  else{localStorage.removeItem(key);localStorage.removeItem(storageKey());$('storage').textContent='Ephemeral sessions';}
 });
 $('tone').addEventListener('change',()=>{void chooseDay($('tone').value);});
+$('revoke').addEventListener('click',revokeElevated);
 $('logout').addEventListener('click',async()=>{
  stop();await st.supa?.auth.signOut();st.user=null;st.sessions=[];visible('login');
 });
