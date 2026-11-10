@@ -60,9 +60,13 @@ function newSession(){
 function selectSession(id){stop();st.pendingConsent=null;st.queuedSend=false;st.current=id;render();}
 function revokeElevated(){
  const active=st.sessions.find(s=>s.id===st.current);if(!active)return;
+ if(!isElevated(active.mode)&&!st.pendingConsent)return status('No elevated consent is active.');
+ // Explicit revocation must stop the currently playing or generating reply NOW.
+ stop();
  delete st.consentGrants[active.id];st.pendingConsent=null;st.queuedSend=false;
- completeDay(active,'WEDNESDAY');
- status('Elevated consent withdrawn. Wednesday is active.');
+ const safeMode=isElevated(active.mode)?'WEDNESDAY':(active.mode||'WEDNESDAY');
+ completeDay(active,safeMode);
+ status('Elevated consent withdrawn. '+safeMode+' is active.');
 }
 function completeDay(session,mode,grant=null){
  session.mode=mode;session.consentGrant=grant;st.pendingConsent=null;
@@ -72,6 +76,10 @@ function completeDay(session,mode,grant=null){
 }
 async function chooseDay(mode){
  const session=st.sessions.find(s=>s.id===st.current);if(!session||!mode)return;
+ if(isElevated(mode)&&!st.config?.highTonesEnabled){
+  status('Friday and Saturday Night await independent review, age assurance and consent approval.');
+  render();return;
+ }
  // Changing a day must stop an in-flight old-tone reply and old-tone playback.
  // Downgrading also invalidates cached browser consent: re-elevation re-prompts.
  if(session.mode!==mode||st.pendingConsent)stop();
@@ -83,10 +91,6 @@ async function chooseDay(mode){
   st.pendingConsent=null;
   completeDay(session,mode);
   return;
- }
- if(!st.config?.highTonesEnabled){
-  status('Friday and Saturday Night await independent review, age assurance and consent approval.');
-  render();return;
  }
  const existing=st.consentGrants[session.id]?.[mode];
  if(existing){completeDay(session,mode,existing);return;}
