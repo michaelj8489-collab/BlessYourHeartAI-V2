@@ -9,7 +9,8 @@ export default async function handler(req,res){
   if(typeof body?.text!=='string'||body.text.length>7000||!verifyTicket(body.ticket,owner.id,body.text))
    return fail(res,403,'Only an independently reviewed recent reply can be spoken');
   const controller=new AbortController();
-  req.on('close',()=>controller.abort());
+  // Response close indicates browser disconnect; request close fires even on normal body completion.
+  res.on('close',()=>controller.abort());
   const external=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(voice)+'/stream?output_format=mp3_44100_128',{
     method:'POST',headers:{'xi-api-key':key,'Content-Type':'application/json'},
     body:JSON.stringify({text:body.text,model_id:'eleven_flash_v2_5'}),
