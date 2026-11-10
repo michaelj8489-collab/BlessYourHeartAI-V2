@@ -13,7 +13,7 @@ export default async function handler(req,res){
   res.on('close',()=>controller.abort());
   const external=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(voice)+'/stream?output_format=mp3_44100_128',{
     method:'POST',headers:{'xi-api-key':key,'Content-Type':'application/json'},
-    body:JSON.stringify({text:body.text,model_id:'eleven_flash_v2_5'}),
+    body:JSON.stringify({text:body.text,model_id:'eleven_v4',voice_settings:{stability:0.5,similarity_boost:0.75}}),
     signal:AbortSignal.any([controller.signal,AbortSignal.timeout(45000)])
   });
   if(!external.ok||!external.body)return fail(res,502,'Speech provider unavailable');
