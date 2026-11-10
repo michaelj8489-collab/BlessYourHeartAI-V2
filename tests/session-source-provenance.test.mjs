@@ -177,8 +177,9 @@ test('wrong exhibit bytes, grade, root and side are rejected before caching atte
     {...valid,exhibit:{...valid.exhibit,grade:'A'}},
     {...valid,exhibit:{...valid.exhibit,side:'AGAINST'}},
     {...valid,exhibit:{...valid.exhibit,sourceRootId:'root-foreign'}},
+    // Caller-supplied root is now an extraneous, rejected envelope field.
     {...valid,assessmentTrust:{keyId:'fixture-assessor',
-      publicKey:valid.witnessTrust.publicKey}},
+      publicKey:attestKeys.get(lab).w.publicKey}},
     {...valid,witnessAttestation:{...valid.witnessAttestation,
       signature:'A'.repeat(86)+'=='}},
     {...valid,approval:true}
