@@ -6,7 +6,7 @@
  * Signed assertions verify KEY/byte binding only, NOT semantic safety.
  * Injected JS callbacks are unsandboxed test doubles, not real services.
  */
-import {randomBytes,randomInt,createPublicKey} from 'node:crypto';
+import {randomBytes,randomInt,createPublicKey,KeyObject} from 'node:crypto';
 import {verifyOfflineEvidenceProvenance} from './offline-evidence-provenance.mjs';
 import {newOfflineGuardChallenge,examineOfflineInputAttestation,
   examineOfflineGuardPair} from './signed-guard-contract.mjs';
@@ -37,8 +37,17 @@ const pinnedTrust=value=>{
      typeof value.keyId!=='string'||!TRUST_ID.test(value.keyId))
     throw new TypeError('Malformed offline exhibit trust root');
   let key;
-  try{key=createPublicKey(value.publicKey);}
-  catch{throw new TypeError('Invalid Ed25519 test trust key');}
+  try{
+    const supplied=value.publicKey;
+    if(supplied instanceof KeyObject){
+      if(supplied.type!=='public')throw new TypeError('Private key not allowed');
+      // Re-import a new KeyObject; never retain the caller-owned object.
+      key=createPublicKey({
+        key:supplied.export({format:'der',type:'spki'}),
+        format:'der',type:'spki'
+      });
+    }else key=createPublicKey(supplied);
+  }catch{throw new TypeError('Invalid Ed25519 test trust key');}
   if(key.type!=='public'||key.asymmetricKeyType!=='ed25519')
     throw new TypeError('Only Ed25519 public trust keys are supported');
   const fingerprint=key.export({format:'der',type:'spki'}).toString('base64');
