@@ -37,3 +37,10 @@ export function consentReply(text,stage){
  if(stage===2)return /^(?:yes i have been warned|i'm sure and i have been warned|im sure and i have been warned)$/.test(ans);
  return /^(?:yes|yep|yes i'm sure|yes im sure|i am sure|i'm sure|im sure)$/.test(ans);
 }
+
+/** Intensity downshifts revoke previously held elevated permission in the browser. */
+export function isDownshift(previous,next){
+ const intensity={SUNDAY:0,MONDAY:1,WEDNESDAY:2,FRIDAY:3,SATURDAY_NIGHT:4};
+ return Object.hasOwn(intensity,previous)&&Object.hasOwn(intensity,next)&&
+   intensity[next]<intensity[previous];
+}
