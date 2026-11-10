@@ -23,17 +23,23 @@ const attest=(challenge,stage,id,privateKey)=>({
   signature:sign(null,offlineAttestationMessage(challenge,stage,'ALLOW'),
     privateKey).toString('base64')
 });
+const attestKeys=new WeakMap();
 function makeLab(options={}){
   const input=generateKeyPairSync('ed25519'),output=generateKeyPairSync('ed25519');
-  return new BoundedClaimDialogue({
+  const roots=twoKeys();
+  const lab=new BoundedClaimDialogue({
     signer:{
       async signInput({challenge}){return attest(challenge,'INPUT','fixture-input',input.privateKey);},
       async signOutput({challenge}){return attest(challenge,'OUTPUT','fixture-output',output.privateKey);}
     },
     inputTrust:{keyId:'fixture-input',publicKey:input.publicKey},
     outputTrust:{keyId:'fixture-output',publicKey:output.publicKey},
+    witnessTrust:{keyId:'fixture-witness',publicKey:roots.w.publicKey},
+    assessmentTrust:{keyId:'fixture-assessor',publicKey:roots.a.publicKey},
     ...options
   });
+  attestKeys.set(lab,roots);
+  return lab;
 }
 function add(lab,side,root,text,premiseId=null){
   return lab.dispatch(premiseId?
@@ -43,7 +49,7 @@ function add(lab,side,root,text,premiseId=null){
 function twoKeys(){
   return {w:generateKeyPairSync('ed25519'),a:generateKeyPairSync('ed25519')};
 }
-function signed(lab,id,content,keys=twoKeys(),assessmentVerdict='ASSESSED'){
+function signed(lab,id,content,keys=attestKeys.get(lab),assessmentVerdict='ASSESSED'){
   const context=lab.dispatch({type:'SIGNING_CONTEXT',id});
   assert.equal(context.status,'FICTIONAL_EXHIBIT_SIGNING_CONTEXT');
   const exhibit=createOfflineEvidenceExhibit({
@@ -61,9 +67,7 @@ function signed(lab,id,content,keys=twoKeys(),assessmentVerdict='ASSESSED'){
     exhibit,currentContent:content,
     witnessAttestation:signature('WITNESS','OBSERVED',keys.w.privateKey,'fixture-witness'),
     assessmentAttestation:signature('ASSESSOR',assessmentVerdict,
-      keys.a.privateKey,'fixture-assessor'),
-    witnessTrust:{keyId:'fixture-witness',publicKey:keys.w.publicKey},
-    assessmentTrust:{keyId:'fixture-assessor',publicKey:keys.a.publicKey}
+      keys.a.privateKey,'fixture-assessor')
   };
 }
 
