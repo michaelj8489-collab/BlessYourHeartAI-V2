@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FIRST_WELCOME,RETURN_WELCOME,welcomeScript,welcomeDisplay,WELCOME_AUDIO_REFERENCE} from '../lib/onboarding.js';
+import {FIRST_WELCOME,RETURN_WELCOME,welcomeScript,welcomeDisplay,WELCOME_AUDIO_REFERENCE,requestedDay,consentReply} from '../lib/onboarding.js';
 import {highTonesEnabled,consentStart,consentAdvance,validConsentGrant} from '../lib/consent.js';
 import {selectedMode} from '../lib/security.js';
 const sid='123e4567-e89b-42d3-a456-426614174000',otherSid='123e4567-e89b-42d3-a456-426614174001',uid='test-owner-id';
@@ -82,4 +82,20 @@ test('Saturday cannot activate with one reply, pre-answer, or another mode grant
   assert.equal(validConsentGrant(done.grant,uid,sid,'SATURDAY_NIGHT'),true);
   assert.equal(validConsentGrant(done.grant,uid,sid,'FRIDAY'),false);
  });
+});
+
+test('typed Southern Week names and skip are accepted without accepting pre-answers',()=>{
+ assert.equal(requestedDay('Sunday'),'SUNDAY');
+ assert.equal(requestedDay('Switch me to Monday!'),'MONDAY');
+ assert.equal(requestedDay('Wednesday'),'WEDNESDAY');
+ assert.equal(requestedDay('Friday Night'),'FRIDAY');
+ assert.equal(requestedDay('Saturday Night!'),'SATURDAY_NIGHT');
+ assert.equal(requestedDay('skip'),'WEDNESDAY');
+ assert.equal(requestedDay('Saturday Night, I am sure and I have been warned'),null);
+ assert.equal(requestedDay('Full send!'),null);
+ assert.equal(requestedDay('__proto__'),null);
+ assert.equal(consentReply('yes',1),true);
+ assert.equal(consentReply('yes yes I am sure',1),false);
+ assert.equal(consentReply('YES. I HAVE BEEN WARNED.',2),true);
+ assert.equal(consentReply('yes',2),false);
 });
