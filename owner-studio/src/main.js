@@ -198,16 +198,17 @@ async function send(){
  if(!st.user)return status('Please sign in');
  const text=$('prompt').value.trim();if(!text)return;
  const session=st.sessions.find(s=>s.id===st.current);if(!session)return;
+ // Withdrawal is always accepted—even with a pending consent challenge.
+ if(/^(?:stop roasting me|back off|dial it down|that was too much)[.!?]*$/i.test(text)){
+  $('prompt').value='';revokeElevated();return;
+ }
  if(st.pendingConsent){
   if(consentReply(text,st.pendingConsent.stage)){$('prompt').value='';void confirmPending();return;}
-  if(/^(?:no|nope|never mind|back off|wednesday)$/i.test(text)){$('prompt').value='';void chooseDay('WEDNESDAY');return;}
+  if(/^(?:no|nope|never mind|wednesday)$/i.test(text)){$('prompt').value='';void chooseDay('WEDNESDAY');return;}
   status('Finish the separate consent question above. A pre-answer or enthusiasm cannot skip a step.');return;
  }
  const requested=requestedDay(text);
  if(requested){$('prompt').value='';void chooseDay(requested);return;}
- if(/^(?:stop roasting me|back off|dial it down|that was too much)[.!?]*$/i.test(text)){
-  $('prompt').value='';revokeElevated();return;
- }
  if(!session.mode){st.queuedSend=true;status('Pick your Southern Week attitude first. Your question is saved right here.');return;}
  stop();const epoch=st.epoch;
  const history=session.messages.map(m=>({role:m.role,content:m.content})).slice(-16);
