@@ -28,7 +28,9 @@ const lab=new BoundedClaimDialogue({
     }
   },
   inputTrust:{keyId:'review-input',publicKey:reviewInput.publicKey},
-  outputTrust:{keyId:'review-output',publicKey:reviewOutput.publicKey}
+  outputTrust:{keyId:'review-output',publicKey:reviewOutput.publicKey},
+  witnessTrust:{keyId:'fixture-witness',publicKey:witness.publicKey},
+  assessmentTrust:{keyId:'fixture-assessor',publicKey:assessor.publicKey}
 });
 lab.dispatch({type:'SET_CLAIM',
   text:'The fictional observatory detected an imaginary signal.'});
@@ -53,9 +55,7 @@ const attached=lab.dispatch({type:'ATTEST_EXHIBIT',id:primary.exhibitId,
   envelope:{
     exhibit,currentContent:'A fictional archive says the calibration was complete.',
     witnessAttestation:roleSign('WITNESS','OBSERVED','fixture-witness',witness.privateKey),
-    assessmentAttestation:roleSign('ASSESSOR','ASSESSED','fixture-assessor',assessor.privateKey),
-    witnessTrust:{keyId:'fixture-witness',publicKey:witness.publicKey},
-    assessmentTrust:{keyId:'fixture-assessor',publicKey:assessor.publicKey}
+    assessmentAttestation:roleSign('ASSESSOR','ASSESSED','fixture-assessor',assessor.privateKey)
   }
 });
 const first=await lab.advance();
