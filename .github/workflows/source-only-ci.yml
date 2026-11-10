@@ -25,6 +25,7 @@ on:
       - draft/product-bounded-claims-signed-preflight-2026-11-09
       - draft/product-freeform-premise-challenge-2026-11-09
       - draft/session-source-provenance-2026-11-09
+      - draft/pinned-attesters-multiturn-continuity-2026-11-09
   pull_request:
     branches:
       - main
@@ -156,6 +157,26 @@ jobs:
              x.delivered||x.liveModelCalled||x.releaseAuthorized)
             throw new Error('Session-wide contradiction / signed fixture demo failed');
           console.log('Synthetic signed exhibit and cross-premise source contradiction verified');
+          NODE
+      - name: Verify pinned exhibit trust and bounded fictional multi-turn history
+        run: |
+          npm run --silent demo:multiturn > /tmp/bless-pinned-multiturn.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const x=JSON.parse(readFileSync('/tmp/bless-pinned-multiturn.json','utf8'));
+          if(x.product!=='BlessYourHeartAI'||
+             x.kind!=='OFFLINE_PINNED_TRUST_MULTITURN_DEMO'||
+             x.rogueStatus!=='SIGNED_EXHIBIT_DENIED'||
+             x.validStatus!=='FICTIONAL_EXHIBIT_SIGNATURES_CHECKED_NOT_TRUTH'||
+             x.first.status!=='OFFLINE_SIGNED_CANDIDATE_PREVIEW'||
+             x.second.status!=='OFFLINE_SIGNED_CANDIDATE_PREVIEW'||
+             x.second.priorExaminations!==1||
+             x.second.historyCount!==2||x.second.contradictions!==1||
+             !x.historyIsMetadataOnly||!x.forgotten||!x.halted||
+             x.runtimeGate!=='HALT_ALL'||x.delivered||x.liveModelCalled||
+             x.releaseAuthorized||x.releasedText!==null)
+            throw new Error('Pinned fictional provenance / bounded continuity failed');
+          console.log('Pinned test roots and bounded multi-turn metadata verified; zero live output');
           NODE
       - name: Run provider-neutral mock conversation (no API calls)
         run: |
