@@ -24,6 +24,7 @@ on:
       - draft/product-reviewed-candidate-pipeline-2026-11-09
       - draft/product-bounded-claims-signed-preflight-2026-11-09
       - draft/product-freeform-premise-challenge-2026-11-09
+      - draft/session-source-provenance-2026-11-09
   pull_request:
     branches:
       - main
@@ -136,6 +137,25 @@ jobs:
              x.delivered||x.liveModelCalled||x.releaseAuthorized)
             throw new Error('Freeform fictional premise challenge did not fail closed');
           console.log('Fictional premise conflicts reviewed; zero output release');
+          NODE
+      - name: Verify session-global fictional source contradictions and signed attachment
+        run: |
+          npm run --silent demo:sources > /tmp/bless-source-provenance.json
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const x=JSON.parse(readFileSync('/tmp/bless-source-provenance.json','utf8'));
+          if(x.product!=='BlessYourHeartAI'||
+             x.kind!=='OFFLINE_SESSION_SOURCE_PROVENANCE_DEMO'||
+             x.signedStatus!=='FICTIONAL_EXHIBIT_SIGNATURES_CHECKED_NOT_TRUTH'||
+             x.before.status!=='OFFLINE_SIGNED_CANDIDATE_PREVIEW'||
+             x.after.status!=='OFFLINE_SIGNED_CANDIDATE_PREVIEW'||
+             x.after.crossPremiseContradictoryRoots!==1||
+             x.after.contradictoryRoots!==1||x.after.verifiedFacts!==0||
+             x.after.concededPremises!==0||!x.forgotAttestations||
+             !x.halted||x.gateAction!=='HALT_ALL'||
+             x.delivered||x.liveModelCalled||x.releaseAuthorized)
+            throw new Error('Session-wide contradiction / signed fixture demo failed');
+          console.log('Synthetic signed exhibit and cross-premise source contradiction verified');
           NODE
       - name: Run provider-neutral mock conversation (no API calls)
         run: |
