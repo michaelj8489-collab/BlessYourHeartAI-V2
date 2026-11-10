@@ -1,6 +1,6 @@
 import {createClient} from '@supabase/supabase-js';
 import './style.css';
-import {welcomeDisplay} from '../lib/onboarding.js';
+import {welcomeDisplay,requestedDay,consentReply} from '../lib/onboarding.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
 const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingConsent:null,consentGrants:{},queuedSend:false};
 const status=s=>$('status').textContent=s;
@@ -27,18 +27,6 @@ function visible(view){$('login').classList.toggle('hidden',view!=='login');$('s
 function storageKey(){return 'bless-private-sessions:'+(st.user?.id||'none');}
 function welcomeKey(){return 'bless-welcome-seen:'+(st.user?.id||'none');}
 const isElevated=mode=>mode==='FRIDAY'||mode==='SATURDAY_NIGHT';
-function requestedDay(text){
- const day=text.trim().toLowerCase().replace(/[.!?]+$/,'')
-   .replace(/^(?:switch me to|put me on|choose|set (?:my )?(?:tone|attitude) to)\s+/,'');
- return {'sunday':'SUNDAY','monday':'MONDAY','wednesday':'WEDNESDAY','friday':'FRIDAY',
-   'friday night':'FRIDAY','saturday night':'SATURDAY_NIGHT'}[day]||
-   (day==='skip'?'WEDNESDAY':null);
-}
-function consentReply(text,stage){
- const ans=text.trim().toLowerCase().replace(/[.!]/g,'').replace(/\s+/g,' ');
- if(stage===2)return /^(?:yes i have been warned|i'm sure and i have been warned|im sure and i have been warned)$/.test(ans);
- return /^(?:yes|yep|yes i'm sure|yes im sure|i am sure|i'm sure|im sure)$/.test(ans);
-}
 function save(){
  if(!st.user||!$('save').checked)return;
  try{
