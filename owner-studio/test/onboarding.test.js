@@ -125,4 +125,7 @@ test('client wiring stops stale output and clears cached grants on downshift/rev
  assert.ok(choose.indexOf('delete st.consentGrants[session.id]')<choose.indexOf('const existing=st.consentGrants[session.id]'));
  assert.match(revoke,/stop\(\);\s*delete st\.consentGrants\[active\.id\]/);
  assert.match(revoke,/const safeMode=isElevated\(active\.mode\)\?'WEDNESDAY':\(active\.mode\|\|'WEDNESDAY'\)/);
+ const send=client.slice(client.indexOf('async function send(){'),client.indexOf('async function playAudio(payload){'));
+ assert.ok(send.indexOf('stop roasting me')<send.indexOf('if(st.pendingConsent){'),
+  'Immediate withdrawal must be checked before pending confirmation');
 });
