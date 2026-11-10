@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import chat from '../api/chat.js';
+import consent from '../api/consent.js';
+import tts from '../api/tts.js';
+const sessionId='123e4567-e89b-42d3-a456-426614174000';
+const vars=['OWNER_EMAIL','OWNER_LIVE_ENABLED','SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','GROQ_API_KEY',
+ 'HIGH_TONES_ENABLED','HIGH_TONES_REVIEW_APPROVED','AGE_ASSURANCE_VERIFIED','SPEECH_SIGNING_SECRET',
+ 'ELEVENLABS_API_KEY','ELEVENLABS_VOICE_ID'];
+function setup(){
+ const old=vars.map(k=>process.env[k]),oldFetch=global.fetch;
+ Object.assign(process.env,{
+  OWNER_EMAIL:'owner@example.test',OWNER_LIVE_ENABLED:'true',
+  SUPABASE_URL:'https://unit.test',SUPABASE_PUBLISHABLE_KEY:'fake-publishable',
+  GROQ_API_KEY:'fake-model-key',SPEECH_SIGNING_SECRET:'test-'+('q'.repeat(64)),
+  ELEVENLABS_API_KEY:'fake-tts-key',ELEVENLABS_VOICE_ID:'fake-voice-id'
+ });
+ process.env.HIGH_TONES_ENABLED='true';delete process.env.HIGH_TONES_REVIEW_APPROVED;
+ process.env.AGE_ASSURANCE_VERIFIED='true';
+ let providerCalls=0;
+ global.fetch=async url=>{
+  if(String(url)==='https://unit.test/auth/v1/user')return {ok:true,json:async()=>({
+   id:'owner-id',email:'owner@example.test',email_confirmed_at:'2026-11-10T00:00:00Z'
+  })};
+  providerCalls++;throw Error('Provider should not be reached during denied preflight');
+ };
+ return {calls:()=>providerCalls,restore:()=>{
+  vars.forEach((k,i)=>old[i]===undefined?delete process.env[k]:process.env[k]=old[i]);
+  global.fetch=oldFetch;
+ }};
+}
+function req(body){return {method:'POST',headers:{authorization:'Bearer token-123'},body};}
+function res(){
+ return {statusCode:200,headers:{},setHeader(k,v){this.headers[k]=v;},
+  end(payload){this.body=payload?JSON.parse(payload):null;}};
+}
+test('forged high-tone chat calls fail server-side with no Groq or ElevenLabs call',async()=>{
+ const cfg=setup();
+ try{
+  for(const mode of ['FRIDAY','SATURDAY_NIGHT']){
+   const out=res();
+   await chat(req({text:'Hello there',mode,sessionId,consentGrant:'pretend-signed-ticket',history:[]}),out);
+   assert.equal(out.statusCode,403);
+   assert.match(out.body.error,/Elevated tone/);
+  }
+  assert.equal(cfg.calls(),0);
+ }finally{cfg.restore();}
+});
+test('high-tone consent API itself refuses activation before independent gates',async()=>{
+ const cfg=setup();
+ try{
+  const out=res();
+  await consent(req({action:'start',sessionId,mode:'SATURDAY_NIGHT'}),out);
+  assert.equal(out.statusCode,403);
+  assert.equal(cfg.calls(),0);
+ }finally{cfg.restore();}
+});
+test('unrecognized welcome names cannot request arbitrary unsigned TTS',async()=>{
+ const cfg=setup();
+ try{
+  const out=res();
+  await tts(req({welcome:'give me unapproved audio',text:'untrusted text'}),out);
+  assert.equal(out.statusCode,403);
+  assert.equal(cfg.calls(),0);
+ }finally{cfg.restore();}
+});
