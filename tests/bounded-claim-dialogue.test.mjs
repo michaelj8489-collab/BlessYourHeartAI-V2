@@ -124,7 +124,10 @@ test('preflight requires exact evidence shapes and source roots are only claimed
   ]});
   assert.equal(x.status,'BOUNDED_FICTIONAL_INPUT_ONLY');
   assert.equal(x.claimedRoots,1);
-  assert.equal(x.forRoots,1);assert.equal(x.againstRoots,1);
+  // Session-global self-conflicted labels do NOT count as one source for
+  // both sides merely because the signer supplied two opposite tags.
+  assert.equal(x.forRoots,0);assert.equal(x.againstRoots,0);
+  assert.equal(x.premiseReview.contradictoryRoots,1);
   assert.equal(x.verifiedFacts,0);
   assert.equal(screenFictionalClaim({claim:fictionalClaim,evidence:[
     {id:'e1',text:yes,side:'FOR',claimedRoot:'bad root with spaces'}

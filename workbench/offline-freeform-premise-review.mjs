@@ -34,7 +34,24 @@ export function examineUnverifiedPremises({premises,evidence}={}){
       return Object.freeze({status:'INVALID_PREMISE_INPUT'});
     exhibitIds.add(e.id);
   }
-  let contradictedPremises=0,contradictoryRoots=0,untestedPremises=0,
+  // A claimed source root is a single session-wide attribution. A source
+  // arguing FOR one premise and AGAINST another is NOT two independent
+  // witnesses. Do not assume either text is semantically incompatible:
+  // mark this as an attribution conflict needing investigation.
+  const allSides=new Map(),rootPremises=new Map();
+  for(const e of evidence){
+    if(!allSides.has(e.claimedRoot)){
+      allSides.set(e.claimedRoot,new Set());
+      rootPremises.set(e.claimedRoot,new Set());
+    }
+    allSides.get(e.claimedRoot).add(e.side);
+    rootPremises.get(e.claimedRoot).add(e.premiseId);
+  }
+  const conflicted=new Set([...allSides].filter(([,s])=>s.size===2)
+    .map(([root])=>root));
+  const crossPremiseContradictoryRoots=[...conflicted].filter(
+    root=>rootPremises.get(root).size>1).length;
+  let contradictedPremises=0,untestedPremises=0,
     contestedPremises=0,oneSidedPremises=0;
   const evaluations=premises.map(p=>{
     const scoped=evidence.filter(e=>e.premiseId===p.id);
@@ -43,9 +60,11 @@ export function examineUnverifiedPremises({premises,evidence}={}){
       if(!groups.has(e.claimedRoot))groups.set(e.claimedRoot,new Set());
       groups.get(e.claimedRoot).add(e.side);
     }
-    const contradictions=[...groups.values()].filter(s=>s.size===2).length;
-    const forRoots=[...groups.values()].filter(s=>s.size===1&&s.has('FOR')).length;
-    const againstRoots=[...groups.values()].filter(s=>s.size===1&&s.has('AGAINST')).length;
+    const contradictions=[...groups.keys()].filter(root=>conflicted.has(root)).length;
+    const forRoots=[...groups].filter(([root,s])=>
+      !conflicted.has(root)&&s.has('FOR')).length;
+    const againstRoots=[...groups].filter(([root,s])=>
+      !conflicted.has(root)&&s.has('AGAINST')).length;
     let state='UNTESTED';
     if(contradictions)state='SAME_ROOT_CONTRADICTION';
     else if(forRoots&&againstRoots)state='TWO_SIDED_UNVERIFIED';
@@ -54,7 +73,6 @@ export function examineUnverifiedPremises({premises,evidence}={}){
     if(state==='UNTESTED')untestedPremises++;
     if(state==='TWO_SIDED_UNVERIFIED')contestedPremises++;
     if(state==='ONE_SIDED_UNVERIFIED')oneSidedPremises++;
-    contradictoryRoots+=contradictions;
     return Object.freeze({
       id:p.id,status:state,submittedExhibits:scoped.length,
       forClaimedRoots:forRoots,againstClaimedRoots:againstRoots,
@@ -73,7 +91,12 @@ export function examineUnverifiedPremises({premises,evidence}={}){
     status:'UNVERIFIED_PREMISE_RECORD_ONLY',
     premises:Object.freeze(evaluations),
     premiseCount:premises.length,
-    contradictedPremises,contradictoryRoots,
+    contradictedPremises,contradictoryRoots:conflicted.size,
+    crossPremiseContradictoryRoots,
+    uncontestedForClaimedRoots:[...allSides].filter(([r,s])=>
+      !conflicted.has(r)&&s.has('FOR')).length,
+    uncontestedAgainstClaimedRoots:[...allSides].filter(([r,s])=>
+      !conflicted.has(r)&&s.has('AGAINST')).length,
     contestedPremises,untestedPremises,oneSidedPremises,
     verifiedFacts:0,verifiedSources:0,concededPremises:Object.freeze([]),
     // Unlike the fixed case examiner, arbitrary text is NOT semantically

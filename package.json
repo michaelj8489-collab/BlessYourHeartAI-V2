@@ -24,6 +24,7 @@
     "demo:candidate": "node tools/reviewed-candidate-demo.mjs",
     "demo:claim": "node tools/bounded-claim-demo.mjs",
     "demo:premises": "node tools/freeform-premise-demo.mjs",
+    "demo:sources": "node tools/session-source-provenance-demo.mjs",
     "demo:beta-preflight": "node tools/beta-readiness-demo.mjs"
   }
 }
