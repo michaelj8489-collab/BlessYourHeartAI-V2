@@ -6,7 +6,11 @@ const status=s=>$('status').textContent=s;
 const hint=s=>$('hint').textContent=s;
 function stopAudio(){
  if(st.voiceAbort){st.voiceAbort.abort();st.voiceAbort=null;}
- if(st.audio){st.audio.pause();st.audio.removeAttribute('src');st.audio.load();st.audio=null;}
+ if(st.audio){
+  const old=st.audio,src=old.src;
+  old.pause();old.removeAttribute('src');old.load();st.audio=null;
+  if(src.startsWith('blob:'))URL.revokeObjectURL(src);
+ }
 }
 function stop(){
  st.epoch++;
@@ -125,7 +129,9 @@ async function mic(){
    try{
     const token=await bearer(),blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
     status('Groq Whisper is transcribing…');
-    const response=await fetch('/api/transcribe',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':blob.type},body:blob});
+    const controller=new AbortController();st.abort=controller;
+    const response=await fetch('/api/transcribe',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':blob.type},body:blob,signal:controller.signal});
+    if(st.abort===controller)st.abort=null;
     const data=await response.json();if(!response.ok)throw Error(data.error||'Transcription failed');
     if(epoch===st.epoch){$('prompt').value=data.text||'';status('Review your transcript, then tap Send.');}
    }catch(err){if(epoch===st.epoch)status(err.message);}
@@ -175,7 +181,7 @@ $('loginForm').addEventListener('submit',async e=>{
  try{
   if(!st.config.ownerConfigured)throw Error('Owner email allowlist has not yet been configured.');
   const email=$('email').value.trim().toLowerCase();
-  const {error}=await st.supa.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin}});
+  const {error}=await st.supa.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin}});
   if(error)throw error;
   $('loginMessage').textContent='Check your mailbox for your private Supabase sign-in link.';
  }catch(err){$('loginMessage').textContent=err.message;}
@@ -192,7 +198,12 @@ async function init(){
   }
   const {data:{session}}=await st.supa.auth.getSession();
   await applyAuth(session);
-  st.supa.auth.onAuthStateChange((_,s)=>{queueMicrotask(()=>applyAuth(s));});
+  st.supa.auth.onAuthStateChange((event,s)=>{
+   // Token refresh or initial-session notifications must not wipe an active
+   // unsaved conversation. Reinitialize only on genuine identity transition.
+   if(event==='SIGNED_OUT')queueMicrotask(()=>{stop();st.user=null;st.sessions=[];st.current=null;visible('login');});
+   else if(s&&(!st.user||st.user.id!==s.user.id))queueMicrotask(()=>applyAuth(s));
+  });
  }catch(err){visible('login');$('loginMessage').textContent='Configuration needed: '+err.message;$('health').textContent='Setup needed';}
 }
 init();
