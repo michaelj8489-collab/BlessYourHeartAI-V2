@@ -1,4 +1,5 @@
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
+import {highTonesEnabled} from './consent.js';
 export function json(res,code,data){
  res.statusCode=code;res.setHeader('Content-Type','application/json; charset=utf-8');
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
@@ -8,7 +9,7 @@ export const fail=(res,code,message)=>json(res,code,{error:message});
 export const sha=s=>createHash('sha256').update(s).digest('hex');
 export function selectedMode(value){
  if(!['SUNDAY','MONDAY','WEDNESDAY','FRIDAY','SATURDAY_NIGHT'].includes(value))return null;
- if(['FRIDAY','SATURDAY_NIGHT'].includes(value)&&process.env.HIGH_TONES_ENABLED!=='true')return null;
+ if(['FRIDAY','SATURDAY_NIGHT'].includes(value)&&!highTonesEnabled())return null;
  return value;
 }
 export async function requireOwner(req){
