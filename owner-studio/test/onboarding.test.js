@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FIRST_WELCOME,RETURN_WELCOME,welcomeScript,welcomeDisplay,WELCOME_AUDIO_REFERENCE,requestedDay,consentReply} from '../lib/onboarding.js';
+import {FIRST_WELCOME,RETURN_WELCOME,welcomeScript,welcomeDisplay,WELCOME_AUDIO_REFERENCE,requestedDay,consentReply,isDownshift} from '../lib/onboarding.js';
+import {readFileSync} from 'node:fs';
 import {highTonesEnabled,consentStart,consentAdvance,validConsentGrant} from '../lib/consent.js';
 import {selectedMode} from '../lib/security.js';
 const sid='123e4567-e89b-42d3-a456-426614174000',otherSid='123e4567-e89b-42d3-a456-426614174001',uid='test-owner-id';
@@ -102,4 +103,26 @@ test('typed Southern Week names and skip are accepted without accepting pre-answ
  assert.equal(consentReply('yes yes I am sure',1),false);
  assert.equal(consentReply('YES. I HAVE BEEN WARNED.',2),true);
  assert.equal(consentReply('yes',2),false);
+});
+
+test('downgrades are identified across all five canonical Southern Week modes',()=>{
+ const modes=['SUNDAY','MONDAY','WEDNESDAY','FRIDAY','SATURDAY_NIGHT'];
+ for(let i=0;i<modes.length;i++){
+  for(let j=0;j<modes.length;j++)
+   assert.equal(isDownshift(modes[i],modes[j]),j<i,modes[i]+' -> '+modes[j]);
+ }
+ assert.equal(isDownshift(null,'SUNDAY'),false);
+ assert.equal(isDownshift('HACKED','FRIDAY'),false);
+ assert.equal(isDownshift('FRIDAY','HACKED'),false);
+});
+test('client wiring stops stale output and clears cached grants on downshift/revoke',()=>{
+ // Source-wiring smoke test: dynamic browser cancellation still needs live E2E review.
+ const client=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ const choose=client.slice(client.indexOf('async function chooseDay(mode){'),client.indexOf('async function confirmPending(){'));
+ const revoke=client.slice(client.indexOf('function revokeElevated(){'),client.indexOf('function completeDay('));
+ assert.match(choose,/if\(session\.mode!==mode\|\|st\.pendingConsent\)stop\(\)/);
+ assert.match(choose,/if\(isDownshift\(session\.mode,mode\)\)\{\s*delete st\.consentGrants\[session\.id\];\s*session\.consentGrant=null;/);
+ assert.ok(choose.indexOf('delete st.consentGrants[session.id]')<choose.indexOf('const existing=st.consentGrants[session.id]'));
+ assert.match(revoke,/stop\(\);\s*delete st\.consentGrants\[active\.id\]/);
+ assert.match(revoke,/const safeMode=isElevated\(active\.mode\)\?'WEDNESDAY':\(active\.mode\|\|'WEDNESDAY'\)/);
 });
