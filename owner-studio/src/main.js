@@ -1,6 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import './style.css';
 import {welcomeDisplay,requestedDay,consentReply,isDownshift} from '../lib/onboarding.js';
+import {installAgeverifTestUI} from './ageverif-test-ui.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
 const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingConsent:null,consentGrants:{},queuedSend:false,revocationPending:new Set(),revokeTasks:new Map()};
 const status=s=>$('status').textContent=s;
@@ -322,7 +323,7 @@ async function mic(){
  }catch(err){status('Microphone unavailable: '+err.message);}
 }
 async function applyAuth(session){
- if(!session){st.user=null;visible('login');return;}
+ if(!session){ageTestUI.cancel();st.user=null;visible('login');return;}
  try{
   const result=await api('/api/me');
   if(!result.authorized)throw Error('Owner authorization failed');
@@ -335,6 +336,7 @@ async function applyAuth(session){
   hint(st.config.liveEnabled?'Private live burn-in enabled. Every reply must pass review.':'Live provider gate is closed until activation and keys are verified.');
  }catch(err){st.user=null;visible('login');$('loginMessage').textContent=err.message;}
 }
+const ageTestUI=installAgeverifTestUI({button:$('verifyAgeTest'),api,status,isOwner:()=>Boolean(st.user)});
 $('send').addEventListener('click',send);
 $('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 $('stop').addEventListener('click',stop);
@@ -358,6 +360,7 @@ $('save').addEventListener('change',()=>{
 $('tone').addEventListener('change',()=>{void chooseDay($('tone').value);});
 $('revoke').addEventListener('click',revokeElevated);
 $('logout').addEventListener('click',async()=>{
+ ageTestUI.cancel();
  stop();const active=st.sessions.find(s=>s.id===st.current);
  abandonSessionElevation(active);
  if(active&&st.revocationPending.has(active.id))await revokeServer(active.id);
@@ -391,7 +394,7 @@ async function init(){
   st.supa.auth.onAuthStateChange((event,s)=>{
    // Token refresh or initial-session notifications must not wipe an active
    // unsaved conversation. Reinitialize only on genuine identity transition.
-   if(event==='SIGNED_OUT')queueMicrotask(()=>{stop();st.user=null;st.sessions=[];st.current=null;visible('login');});
+   if(event==='SIGNED_OUT')queueMicrotask(()=>{ageTestUI.cancel();stop();st.user=null;st.sessions=[];st.current=null;visible('login');});
    else if(s&&(!st.user||st.user.id!==s.user.id))queueMicrotask(()=>applyAuth(s));
   });
  }catch(err){visible('login');$('loginMessage').textContent='Configuration needed: '+err.message;$('health').textContent='Setup needed';}

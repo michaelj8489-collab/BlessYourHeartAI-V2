@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - draft/clean-room-v2-baseline
+      - draft/owner-five-tone-launch-security-2026-11-10
       - fix/argon-audit-repairs-2026-11-08
       - draft/integrated-constitution-owner-review-2026-11-08
       - draft/argon-followup-principles-2026-11-08
