@@ -4,6 +4,14 @@
 -- No raw date of birth, identity image or other age-document details are stored.
 CREATE SCHEMA IF NOT EXISTS bless_private;
 REVOKE ALL ON SCHEMA bless_private FROM PUBLIC, anon, authenticated;
+-- Operator-provisioned owner identity. Never derive trusted owner identity from
+-- client-editable user_metadata; direct public RPC callers must also be blocked.
+CREATE TABLE IF NOT EXISTS bless_private.owner_authorization (
+ owner_id uuid PRIMARY KEY,
+ authorized_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE bless_private.owner_authorization ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE bless_private.owner_authorization FROM PUBLIC,anon,authenticated;
 CREATE TABLE IF NOT EXISTS bless_private.consent_sessions (
  owner_id uuid NOT NULL,
  session_id uuid NOT NULL,
@@ -37,6 +45,8 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
  SELECT auth.uid() IS NOT NULL AND EXISTS (
+   SELECT 1 FROM bless_private.owner_authorization o WHERE o.owner_id=auth.uid()
+ ) AND EXISTS (
    SELECT 1 FROM bless_private.age_assurance a
    WHERE a.owner_id=auth.uid()
      AND a.provider IN ('persona','yoti','veriff','stripe_identity')
@@ -68,7 +78,10 @@ DECLARE
  v_prompt text;
  v_now timestamptz := clock_timestamp();
 BEGIN
- IF v_owner IS NULL OR p_session_id IS NULL THEN RETURN NULL; END IF;
+ IF v_owner IS NULL OR p_session_id IS NULL OR NOT EXISTS (
+   SELECT 1 FROM bless_private.owner_authorization
+   WHERE owner_id=v_owner
+ ) THEN RETURN NULL; END IF;
  IF p_action='revoke' THEN
    UPDATE bless_private.consent_sessions
    SET stage='revoked',challenge_hash=null,challenge_expires_at=null,
