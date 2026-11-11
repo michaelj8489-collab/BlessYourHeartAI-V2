@@ -1,4 +1,5 @@
-import {requireOwner,needLive,verifyTicket,fail,errorResponse} from '../lib/security.js';
+import {requireOwner,needLive,ticketClaims,fail,errorResponse} from '../lib/security.js';
+import {ageAssured,validConsentGrant,ELEVATED_MODES} from '../lib/consent.js';
 import {welcomeScript} from '../lib/onboarding.js';
 export default async function handler(req,res){
  try{
@@ -9,9 +10,17 @@ export default async function handler(req,res){
   const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
   // A recorded welcome is fixed, owner-authenticated product copy, not a freeform TTS bypass.
   const spoken=body?.welcome!==undefined?welcomeScript(body.welcome):body?.text;
-  if(typeof spoken!=='string'||spoken.length>7000||
-     (body?.welcome===undefined&&!verifyTicket(body.ticket,owner.id,spoken)))
+  if(typeof spoken!=='string'||spoken.length>7000)
    return fail(res,403,'Only a fixed welcome or independently reviewed recent reply can be spoken');
+  const claim=body?.welcome===undefined?ticketClaims(body.ticket,owner.id,spoken):null;
+  if(body?.welcome===undefined&&!claim)
+   return fail(res,403,'Only a fixed welcome or independently reviewed recent reply can be spoken');
+  // An old speech ticket must NOT play Friday/Saturday speech after consent
+  // has been revoked (even if its 90-second HMAC is still cryptographically valid).
+  if(claim&&ELEVATED_MODES.includes(claim.mode)&&
+    (!await ageAssured(req)||
+     !await validConsentGrant(req,claim.sessionId,claim.mode,body.consentGrant)))
+   return fail(res,403,'Elevated speech consent has expired or been withdrawn');
   const controller=new AbortController();
   // Response close indicates browser disconnect; request close fires even on normal body completion.
   res.on('close',()=>controller.abort());
