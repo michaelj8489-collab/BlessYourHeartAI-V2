@@ -89,6 +89,9 @@ BEGIN
    WHERE owner_id=v_owner AND session_id=p_session_id;
    RETURN pg_catalog.jsonb_build_object('revoked',true);
  END IF;
+ -- Enforce adult-age assurance inside the RPC as well as on Vercel.
+ -- Direct authenticated PostgREST callers cannot bypass the age gate.
+ IF p_action <> 'revoke' AND NOT public.bless_owner_age_assured() THEN RETURN NULL; END IF;
  IF p_mode NOT IN ('FRIDAY','SATURDAY_NIGHT') THEN RETURN NULL; END IF;
  IF p_action='check' THEN
    SELECT * INTO v_state FROM bless_private.consent_sessions
