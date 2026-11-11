@@ -10,7 +10,7 @@ This is **one real product-integration milestone**, independent of the strictly 
 - ElevenLabs v4 (Ms. Harris) TTS for signed reviewed replies or exactly one of two fixed owner-authored onboarding scripts; all speech calls remain owner-authenticated and live-gated. Push-to-record Groq Whisper transcription.
 - Stop button cancels UI requests and playback; late replies are discarded. This does not guarantee instant remote-provider cancellation or zero cost.
 - Conversation history is **ephemeral by default**. The only persistence is explicit device-local opt-in, not Supabase cloud history.
-- No embedded service keys or public user onboarding. Friday/Saturday Night consent machinery is coded but activation remains gated.
+- No embedded service keys or public user onboarding. Friday/Saturday Night candidate uses a database-backed, owner-bound consent ledger, but activation remains OFF; the SQL migration and third-party age-verification integration are not deployed.
 
 ## Required Vercel environment
 | Variable | Role |
@@ -34,16 +34,19 @@ Do not enable high-intensity modes; age/consent and independent safeguards are n
 - Exact first-time and returning speech scripts, including emotion tags, are in `lib/onboarding.js`. Do not casually edit the wording. The supplied golden MP3 recordings' SHA-256 checksums are recorded there. The original audio binaries are NOT embedded in GitHub.
 - First use is identified by a non-sensitive per-owner browser marker. Each new conversation gets a fresh day selection; subsequent conversations use the short welcome. Original pre-selection questions remain in the input and continue on selection. Skip means Wednesday.
 - Welcome text hides audio tag markup; optional Listen requests Eleven v4 re-synthesis once owner-live is approved. This may vary from the existing MP3 auditions.
-- Friday confirmation uses a server-authenticated signed challenge. Saturday requires TWO sequential server-signed challenges and separate responses. The chat endpoint independently validates a short-lived owner/session/mode-bound proof before Groq is called.
-- Lowering intensity is immediate. Consent grants are ephemeral (not stored with saved conversation history) and expire within two hours.
-- KNOWN REVIEW ISSUE: signed proof replay and server-side durable revocation are not yet solved. Independent Argon examination must assess this before any high-tone activation.
-- The current Preview keeps HIGH_TONES_ENABLED, HIGH_TONES_REVIEW_APPROVED and AGE_ASSURANCE_VERIFIED unset/false. Config flags cannot independently establish real age verification, review or safety.
+- DRAFT: Friday confirmation uses a one-time, server-held challenge. Saturday requires TWO sequential consumed challenges and separate responses. The proposed Postgres RPC ledger stores only challenge/grant hashes, owner/session/mode and expiry; the chat endpoint validates its server-held grant before and after model generation.
+- Lowering intensity is immediate. Consent grants are not persisted in browser conversation history, expire within two hours, and are designed to be invalidated by server-side revocation (after approved migration installation). Speech requires its own elevated-grant recheck.
+- UNVERIFIED CANDIDATE: The revised SQL and API are designed to solve challenge replay and server-side revocation, but have not been tested against a deployed database. Independent Argon review and real Postgres concurrency tests remain blocking.
+- The current Preview keeps OWNER_LIVE_ENABLED=false and all three elevated flags unset/false. A private verified-provider age assertion and owner authorization row are ALSO required; config flags cannot establish genuine age verification.
 
 ## Open blockers
 1. OWNER_LIVE_ENABLED is still OFF. No real owner generative first turn or speech playback has been independently verified.
 2. Current PR must receive independent Argon review of the precise new head and explicit owner approval before any live or high-tone activation.
-3. No public or invited beta is authorized. High-tone age assurance and consent replay/revocation remain review gates; do not assert completion from source tests.
+3. No public or invited beta is authorized. The database migration is NOT applied, the provider-based age attestation process is not implemented/verified, and elevated-mode readiness is not independently approved. Do not infer launch readiness from mocked tests.
 4. Owner login is working via email/password (not magic link); the original README instructions were stale.
+## Five-mode completion candidate
+See `docs/FIVE_MODE_LAUNCH_GATE_CANDIDATE.md` and `sql/owner_consents.sql`. Owner rule: NO live testing (even low-tone-only) until ALL FIVE modes are ready, independent review is complete, and the owner explicitly authorizes a complete test. This draft does not authorize SQL migration, provider calls, activation, merging or production changes.
+
 ## Launch bar
 Auth unauthorized -> 401/403; hidden provider secrets; input/output checks fail closed; speech ticket rejects arbitrary text; late voice/text dropped after Stop; Vercel SSO on all targets; Supabase email match; owner can sign in and send a real turn; voice identity verified; privacy controls tested; deletion tested; failed provider and interruption paths tested. Repeat after every update.
 
