@@ -73,3 +73,15 @@ test('SQL state machine has private RLS storage, atomic consumption, expiry and 
   'bless_owner_age_assured','bless_consent_transaction','grant_hash=null','challenge_hash=null'])
   assert.ok(sql.toLowerCase().includes(part.toLowerCase()),part);
 });
+
+test('direct PostgREST consent RPC also requires trusted age proof; revocation remains available',()=>{
+ const sql=readFileSync(new URL('../sql/owner_consents.sql',import.meta.url),'utf8');
+ const gate="IF p_action <> 'revoke' AND NOT public.bless_owner_age_assured() THEN RETURN NULL; END IF;";
+ const revoke=sql.indexOf("IF p_action='revoke' THEN");
+ const returnRevoke=sql.indexOf("RETURN pg_catalog.jsonb_build_object('revoked',true)");
+ const ageGate=sql.indexOf(gate);
+ const grantPath=sql.indexOf("IF p_action='start' THEN");
+ assert.ok(revoke>=0&&returnRevoke>revoke&&ageGate>returnRevoke&&grantPath>ageGate,
+  'revocation must precede age check, which must precede minting a new challenge');
+ assert.equal(sql.split(gate).length,2,'exactly one independent database-level age check');
+});
