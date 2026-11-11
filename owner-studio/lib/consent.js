@@ -1,62 +1,52 @@
-import {createHmac,timingSafeEqual} from 'node:crypto';
-
-// This switch is intentionally OFF in the current Preview. Configuration flags
-// are not themselves evidence of completed independent review or age assurance.
+// Elevated-mode release is deliberately disabled unless ALL independent gates pass.
+// No browser-side permission record is authoritative: every grant lives in Postgres.
 export function highTonesEnabled(){
  return process.env.HIGH_TONES_ENABLED==='true' &&
    process.env.HIGH_TONES_REVIEW_APPROVED==='true' &&
    process.env.AGE_ASSURANCE_VERIFIED==='true';
 }
 export const ELEVATED_MODES=Object.freeze(['FRIDAY','SATURDAY_NIGHT']);
-const validSession=id=>typeof id==='string'&&/^[0-9a-f-]{36}$/i.test(id);
-const key=()=>typeof process.env.SPEECH_SIGNING_SECRET==='string'&&
-  process.env.SPEECH_SIGNING_SECRET.length>=32?process.env.SPEECH_SIGNING_SECRET:null;
-function signed(data){
- const secret=key();if(!secret)return null;
- const payload=Buffer.from(JSON.stringify(data)).toString('base64url');
- const mac=createHmac('sha256',secret).update('bless-consent-v1:'+payload).digest('base64url');
- return payload+'.'+mac;
+const validSession=id=>typeof id==='string'&&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+
+async function rpc(req,name,payload){
+ const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_PUBLISHABLE_KEY;
+ const bearer=String(req?.headers?.authorization||'');
+ if(!url||!key||!/^Bearer [a-zA-Z0-9._-]+$/.test(bearer))
+  throw Object.assign(new Error('Consent authority unavailable'),{status:503});
+ const response=await fetch(url.replace(/\/$/,'')+'/rest/v1/rpc/'+name,{
+  method:'POST',
+  headers:{apikey:key,Authorization:bearer,'Content-Type':'application/json',Accept:'application/json'},
+  body:JSON.stringify(payload),
+  signal:AbortSignal.timeout(10000)
+ });
+ if(!response.ok)throw Object.assign(new Error('Consent authority unavailable'),{status:503});
+ return response.json();
 }
-function inspect(raw,uid,sid,mode){
- const secret=key();
- if(!secret||typeof raw!=='string'||raw.length>900||!validSession(sid)||
-    !ELEVATED_MODES.includes(mode))return null;
- const p=raw.split('.');if(p.length!==2)return null;
- const mac=createHmac('sha256',secret).update('bless-consent-v1:'+p[0]).digest('base64url');
- const a=Buffer.from(mac),b=Buffer.from(p[1]);if(a.length!==b.length||!timingSafeEqual(a,b))return null;
- try{
-  const d=JSON.parse(Buffer.from(p[0],'base64url').toString('utf8'));
-  if(d.v!==1||d.uid!==uid||d.sid!==sid||d.mode!==mode||
-     !Number.isSafeInteger(d.expires)||d.expires<=Date.now()||
-     d.expires>Date.now()+2*60*60*1000+5000)return null;
-  return d;
- }catch{return null;}
-}
-function issue(uid,sid,mode,stage,ttlMs){
- if(!validSession(sid)||typeof uid!=='string'||!ELEVATED_MODES.includes(mode))return null;
- return signed({v:1,uid,sid,mode,stage,expires:Date.now()+ttlMs});
-}
-export function consentStart(uid,sid,mode){
- if(!highTonesEnabled()||!ELEVATED_MODES.includes(mode))return null;
- const challenge=issue(uid,sid,mode,mode==='FRIDAY'?'friday-ask':'saturday-ask1',10*60*1000);
- if(!challenge)return null;
- return {stage:1,challenge,prompt:mode==='FRIDAY'?
-  'Friday gets noticeably more direct: stronger sarcasm, comfortable profanity, playful roasting, and less cushioning when I think you’re making a bad call. You sure?':
-  'SATURDAY NIGHT! is maximum personality: frequent profanity, aggressive-but-affectionate roasting, dramatic reactions, and extremely blunt challenge when your reasoning earns it. Truth, evidence, safety, and vulnerability boundaries do not loosen. You sure?'};
-}
-export function consentAdvance(uid,sid,mode,challenge,answer){
- if(!highTonesEnabled())return null;
- const d=inspect(challenge,uid,sid,mode);
- if(!d||!['friday-ask','saturday-ask1','saturday-ask2'].includes(d.stage))return null;
- if(d.stage==='saturday-ask2'&&answer!=='YES_I_HAVE_BEEN_WARNED')return null;
- if(d.stage!=='saturday-ask2'&&answer!=='YES')return null;
- if(d.stage==='saturday-ask1'){
-  return {stage:2,challenge:issue(uid,sid,mode,'saturday-ask2',10*60*1000),
-   prompt:'Okay. You SURE you’re sure? Saturday Night may sometimes roast YOU, not just the idea, when you have clearly walked into the joke and no vulnerability boundary is involved. Your facts, dignity, and safety still matter. Are you sure and have you been warned?'};
- }
- return {stage:'granted',grant:issue(uid,sid,mode,'granted',2*60*60*1000)};
-}
-export function validConsentGrant(raw,uid,sid,mode){
+// A server-only verified-provider assertion, NOT an environment flag or
+// app.user_metadata, must exist in bless_private.age_assurance.
+export async function ageAssured(req){
  if(!highTonesEnabled())return false;
- return inspect(raw,uid,sid,mode)?.stage==='granted';
+ try{return await rpc(req,'bless_owner_age_assured',{})===true;}
+ catch{return false;}
+}
+export async function consentRpc(req,{action,sessionId,mode=null,challenge=null,answer=null,grant=null}){
+ if(!validSession(sessionId)||!['start','confirm','check','revoke'].includes(action))
+  throw Object.assign(new Error('Invalid consent request'),{status:400});
+ if(action!=='revoke'&&!ELEVATED_MODES.includes(mode))
+  throw Object.assign(new Error('Invalid elevated mode'),{status:400});
+ if(action==='check'&&(typeof grant!=='string'||grant.length<32||grant.length>200))
+  return false;
+ if(action==='confirm'&&(typeof challenge!=='string'||challenge.length<32||challenge.length>200||
+   !['YES','YES_I_HAVE_BEEN_WARNED'].includes(answer)))
+  return null;
+ return rpc(req,'bless_consent_transaction',{
+  p_action:action,p_session_id:sessionId,p_mode:mode,
+  p_challenge:challenge,p_answer:answer,p_grant:grant
+ });
+}
+export async function validConsentGrant(req,sessionId,mode,grant){
+ if(!highTonesEnabled()||!ELEVATED_MODES.includes(mode))return false;
+ try{return await consentRpc(req,{action:'check',sessionId,mode,grant})===true;}
+ catch{return false;}
 }
