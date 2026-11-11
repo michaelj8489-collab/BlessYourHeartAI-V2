@@ -49,15 +49,30 @@ function storagePreference(){
  }
  $('storage').textContent=$('save').checked?'Saved on this device':'Ephemeral sessions';
 }
+function abandonSessionElevation(session){
+ if(!session)return;
+ if(isElevated(session.mode)||st.pendingConsent?.sessionId===session.id||
+    Object.hasOwn(st.consentGrants,session.id)){
+  delete st.consentGrants[session.id];
+  session.consentGrant=null;session.mode=null;
+  void revokeServer(session.id);
+ }
+}
 function newSession(){
- stop();st.pendingConsent=null;st.queuedSend=false;
+ const previous=st.sessions.find(s=>s.id===st.current);
+ stop();abandonSessionElevation(previous);st.pendingConsent=null;st.queuedSend=false;
  let intro='first';
  try{if(localStorage.getItem(welcomeKey())==='yes')intro='return';}catch{}
  st.sessions.unshift({id:uid(),title:'New conversation',mode:null,intro,consentGrant:null,messages:[]});
  st.sessions=st.sessions.slice(0,20);
  st.current=st.sessions[0].id;save();render();
 }
-function selectSession(id){stop();st.pendingConsent=null;st.queuedSend=false;st.current=id;render();}
+function selectSession(id){
+ if(id===st.current)return;
+ const previous=st.sessions.find(s=>s.id===st.current);
+ stop();abandonSessionElevation(previous);st.pendingConsent=null;st.queuedSend=false;
+ st.current=id;render();
+}
 async function revokeServer(sessionId){
  // Coalesce concurrent requests so an old delayed revoke cannot invalidate
  // a newly issued challenge after a second call races with it.
@@ -328,7 +343,11 @@ $('new').addEventListener('click',newSession);
 $('menu').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
 $('forget').addEventListener('click',()=>{
  stop();const active=st.sessions.find(s=>s.id===st.current);
- if(active){active.messages=[];active.title='New conversation';save();render();status('Conversation forgotten from this browser session.');}
+ if(active){
+  abandonSessionElevation(active);
+  active.messages=[];active.title='New conversation';
+  save();render();status('Conversation forgotten from this browser session. Elevated grants revoked if active.');
+ }
 });
 $('save').addEventListener('change',()=>{
  if(!st.user)return;
@@ -339,7 +358,11 @@ $('save').addEventListener('change',()=>{
 $('tone').addEventListener('change',()=>{void chooseDay($('tone').value);});
 $('revoke').addEventListener('click',revokeElevated);
 $('logout').addEventListener('click',async()=>{
- stop();await st.supa?.auth.signOut();st.user=null;st.sessions=[];visible('login');
+ stop();const active=st.sessions.find(s=>s.id===st.current);
+ abandonSessionElevation(active);
+ if(active&&st.revocationPending.has(active.id))await revokeServer(active.id);
+ await st.supa?.auth.signOut();
+ st.user=null;st.sessions=[];st.consentGrants={};st.pendingConsent=null;visible('login');
 });
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();$('loginMessage').textContent='Verifying your owner login…';
