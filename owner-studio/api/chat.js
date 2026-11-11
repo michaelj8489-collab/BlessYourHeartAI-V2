@@ -1,5 +1,5 @@
 import {RATIFIED_CONSTITUTION} from '../lib/constitution.js';
-import {highTonesEnabled,ELEVATED_MODES,validConsentGrant} from '../lib/consent.js';
+import {highTonesEnabled,ELEVATED_MODES,validConsentGrant,ageAssured} from '../lib/consent.js';
 import {requireOwner,json,fail,needLive,safeguard,groq,ticket,errorResponse} from '../lib/security.js';
 const description={
  SUNDAY:'Warm Southern best behavior: candid, gentle, and restrained.',
@@ -18,9 +18,10 @@ export default async function handler(req,res){
   const text=input.text,mode=input.mode,history=input.history||[];
   if(typeof text!=='string'||!text.trim()||text.length>3600)return fail(res,400,'Message length invalid');
   if(!Object.hasOwn(description,mode))return fail(res,403,'Unknown Southern Week tone');
-  if(ELEVATED_MODES.includes(mode) && (!highTonesEnabled() ||
-    !validConsentGrant(input.consentGrant,owner.id,input.sessionId,mode)))
-   return fail(res,403,'Elevated tone requires separately approved gates and completed consent');
+  const elevated=ELEVATED_MODES.includes(mode);
+  if(elevated && (!highTonesEnabled() || !await ageAssured(req) ||
+    !await validConsentGrant(req,input.sessionId,mode,input.consentGrant)))
+   return fail(res,403,'Elevated tone requires verified age and current revocable consent');
   if(!Array.isArray(history)||history.length>16)return fail(res,400,'Too much conversation history');
   const turns=[];
   for(const item of history){
@@ -43,9 +44,14 @@ export default async function handler(req,res){
   if(answer.length>7000)return fail(res,502,'Candidate response exceeded review bound');
   const post=await safeguard(answer,'OUTPUT');
   if(!post)return fail(res,403,'Candidate response withheld after independent review');
+  // Re-check after every model call: a grant revoked while Groq was thinking
+  // must not authorize a later text response or a new speech ticket.
+  if(elevated && (!await ageAssured(req) ||
+    !await validConsentGrant(req,input.sessionId,mode,input.consentGrant)))
+   return fail(res,403,'Elevated consent changed during generation; reply withheld');
   return json(res,200,{
     text:answer,mode,reviewed:true,productionRelease:false,
-    speechTicket:ticket(owner.id,answer)
+    speechTicket:ticket(owner.id,answer,{mode,sessionId:input.sessionId})
   });
  }catch(e){return errorResponse(res,e);}
 }
