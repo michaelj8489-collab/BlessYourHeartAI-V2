@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import chat from '../api/chat.js';
 import consent from '../api/consent.js';
 import tts from '../api/tts.js';
+import {ticket} from '../lib/security.js';
 const sessionId='123e4567-e89b-42d3-a456-426614174000';
 const vars=['OWNER_EMAIL','OWNER_LIVE_ENABLED','SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','GROQ_API_KEY',
  'HIGH_TONES_ENABLED','HIGH_TONES_REVIEW_APPROVED','AGE_ASSURANCE_VERIFIED','SPEECH_SIGNING_SECRET',
@@ -62,5 +63,60 @@ test('unrecognized welcome names cannot request arbitrary unsigned TTS',async()=
   await tts(req({welcome:'give me unapproved audio',text:'untrusted text'}),out);
   assert.equal(out.statusCode,403);
   assert.equal(cfg.calls(),0);
+ }finally{cfg.restore();}
+});
+
+test('server revocation remains callable even with owner-live and elevated modes OFF',async()=>{
+ const cfg=setup();
+ try{
+  process.env.OWNER_LIVE_ENABLED='false';
+  process.env.HIGH_TONES_ENABLED='false';
+  let dbCalls=0;
+  global.fetch=async(url,options)=>{
+   if(String(url)==='https://unit.test/auth/v1/user')return {ok:true,json:async()=>({
+    id:'123e4567-e89b-42d3-a456-426614174000',
+    email:'owner@example.test',email_confirmed_at:'2026-11-10T00:00:00Z'})};
+   if(String(url)==='https://unit.test/rest/v1/rpc/bless_consent_transaction'){
+    dbCalls++;const body=JSON.parse(options.body);
+    assert.equal(body.p_action,'revoke');
+    assert.equal(body.p_session_id,sessionId);
+    return {ok:true,json:async()=>({revoked:true})};
+   }
+   throw Error('Unexpected upstream request '+url);
+  };
+  const out=res();await consent(req({action:'revoke',sessionId}),out);
+  assert.equal(out.statusCode,200);
+  assert.equal(out.body.revoked,true);
+  assert.equal(dbCalls,1);
+ }finally{cfg.restore();}
+});
+test('all flags true do NOT bypass missing verified-age database record',async()=>{
+ const cfg=setup();
+ try{
+  process.env.HIGH_TONES_REVIEW_APPROVED='true';
+  let modelCalls=0,ageCalls=0;
+  global.fetch=async url=>{
+   if(String(url)==='https://unit.test/auth/v1/user')return {ok:true,json:async()=>({
+    id:'123e4567-e89b-42d3-a456-426614174000',
+    email:'owner@example.test',email_confirmed_at:'2026-11-10T00:00:00Z'})};
+   if(String(url).endsWith('/rpc/bless_owner_age_assured')){
+    ageCalls++;return {ok:true,json:async()=>false};
+   }
+   modelCalls++;throw Error('Unexpected provider');
+  };
+  const challenge=res();
+  await consent(req({action:'start',sessionId,mode:'FRIDAY'}),challenge);
+  assert.equal(challenge.statusCode,403);
+  const out=res();
+  await chat(req({text:'Hello',mode:'SATURDAY_NIGHT',sessionId,consentGrant:'fake',history:[]}),out);
+  assert.equal(out.statusCode,403);
+  const spoken='A reviewed test response';
+  const proof=ticket('123e4567-e89b-42d3-a456-426614174000',spoken,
+   {mode:'FRIDAY',sessionId});
+  const voice=res();
+  await tts(req({text:spoken,ticket:proof,consentGrant:'revoked'}),voice);
+  assert.equal(voice.statusCode,403);
+  assert.equal(modelCalls,0);
+  assert.equal(ageCalls,3);
  }finally{cfg.restore();}
 });
