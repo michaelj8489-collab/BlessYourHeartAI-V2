@@ -120,3 +120,59 @@ test('all flags true do NOT bypass missing verified-age database record',async()
   assert.equal(ageCalls,3);
  }finally{cfg.restore();}
 });
+
+test('a revocation during model work withholds the elevated reply before speech-ticket issuance',async()=>{
+ const cfg=setup();
+ try{
+  process.env.HIGH_TONES_REVIEW_APPROVED='true';
+  let checks=0,modelCalls=0;
+  global.fetch=async(url,options)=>{
+   const u=String(url);
+   if(u==='https://unit.test/auth/v1/user')return {ok:true,json:async()=>({
+    id:'123e4567-e89b-42d3-a456-426614174000',
+    email:'owner@example.test',email_confirmed_at:'2026-11-10T00:00:00Z'})};
+   if(u.endsWith('/rpc/bless_owner_age_assured'))return {ok:true,json:async()=>true};
+   if(u.endsWith('/rpc/bless_consent_transaction')){
+    checks++;return {ok:true,json:async()=>checks===1};
+   }
+   if(u.includes('/chat/completions')){
+    modelCalls++;
+    const model=JSON.parse(options.body).model;
+    return {ok:true,json:async()=>({choices:[{message:{content:model.includes('safeguard')?
+      '{"allow":true,"category":"allowed"}':'Test reply from Bless.'}}]})};
+   }
+   throw Error('Unexpected provider URL: '+u);
+  };
+  const out=res();
+  await chat(req({text:'Talk to me',mode:'FRIDAY',sessionId,
+   consentGrant:'opaque-token-1234567890-abcdefghijklmnopqrstuvwxyz',history:[]}),out);
+  assert.equal(out.statusCode,403);
+  assert.match(out.body.error,/consent changed/);
+  assert.equal(checks,2);
+  assert.equal(modelCalls,3);
+ }finally{cfg.restore();}
+});
+test('revoked elevated grant blocks ElevenLabs even with valid recent signed ticket',async()=>{
+ const cfg=setup();
+ try{
+  process.env.HIGH_TONES_REVIEW_APPROVED='true';
+  let ledgerChecks=0;
+  global.fetch=async url=>{
+   const u=String(url);
+   if(u==='https://unit.test/auth/v1/user')return {ok:true,json:async()=>({
+    id:'123e4567-e89b-42d3-a456-426614174000',
+    email:'owner@example.test',email_confirmed_at:'2026-11-10T00:00:00Z'})};
+   if(u.endsWith('/rpc/bless_owner_age_assured'))return {ok:true,json:async()=>true};
+   if(u.endsWith('/rpc/bless_consent_transaction')){ledgerChecks++;return {ok:true,json:async()=>false};}
+   throw Error('ElevenLabs must not receive revoked content');
+  };
+  const spoken='Friday-style reviewed response';
+  const proof=ticket('123e4567-e89b-42d3-a456-426614174000',spoken,
+   {mode:'FRIDAY',sessionId});
+  const out=res();
+  await tts(req({text:spoken,ticket:proof,consentGrant:'opaque-token-1234567890-abcdefghijklmnopqrstuvwxyz'}),out);
+  assert.equal(out.statusCode,403);
+  assert.match(out.body.error,/consent has expired or been withdrawn/);
+  assert.equal(ledgerChecks,1);
+ }finally{cfg.restore();}
+});
