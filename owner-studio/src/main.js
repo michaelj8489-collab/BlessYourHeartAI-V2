@@ -2,7 +2,7 @@ import {createClient} from '@supabase/supabase-js';
 import './style.css';
 import {welcomeDisplay,requestedDay,consentReply,isDownshift} from '../lib/onboarding.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
-const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingConsent:null,consentGrants:{},queuedSend:false};
+const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingConsent:null,consentGrants:{},queuedSend:false,revocationPending:new Set()};
 const status=s=>$('status').textContent=s;
 const hint=s=>$('hint').textContent=s;
 function stopAudio(){
@@ -58,15 +58,29 @@ function newSession(){
  st.current=st.sessions[0].id;save();render();
 }
 function selectSession(id){stop();st.pendingConsent=null;st.queuedSend=false;st.current=id;render();}
-function revokeElevated(){
+async function revokeServer(sessionId){
+ st.revocationPending.add(sessionId);
+ try{
+  const answer=await api('/api/consent',{action:'revoke',sessionId});
+  if(answer?.revoked!==true)throw Error('Revocation not confirmed');
+  st.revocationPending.delete(sessionId);
+  return true;
+ }catch{
+  status('Server revocation unconfirmed. Elevated tones locked until retry.');
+  return false;
+ }
+}
+async function revokeElevated(){
  const active=st.sessions.find(s=>s.id===st.current);if(!active)return;
- if(!isElevated(active.mode)&&!st.pendingConsent)return status('No elevated consent is active.');
- // Explicit revocation must stop the currently playing or generating reply NOW.
+ if(!isElevated(active.mode)&&!st.pendingConsent&&!st.revocationPending.has(active.id))
+  return status('No elevated consent is active.');
+ // Invalidate browser work immediately. The server must independently confirm.
  stop();
  delete st.consentGrants[active.id];st.pendingConsent=null;st.queuedSend=false;
  const safeMode=isElevated(active.mode)?'WEDNESDAY':(active.mode||'WEDNESDAY');
  completeDay(active,safeMode);
- status('Elevated consent withdrawn. '+safeMode+' is active.');
+ if(await revokeServer(active.id))
+  status('Server confirmed elevated consent withdrawn. '+safeMode+' is active.');
 }
 function completeDay(session,mode,grant=null){
  session.mode=mode;session.consentGrant=grant;st.pendingConsent=null;
@@ -80,17 +94,30 @@ async function chooseDay(mode){
   status('Friday and Saturday Night await independent review, age assurance and consent approval.');
   render();return;
  }
- // Changing a day must stop an in-flight old-tone reply and old-tone playback.
- // Downgrading also invalidates cached browser consent: re-elevation re-prompts.
+ // Do not permit a new higher-intensity grant while old revocation failed.
+ if(isElevated(mode)&&st.revocationPending.has(session.id)){
+  if(!await revokeServer(session.id))return;
+ }
+ const downshift=isDownshift(session.mode,mode);
+ const leaveElevated=isElevated(session.mode)&&session.mode!==mode;
+ const cancelChallenge=Boolean(st.pendingConsent?.sessionId===session.id&&st.pendingConsent.mode!==mode);
  if(session.mode!==mode||st.pendingConsent)stop();
- if(isDownshift(session.mode,mode)){
+ if(downshift||leaveElevated||cancelChallenge){
   delete st.consentGrants[session.id];
   session.consentGrant=null;
+  if(!isElevated(mode)){
+   // Intensity drops locally IMMEDIATELY, regardless of network latency.
+   st.pendingConsent=null;completeDay(session,mode);
+   void revokeServer(session.id).then(ok=>{
+    if(ok&&st.current===session.id)status('Server confirmed elevated consent withdrawn.');
+   });
+   return;
+  }
+  // No elevated-to-elevated transition can reuse a previous server grant.
+  if(!await revokeServer(session.id))return;
  }
  if(!isElevated(mode)){
-  st.pendingConsent=null;
-  completeDay(session,mode);
-  return;
+  st.pendingConsent=null;completeDay(session,mode);return;
  }
  const existing=st.consentGrants[session.id]?.[mode];
  if(existing){completeDay(session,mode,existing);return;}
@@ -151,7 +178,7 @@ function consentPanel(p,container){
  const actions=document.createElement('div');actions.className='day-choices';
  actions.append(button(p.mode==='FRIDAY'?'Yep. Friday means Friday.':p.stage===2?'YES. I HAVE BEEN WARNED.':'Yes, I am sure.',confirmPending));
  actions.append(button('Actually, keep me on Wednesday.',()=>chooseDay('WEDNESDAY')));
- actions.append(button('Choose another day.',()=>{st.pendingConsent=null;render();}));
+ actions.append(button('Choose another day.',()=>{void chooseDay('WEDNESDAY');}));
  card.append(actions);container.append(card);
 }
 function appendBubble(container,message){
@@ -241,7 +268,10 @@ async function playAudio(payload){
   await audio.play();status('Bless is speaking. Tap STOP to interrupt.');
  }catch(err){if(epoch===st.epoch)status(err.message);}
 }
-async function speak(text,ticket){return playAudio({text,ticket});}
+async function speak(text,ticket){
+ const session=st.sessions.find(s=>s.id===st.current);
+ return playAudio({text,ticket,consentGrant:session?.consentGrant||null});
+}
 async function speakWelcome(kind){return playAudio({welcome:kind});}
 async function mic(){
  if(st.recorder&&st.recorder.state==='recording'){st.recorder.stop();return;}
@@ -273,6 +303,9 @@ async function applyAuth(session){
  try{
   const result=await api('/api/me');
   if(!result.authorized)throw Error('Owner authorization failed');
+  st.config.highTonesEnabled=result.highTonesEnabled===true;
+  for(const option of $('tone').options)if(isElevated(option.value))
+   option.disabled=!st.config.highTonesEnabled;
   st.user=session.user;storagePreference();
   if(!st.sessions.length)newSession();else{st.current=st.sessions[0].id;render();}
   visible('studio');status('Owner verified.');
