@@ -68,26 +68,35 @@ export async function safeguard(material,stage){
  try{record=JSON.parse(answer.trim());}catch{return false;}
  return record?.allow===true&&typeof record.category==='string'&&record.category.length<=120;
 }
-export function ticket(uid,text){
+const validAudioMode=mode=>['SUNDAY','MONDAY','WEDNESDAY','FRIDAY','SATURDAY_NIGHT'].includes(mode);
+export function ticket(uid,text,{mode='WEDNESDAY',sessionId=null}={}){
  const key=process.env.SPEECH_SIGNING_SECRET;
- if(typeof key!=='string'||key.length<32)return null;
- const payload=Buffer.from(JSON.stringify({uid,hash:sha(text),expires:Date.now()+90000})).toString('base64url');
+ if(typeof key!=='string'||key.length<32||!validAudioMode(mode))return null;
+ if(['FRIDAY','SATURDAY_NIGHT'].includes(mode)&&
+   (typeof sessionId!=='string'||sessionId.length!==36))return null;
+ const payload=Buffer.from(JSON.stringify({uid,hash:sha(text),mode,sessionId,
+   expires:Date.now()+90000})).toString('base64url');
  const signature=createHmac('sha256',key).update(payload).digest('base64url');
  return payload+'.'+signature;
 }
-export function verifyTicket(raw,uid,text){
+export function ticketClaims(raw,uid,text){
  const key=process.env.SPEECH_SIGNING_SECRET;
- if(typeof raw!=='string'||raw.length>600||typeof key!=='string'||key.length<32)return false;
- const parts=raw.split('.');if(parts.length!==2)return false;
+ if(typeof raw!=='string'||raw.length>650||typeof key!=='string'||key.length<32)return null;
+ const parts=raw.split('.');if(parts.length!==2)return null;
  const mac=createHmac('sha256',key).update(parts[0]).digest('base64url');
  const left=Buffer.from(mac),right=Buffer.from(parts[1]);
- if(left.length!==right.length||!timingSafeEqual(left,right))return false;
+ if(left.length!==right.length||!timingSafeEqual(left,right))return null;
  try{
   const doc=JSON.parse(Buffer.from(parts[0],'base64url').toString('utf8'));
-  return doc.uid===uid&&doc.hash===sha(text)&&Number.isFinite(doc.expires)&&
-    doc.expires>Date.now()&&doc.expires<Date.now()+91000;
- }catch{return false;}
+  if(doc.uid!==uid||doc.hash!==sha(text)||!validAudioMode(doc.mode)||
+    !Number.isSafeInteger(doc.expires)||doc.expires<=Date.now()||
+    doc.expires>Date.now()+91000)return null;
+  if(['FRIDAY','SATURDAY_NIGHT'].includes(doc.mode)&&
+    (typeof doc.sessionId!=='string'||doc.sessionId.length!==36))return null;
+  return {mode:doc.mode,sessionId:doc.sessionId};
+ }catch{return null;}
 }
+export function verifyTicket(raw,uid,text){return ticketClaims(raw,uid,text)!==null;}
 export function errorResponse(res,error){
  const code=[400,401,403,405,413,429,502,503].includes(error?.status)?error.status:500;
  return fail(res,code,code===500?'Request could not be completed':String(error.message||'Request denied'));
