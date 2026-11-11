@@ -71,6 +71,7 @@ export const SOURCE_ALLOWLIST = Object.freeze([
   'owner-studio/test/onboarding.test.js',
   'owner-studio/test/consent-ledger.test.js',
   'owner-studio/sql/owner_consents.sql',
+  'owner-studio/docs/FIVE_MODE_LAUNCH_GATE_CANDIDATE.md',
   'tools/challenge-review.mjs',
   'tools/preview.mjs',
   'tools/conversation-demo.mjs',
