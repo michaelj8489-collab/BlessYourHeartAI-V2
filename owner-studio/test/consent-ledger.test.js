@@ -51,7 +51,7 @@ test('consent state is resolved using authenticated owner-bound database RPC; fa
    p_action:'start',p_session_id:sid,p_mode:'SATURDAY_NIGHT',p_challenge:null,p_answer:null,p_grant:null});
   await assert.rejects(()=>consentRpc(request(),{action:'start',sessionId:'invalid',mode:'FRIDAY'}));
   global.fetch=async()=>({ok:false,status:500});
-  await assert.rejects(()=>consentRpc(request(),{action:'check',sessionId:sid,mode:'FRIDAY',grant:'old'}));
+  await assert.rejects(()=>consentRpc(request(),{action:'check',sessionId:sid,mode:'FRIDAY',grant:'opaque-token-1234567890-abcdefghijklmnopqrstuvwxyz'}));
  }finally{restore();}
 });
 test('elevated grant validation rejects absent, stale or unverified grant without relying on signature',async()=>{
@@ -69,7 +69,7 @@ test('elevated grant validation rejects absent, stale or unverified grant withou
 test('SQL state machine has private RLS storage, atomic consumption, expiry and owner scoping',()=>{
  const sql=readFileSync(new URL('../sql/owner_consents.sql',import.meta.url),'utf8');
  for(const part of ['bless_private.consent_sessions','enable row level security','auth.uid()',
-  'for update','challenge_expires_at','grant_expires_at','revoke execute','grant execute',
+  'for update','challenge_expires_at','grant_expires_at','revoke all on function','grant execute',
   'bless_owner_age_assured','bless_consent_transaction','grant_hash=null','challenge_hash=null'])
   assert.ok(sql.toLowerCase().includes(part.toLowerCase()),part);
 });
