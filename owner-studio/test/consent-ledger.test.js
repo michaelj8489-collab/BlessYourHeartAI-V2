@@ -61,9 +61,9 @@ test('elevated grant validation rejects absent, stale or unverified grant withou
   assert.equal(await validConsentGrant(request(),sid,'FRIDAY',''),false);
   assert.equal(await validConsentGrant(request(),'not-a-uuid','FRIDAY','token'),false);
   assert.equal(await validConsentGrant(request(),sid,'SUNDAY','token'),false);
-  assert.equal(await validConsentGrant(request(),sid,'FRIDAY','opaque-token'),true);
+  assert.equal(await validConsentGrant(request(),sid,'FRIDAY','opaque-token-1234567890-abcdefghijklmnopqrstuvwxyz'),true);
   global.fetch=async()=>{throw Error('network failure');};
-  assert.equal(await validConsentGrant(request(),sid,'FRIDAY','opaque-token'),false);
+  assert.equal(await validConsentGrant(request(),sid,'FRIDAY','opaque-token-1234567890-abcdefghijklmnopqrstuvwxyz'),false);
  }finally{restore();}
 });
 test('SQL state machine has private RLS storage, atomic consumption, expiry and owner scoping',()=>{
