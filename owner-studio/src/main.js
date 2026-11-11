@@ -2,7 +2,7 @@ import {createClient} from '@supabase/supabase-js';
 import './style.css';
 import {welcomeDisplay,requestedDay,consentReply,isDownshift} from '../lib/onboarding.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
-const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingConsent:null,consentGrants:{},queuedSend:false,revocationPending:new Set()};
+const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingConsent:null,consentGrants:{},queuedSend:false,revocationPending:new Set(),revokeTasks:new Map()};
 const status=s=>$('status').textContent=s;
 const hint=s=>$('hint').textContent=s;
 function stopAudio(){
@@ -59,16 +59,24 @@ function newSession(){
 }
 function selectSession(id){stop();st.pendingConsent=null;st.queuedSend=false;st.current=id;render();}
 async function revokeServer(sessionId){
+ // Coalesce concurrent requests so an old delayed revoke cannot invalidate
+ // a newly issued challenge after a second call races with it.
+ if(st.revokeTasks.has(sessionId))return st.revokeTasks.get(sessionId);
  st.revocationPending.add(sessionId);
- try{
-  const answer=await api('/api/consent',{action:'revoke',sessionId});
-  if(answer?.revoked!==true)throw Error('Revocation not confirmed');
-  st.revocationPending.delete(sessionId);
-  return true;
- }catch{
-  status('Server revocation unconfirmed. Elevated tones locked until retry.');
-  return false;
- }
+ const task=(async()=>{
+  try{
+   const answer=await api('/api/consent',{action:'revoke',sessionId});
+   if(answer?.revoked!==true)throw Error('Revocation not confirmed');
+   st.revocationPending.delete(sessionId);
+   return true;
+  }catch{
+   status('Server revocation unconfirmed. Elevated tones locked until retry.');
+   return false;
+  }
+ })();
+ st.revokeTasks.set(sessionId,task);
+ try{return await task;}
+ finally{if(st.revokeTasks.get(sessionId)===task)st.revokeTasks.delete(sessionId);}
 }
 async function revokeElevated(){
  const active=st.sessions.find(s=>s.id===st.current);if(!active)return;
