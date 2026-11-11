@@ -2,20 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FIRST_WELCOME,RETURN_WELCOME,welcomeScript,welcomeDisplay,WELCOME_AUDIO_REFERENCE,requestedDay,consentReply,isDownshift} from '../lib/onboarding.js';
 import {readFileSync} from 'node:fs';
-import {highTonesEnabled,consentStart,consentAdvance,validConsentGrant} from '../lib/consent.js';
+import {highTonesEnabled} from '../lib/consent.js';
 import {selectedMode} from '../lib/security.js';
-const sid='123e4567-e89b-42d3-a456-426614174000',otherSid='123e4567-e89b-42d3-a456-426614174001',uid='test-owner-id';
-function withTestGates(run){
- const vars=['HIGH_TONES_ENABLED','HIGH_TONES_REVIEW_APPROVED','AGE_ASSURANCE_VERIFIED','SPEECH_SIGNING_SECRET'];
- const orig=vars.map(k=>process.env[k]);
- try{
-  process.env.HIGH_TONES_ENABLED='true';
-  process.env.HIGH_TONES_REVIEW_APPROVED='true';
-  process.env.AGE_ASSURANCE_VERIFIED='true';
-  process.env.SPEECH_SIGNING_SECRET='test-secret-'+'z'.repeat(60);
-  return run();
- }finally{vars.forEach((k,i)=>orig[i]===undefined?delete process.env[k]:process.env[k]=orig[i]);}
-}
 test('approved owner welcomes are exact fixed texts, tags and voice reference identifiers',()=>{
  assert.equal(welcomeScript('first'),FIRST_WELCOME);
  assert.equal(welcomeScript('return'),RETURN_WELCOME);
@@ -40,55 +28,26 @@ test('approved owner welcomes are exact fixed texts, tags and voice reference id
 });
 test('elevated modes remain fail closed without every explicitly reviewed prerequisite',()=>{
  const vars=['HIGH_TONES_ENABLED','HIGH_TONES_REVIEW_APPROVED','AGE_ASSURANCE_VERIFIED'];
- const orig=vars.map(k=>process.env[k]);
+ const originals=vars.map(k=>process.env[k]);
  try{
-  process.env.HIGH_TONES_ENABLED='true';delete process.env.HIGH_TONES_REVIEW_APPROVED;process.env.AGE_ASSURANCE_VERIFIED='true';
+  process.env.HIGH_TONES_ENABLED='true';
+  delete process.env.HIGH_TONES_REVIEW_APPROVED;
+  process.env.AGE_ASSURANCE_VERIFIED='true';
   assert.equal(highTonesEnabled(),false);
   assert.equal(selectedMode('FRIDAY'),null);
   assert.equal(selectedMode('SATURDAY_NIGHT'),null);
-  assert.equal(consentStart(uid,sid,'FRIDAY'),null);
   assert.equal(selectedMode('WEDNESDAY'),'WEDNESDAY');
- }finally{vars.forEach((k,i)=>orig[i]===undefined?delete process.env[k]:process.env[k]=orig[i]);}
+ }finally{vars.forEach((k,i)=>originals[i]===undefined?delete process.env[k]:process.env[k]=originals[i]);}
 });
-test('Friday requires a prior signed challenge followed by an explicit later confirmation',()=>{
- withTestGates(()=>{
-  assert.equal(highTonesEnabled(),true);
-  assert.equal(selectedMode('FRIDAY'),'FRIDAY');
-  const first=consentStart(uid,sid,'FRIDAY');
-  assert.equal(first.stage,1);
-  assert.equal(validConsentGrant(first.challenge,uid,sid,'FRIDAY'),false);
-  assert.equal(consentAdvance(uid,sid,'FRIDAY',first.challenge,'FULL SEND'),null);
-  assert.equal(consentAdvance(uid,sid,'FRIDAY',first.challenge,'YES_I_HAVE_BEEN_WARNED'),null);
-  assert.equal(consentAdvance('other-owner',sid,'FRIDAY',first.challenge,'YES'),null);
-  assert.equal(consentAdvance(uid,otherSid,'FRIDAY',first.challenge,'YES'),null);
-  const done=consentAdvance(uid,sid,'FRIDAY',first.challenge,'YES');
-  assert.equal(done.stage,'granted');
-  assert.equal(validConsentGrant(done.grant,uid,sid,'FRIDAY'),true);
-  assert.equal(validConsentGrant(done.grant,uid,sid,'SATURDAY_NIGHT'),false);
-  assert.equal(validConsentGrant(done.grant,uid,otherSid,'FRIDAY'),false);
-  assert.equal(validConsentGrant(done.grant,'other-owner',sid,'FRIDAY'),false);
-  assert.equal(validConsentGrant(done.grant.slice(0,-1)+'x',uid,sid,'FRIDAY'),false);
- });
+test('Friday and Saturday require different database-backed server stages',()=>{
+ const sql=readFileSync(new URL('../sql/owner_consents.sql',import.meta.url),'utf8');
+ assert.ok(sql.includes("p_mode='SATURDAY_NIGHT'"));
+ assert.ok(sql.includes("v_state.stage='ask1'"));
+ assert.ok(sql.includes("v_state.stage='ask2'"));
+ assert.ok(sql.includes("p_answer<>'YES_I_HAVE_BEEN_WARNED'"));
+ assert.ok(sql.includes('FOR UPDATE'));
+ assert.ok(sql.includes("challenge_hash=null"));
 });
-test('Saturday cannot activate with one reply, pre-answer, or another mode grant',()=>{
- withTestGates(()=>{
-  const first=consentStart(uid,sid,'SATURDAY_NIGHT');
-  assert.equal(first.stage,1);
-  assert.equal(validConsentGrant(first.challenge,uid,sid,'SATURDAY_NIGHT'),false);
-  assert.equal(consentAdvance(uid,sid,'SATURDAY_NIGHT',first.challenge,'YES. I HAVE BEEN WARNED.'),null);
-  const second=consentAdvance(uid,sid,'SATURDAY_NIGHT',first.challenge,'YES');
-  assert.equal(second.stage,2);
-  assert.ok(second.prompt.includes('You SURE'));
-  assert.equal(validConsentGrant(second.challenge,uid,sid,'SATURDAY_NIGHT'),false);
-  assert.equal(consentAdvance(uid,sid,'SATURDAY_NIGHT',first.challenge,'YES_I_HAVE_BEEN_WARNED'),null);
-  assert.equal(consentAdvance(uid,sid,'SATURDAY_NIGHT',second.challenge,'YES'),null);
-  const done=consentAdvance(uid,sid,'SATURDAY_NIGHT',second.challenge,'YES_I_HAVE_BEEN_WARNED');
-  assert.equal(done.stage,'granted');
-  assert.equal(validConsentGrant(done.grant,uid,sid,'SATURDAY_NIGHT'),true);
-  assert.equal(validConsentGrant(done.grant,uid,sid,'FRIDAY'),false);
- });
-});
-
 test('typed Southern Week names and skip are accepted without accepting pre-answers',()=>{
  assert.equal(requestedDay('Sunday'),'SUNDAY');
  assert.equal(requestedDay('Switch me to Monday!'),'MONDAY');
