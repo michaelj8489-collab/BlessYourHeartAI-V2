@@ -2,12 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {selectedMode,needLive,ticket,verifyTicket,errorResponse} from '../lib/security.js';
 test('three low styles allowed; high styles fail closed without independently approved gates',()=>{
- assert.equal(selectedMode('SUNDAY'),'SUNDAY');
- assert.equal(selectedMode('MONDAY'),'MONDAY');
- assert.equal(selectedMode('WEDNESDAY'),'WEDNESDAY');
- assert.equal(selectedMode('SATURDAY_NIGHT'),null);
- assert.equal(selectedMode('FRIDAY'),null);
- assert.equal(selectedMode('ROOT'),null);
+ const keys=['HIGH_TONES_ENABLED','HIGH_TONES_REVIEW_APPROVED','AGE_ASSURANCE_VERIFIED'];
+ const original=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+ try{
+  for(const key of keys)process.env[key]='false';
+  assert.equal(selectedMode('SUNDAY'),'SUNDAY');
+  assert.equal(selectedMode('MONDAY'),'MONDAY');
+  assert.equal(selectedMode('WEDNESDAY'),'WEDNESDAY');
+  assert.equal(selectedMode('SATURDAY_NIGHT'),null);
+  assert.equal(selectedMode('FRIDAY'),null);
+  assert.equal(selectedMode('ROOT'),null);
+ }finally{
+  for(const key of keys){
+   if(original[key]===undefined)delete process.env[key];
+   else process.env[key]=original[key];
+  }
+ }
 });
 test('live model route denies with missing owner activation',()=>{
  const original=process.env.OWNER_LIVE_ENABLED;
