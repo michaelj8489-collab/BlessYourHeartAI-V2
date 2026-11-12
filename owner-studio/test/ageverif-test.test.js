@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newState,validState,stateHash,requireTestConfig,exchangeTestCode,ageverifAuthorizationUrl} from '../lib/ageverif-test.js';
+import {newState,validState,stateHash,requireTestConfig,exchangeTestCode,ageverifAuthorizationUrl,testEvidenceFailures} from '../lib/ageverif-test.js';
 
 test('state is high-entropy, hash-only and correct shape',()=>{
   const a=newState(),b=newState();
@@ -50,4 +50,40 @@ test('under-threshold resource fails closed',async()=>{
     {resources:{verified:true,age_threshold:16,assurance_level:'STRICT',expires_at:Math.floor(Date.now()/1000)+1000}}});
   try{await assert.rejects(exchangeTestCode({clientId:'a',clientSecret:'b',redirectUri:'https://blessyourheartai.live/api/age-callback'},'sufficient-code'),/insufficient/);}
   finally{globalThis.fetch=old;}
+});
+
+// Regression: diagnostics only expose allowlisted field failures, not provider values.
+test('diagnostics preserve existing four fail-closed evidence criteria',()=>{
+  const now=1800000000;
+  const valid={verified:true,age_threshold:18,assurance_level:'STRICT',expires_at:now+60,
+    uid:'PRIVATE_UID_CANARY',country:'PRIVATE_COUNTRY_CANARY'};
+  assert.deepEqual(testEvidenceFailures(valid,now),[]);
+  assert.deepEqual(testEvidenceFailures(null,now),['RESOURCES_NOT_OBJECT']);
+  assert.deepEqual(testEvidenceFailures({...valid,verified:false},now),['VERIFIED_NOT_TRUE']);
+  assert.deepEqual(testEvidenceFailures({...valid,expires_at:now},now),['EXPIRY_INVALID_OR_EXPIRED']);
+  assert.deepEqual(testEvidenceFailures({...valid,expires_at:String(now+60)},now),['EXPIRY_INVALID_OR_EXPIRED']);
+  assert.deepEqual(testEvidenceFailures({...valid,age_threshold:17},now),['THRESHOLD_INVALID_OR_BELOW_18']);
+  assert.deepEqual(testEvidenceFailures({...valid,assurance_level:'SOME_PRIVATE_UNKNOWN_VALUE'},now),['ASSURANCE_UNRECOGNIZED']);
+  assert.deepEqual(testEvidenceFailures({verified:false,age_threshold:17,assurance_level:null,expires_at:0},now),[
+    'VERIFIED_NOT_TRUE','EXPIRY_INVALID_OR_EXPIRED','THRESHOLD_INVALID_OR_BELOW_18','ASSURANCE_UNRECOGNIZED'
+  ]);
+});
+
+test('real exchange failure returns only fixed diagnostic codes, no sensitive source values',async()=>{
+  const old=globalThis.fetch;let calls=0;
+  globalThis.fetch=async()=>({ok:true,json:async()=>++calls===1?
+    {token_type:'Bearer',access_token:'PRIVATE_TOKEN_CANARY'}:
+    {resources:{verified:true,age_threshold:18,assurance_level:'PRIVATE_ASSURANCE_CANARY',
+      expires_at:Math.floor(Date.now()/1000)+300,uid:'PRIVATE_UID_CANARY',country:'PRIVATE_COUNTRY_CANARY'}}});
+  try{
+    await assert.rejects(
+      exchangeTestCode({clientId:'a',clientSecret:'PRIVATE_SECRET_CANARY',redirectUri:'https://blessyourheartai.live/api/age-callback'},'valid-code'),
+      error=>{
+        assert.equal(error.status,403);
+        assert.equal(error.message,'TEST verification evidence was insufficient [ASSURANCE_UNRECOGNIZED]');
+        for(const canary of ['PRIVATE_TOKEN_CANARY','PRIVATE_UID_CANARY','PRIVATE_COUNTRY_CANARY','PRIVATE_SECRET_CANARY','PRIVATE_ASSURANCE_CANARY'])
+          assert.equal(error.message.includes(canary),false);
+        return true;
+      });
+  }finally{globalThis.fetch=old;}
 });

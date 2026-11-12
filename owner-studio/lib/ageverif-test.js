@@ -42,6 +42,22 @@ export function ageverifAuthorizationUrl(clientId, redirectUri, state){
     redirect_uri:redirectUri,scope:'read',state}).toString();
   return url.toString();
 }
+// TEST-only field-level diagnostics: deterministic and free of raw response data.
+// This function does not change the acceptance criteria; it only identifies
+// which of the original fail-closed checks did not pass.
+export function testEvidenceFailures(v, nowSeconds=Math.floor(Date.now()/1000)){
+  if(!v || typeof v!=='object' || Array.isArray(v))return ['RESOURCES_NOT_OBJECT'];
+  const failed=[];
+  if(v.verified!==true)failed.push('VERIFIED_NOT_TRUE');
+  if(!Number.isSafeInteger(v.expires_at) || v.expires_at<=nowSeconds)
+    failed.push('EXPIRY_INVALID_OR_EXPIRED');
+  if(!Number.isSafeInteger(v.age_threshold) || v.age_threshold<18)
+    failed.push('THRESHOLD_INVALID_OR_BELOW_18');
+  if(!['STANDARD','ENHANCED','STRICT'].includes(v.assurance_level))
+    failed.push('ASSURANCE_UNRECOGNIZED');
+  return failed;
+}
+
 export async function exchangeTestCode(config, code){
   const response = await fetch(API_BASE+'/token',{
     method:'POST',
@@ -60,11 +76,11 @@ export async function exchangeTestCode(config, code){
   if(!resourceResponse.ok)throw apiError(502,'AgeVerif TEST resources unavailable');
   const payload = await resourceResponse.json();
   const v = payload?.resources;
-  const expiryOk = Number.isSafeInteger(v?.expires_at) && v.expires_at > Math.floor(Date.now()/1000);
-  const thresholdOk = Number.isSafeInteger(v?.age_threshold) && v.age_threshold >= 18;
-  const assuranceOk = ['STANDARD','ENHANCED','STRICT'].includes(v?.assurance_level);
-  if(v?.verified!==true || !expiryOk || !thresholdOk || !assuranceOk)
-    throw apiError(403,'TEST verification evidence was insufficient');
+  // Diagnostic reports allowlisted failed check names, NEVER AgeVerif values.
+  // Crucially, all four checks remain fail-closed even for a mock challenge.
+  const failures = testEvidenceFailures(v);
+  if(failures.length)
+    throw apiError(403,'TEST verification evidence was insufficient ['+failures.join(',')+']');
   // Deliberately omit UID, country, expiry, token and raw resources from responses.
   return {ok:true,mode:'TEST_DIAGNOSTIC_ONLY',persisted:false,
     verified:true,ageThresholdMet:true,assuranceLevel:v.assurance_level};
