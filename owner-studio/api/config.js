@@ -10,6 +10,8 @@ export default function handler(req,res){
   // A public unauthenticated endpoint cannot prove an owner's age.
   // /api/me returns authenticated per-owner elevated availability instead.
   highTonesEnabled:false,
+  ageverifMode:process.env.AGEVERIF_ENV==='test'?'TEST':
+    process.env.AGEVERIF_ENV==='live'&&process.env.AGEVERIF_LIVE_WRITE_ENABLED==='true'?'LIVE':'OFF',
   model:process.env.GROQ_MODEL||'openai/gpt-oss-120b',
   baseline:'V2 production HALT_ALL preserved'
  });

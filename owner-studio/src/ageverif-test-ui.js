@@ -2,6 +2,8 @@
 // It never persists OAuth codes, states, identities, or assurance records.
 export function installAgeverifTestUI({button, api, status, isOwner}) {
   let active=null;
+  let mode='test';
+  const label=()=>mode==='live'?'LIVE':'TEST';
 
   function cancel({closePopup=false}={}) {
     if(!active) return;
@@ -14,17 +16,19 @@ export function installAgeverifTestUI({button, api, status, isOwner}) {
   }
 
   async function begin() {
+    if(mode!=='live'&&mode!=='test')return status('Age verification is disabled.');
+    const flowMode=mode;
     // Critical: cancel BEFORE opening a new attempt so stale listeners cannot pile up.
     cancel({closePopup:true});
     if(!isOwner()) return status('Owner sign-in required.');
     // Open in a direct user gesture; navigating it later avoids popup blockers.
-    const popup=window.open('about:blank','bless_ageverif_test','width=600,height=740');
-    if(!popup) return status('Allow popups for Bless to run the TEST age check.');
+    const popup=window.open('about:blank','bless_ageverif_'+flowMode,'width=600,height=740');
+    if(!popup) return status('Allow popups for Bless to run the '+label()+' age check.');
     const attempt={popup,expectedState:null,finished:false,messageHandler:null,channel:null,timer:null};
     active=attempt;
     const onPayload=async data=>{
       if(active!==attempt || attempt.finished || !attempt.expectedState) return;
-      if(data?.type!=='bless:ageverif:test-callback' || data.state!==attempt.expectedState ||
+      if(data?.type!=='bless:ageverif:'+flowMode+'-callback' || data.state!==attempt.expectedState ||
           typeof data.code!=='string' || data.code.length<8 || data.code.length>2048) return;
       attempt.finished=true; // Synchronous duplicate suppression for both channels.
       cancel();
@@ -34,8 +38,10 @@ export function installAgeverifTestUI({button, api, status, isOwner}) {
           status(result.assuranceRecognized===false && result.testOutcome==='UNRATED_TEST_MARKER'
             ? 'AgeVerif TEST OAuth completed with an untrusted sandbox tier. No adult assurance was saved.'
             : 'AgeVerif TEST succeeded. No adult assurance was saved.');
-        } else status('AgeVerif TEST could not be confirmed.');
-      } catch(err) { status('AgeVerif TEST failed: '+err.message); }
+        } else if(flowMode==='live'&&result.ok===true&&result.mode==='LIVE'&&result.persisted===true){
+          status('AgeVerif LIVE verification saved. Refresh to update available modes.');
+        } else status('AgeVerif verification could not be confirmed.');
+      } catch(err) { status('AgeVerif '+label()+' failed: '+err.message); }
     };
     attempt.messageHandler=event=>{
       if(event.origin!==window.location.origin || event.source!==popup) return;
@@ -44,13 +50,13 @@ export function installAgeverifTestUI({button, api, status, isOwner}) {
     window.addEventListener('message',attempt.messageHandler);
     try {
       if(typeof BroadcastChannel==='function') {
-        attempt.channel=new BroadcastChannel('bless_ageverif_test');
+        attempt.channel=new BroadcastChannel('bless_ageverif_'+flowMode);
         attempt.channel.onmessage=event=>{void onPayload(event.data);};
       }
     } catch {attempt.channel=null;}
     // Bounded cleanup, even if the user closes the popup or COOP breaks the opener.
     attempt.timer=setTimeout(()=>{
-      if(active===attempt){cancel();status('AgeVerif TEST timed out. Please retry.');}
+      if(active===attempt){cancel();status('AgeVerif '+label()+' timed out. Please retry.');}
     },10*60*1000);
     try {
       const {redirectUrl}=await api('/api/age-start',{});
@@ -63,12 +69,17 @@ export function installAgeverifTestUI({button, api, status, isOwner}) {
       if(!state || !/^[A-Za-z0-9_-]{43}$/.test(state)) throw Error('Invalid OAuth state');
       attempt.expectedState=state;
       popup.location.replace(redirect.href);
-      status('AgeVerif TEST open. Finish the check in the popup.');
+      status('AgeVerif '+label()+' open. Finish the check in the popup.');
     } catch(err) {
       if(active===attempt) cancel({closePopup:true});
-      status('Could not start AgeVerif TEST: '+err.message);
+      status('Could not start AgeVerif '+label()+': '+err.message);
     }
   }
   button.addEventListener('click',begin);
-  return {cancel:()=>cancel({closePopup:true})};
+  return {cancel:()=>cancel({closePopup:true}),setMode(value){
+    cancel({closePopup:true});
+    mode=value==='LIVE'?'live':value==='TEST'?'test':'off';
+    button.hidden=mode==='off';
+    button.textContent=mode==='live'?'Verify age':'Verify age (TEST)';
+  }};
 }

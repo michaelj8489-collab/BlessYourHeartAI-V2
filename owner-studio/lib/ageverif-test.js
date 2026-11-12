@@ -15,6 +15,22 @@ export function requireTestConfig(){
     throw apiError(503, 'AgeVerif TEST configuration is incomplete');
   return {clientId, clientSecret, redirectUri};
 }
+
+/* Gate 3 candidate: TEST stays diagnostic; LIVE needs separate explicit approval. */
+export function requireAgeverifConfig(){
+ if(process.env.AGEVERIF_ENV==='test')return {...requireTestConfig(),mode:'test'};
+ if(process.env.AGEVERIF_ENV!=='live'||process.env.AGEVERIF_LIVE_WRITE_ENABLED!=='true')
+   throw apiError(503,'AgeVerif LIVE is not authorized');
+ const clientId=process.env.AGEVERIF_LIVE_CLIENT_ID;
+ const clientSecret=process.env.AGEVERIF_LIVE_CLIENT_SECRET;
+ const redirectUri=process.env.AGEVERIF_REDIRECT_URI;
+ if(!clientId||!clientSecret||redirectUri!==CALLBACK||
+    clientId===process.env.AGEVERIF_CLIENT_ID||
+    clientSecret===process.env.AGEVERIF_CLIENT_SECRET)
+   throw apiError(503,'AgeVerif LIVE credentials missing or not isolated');
+ return {clientId,clientSecret,redirectUri,mode:'live'};
+}
+
 export function requireSameOrigin(req){
   if(req.headers.origin !== SITE_ORIGIN)
     throw apiError(403, 'Unexpected request origin');

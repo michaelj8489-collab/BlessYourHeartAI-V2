@@ -1,6 +1,6 @@
 // Browser popup bridge only. This route never exchanges codes or writes to the DB.
 import {randomBytes} from 'node:crypto';
-import {requireTestConfig,validState} from '../lib/ageverif-test.js';
+import {requireAgeverifConfig,validState} from '../lib/ageverif-test.js';
 
 function embeddedJson(value){
   return JSON.stringify(value).replace(/</g,'\\u003c').replace(/>/g,'\\u003e')
@@ -15,18 +15,19 @@ export default function handler(req,res){
     `default-src 'none'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
   res.setHeader('Content-Type','text/html; charset=utf-8');
   if(req.method!=='GET'){res.statusCode=405;return res.end('Method not allowed');}
-  try{requireTestConfig();}catch{res.statusCode=503;return res.end('TEST integration unavailable');}
+  let config;
+  try{config=requireAgeverifConfig();}catch{res.statusCode=503;return res.end('Age verification unavailable');}
   const u=new URL(req.url,'https://blessyourheartai.live');
   const code=u.searchParams.get('code'),state=u.searchParams.get('state');
   const valid=typeof code==='string' && code.length>=8 && code.length<=2048 && validState(state);
   res.statusCode=valid?200:400;
   const message=valid?'Return to Bless Owner Studio to complete the TEST check.':'Age verification did not complete. Please retry from Bless Owner Studio.';
-  const script=valid?`const payload=${embeddedJson({type:'bless:ageverif:test-callback',code,state})};
+  const script=valid?`const payload=${embeddedJson({type:config.mode==='live'?'bless:ageverif:live-callback':'bless:ageverif:test-callback',code,state})};
 let delivered=false;
 try {
   // Channel works even when cross-origin opener policy severed window.opener.
   if(typeof BroadcastChannel==='function') {
-    const channel=new BroadcastChannel('bless_ageverif_test');
+    const channel=new BroadcastChannel('${config.mode==='live'?'bless_ageverif_live':'bless_ageverif_test'}');
     channel.postMessage(payload);
     setTimeout(()=>channel.close(),1500);
     delivered=true;

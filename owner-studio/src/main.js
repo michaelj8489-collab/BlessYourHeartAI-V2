@@ -382,6 +382,7 @@ $('loginForm').addEventListener('submit',async e=>{
 async function init(){
  try{
   const config=await (await fetch('/api/config',{cache:'no-store'})).json();st.config=config;
+  ageTestUI.setMode(config.ageverifMode||'OFF');
   if(!config.supabaseUrl||!config.supabasePublishableKey)throw Error('Supabase public configuration missing');
   st.supa=createClient(config.supabaseUrl,config.supabasePublishableKey,
    {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});
