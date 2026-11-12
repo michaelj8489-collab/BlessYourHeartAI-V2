@@ -107,3 +107,35 @@ header b{font:500 10px 'DM Sans',sans-serif;letter-spacing:.13em}
 .day-choices .quiet:disabled{opacity:.55;cursor:not-allowed}
 .welcome-card>.quiet{margin-top:12px}
 @media(max-width:850px){.welcome-card{max-width:100%}.day-choices .quiet{font-size:15px}}
+
+/* Owner-requested readability polish: keep the artwork, quiet it beneath text. */
+/* Opaque base colors make the content legible even without backdrop-filter. */
+.bubble{
+  background:linear-gradient(150deg,rgba(38,15,48,.97),rgba(18,8,28,.97));
+  backdrop-filter:blur(28px) saturate(110%);
+  -webkit-backdrop-filter:blur(28px) saturate(110%);
+}
+.bubble.user{
+  background:linear-gradient(145deg,rgba(50,20,57,.97),rgba(25,10,34,.97));
+}
+.bubble.welcome-card{
+  background:linear-gradient(152deg,rgba(37,14,47,.98),rgba(17,8,27,.98));
+  backdrop-filter:blur(32px) saturate(105%);
+  -webkit-backdrop-filter:blur(32px) saturate(105%);
+}
+.composer{
+  background:linear-gradient(115deg,rgba(34,13,46,.97),rgba(21,9,33,.98) 65%,rgba(37,13,44,.97));
+  backdrop-filter:blur(24px) saturate(108%);
+  -webkit-backdrop-filter:blur(24px) saturate(108%);
+}
+@media(max-width:850px){
+  .bubble,.bubble.welcome-card{backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+  .composer{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+}
+@media(prefers-reduced-transparency:reduce){
+  .bubble,.bubble.user,.bubble.welcome-card,.composer{
+    background:#160b21;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}
