@@ -139,3 +139,25 @@ header b{font:500 10px 'DM Sans',sans-serif;letter-spacing:.13em}
     -webkit-backdrop-filter:none;
   }
 }
+
+/* Owner-requested full-canvas logo placement. The readable cards stay untouched. */
+/* Desktop: span the main stage between the sidebar and the right viewport edge,
+   from beneath the 66px header to the bottom alongside the Sign out footer. */
+.studio::before{
+  position:fixed;
+  inset:66px 0 0 288px;
+  background-position:center;
+  background-size:100% 100%;
+  opacity:.6;
+  -webkit-mask-image:none;
+  mask-image:none;
+}
+/* Narrow screens: keep the logo's proportions and lower its visual weight. */
+@media(max-width:850px){
+  .studio::before{
+    inset:66px 0 0 0;
+    background-position:center;
+    background-size:cover;
+    opacity:.3;
+  }
+}
