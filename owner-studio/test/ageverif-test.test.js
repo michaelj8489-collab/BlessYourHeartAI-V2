@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newState,validState,stateHash,requireTestConfig,exchangeTestCode,ageverifAuthorizationUrl,testEvidenceFailures} from '../lib/ageverif-test.js';
+import {newState,validState,stateHash,requireTestConfig,exchangeTestCode,ageverifAuthorizationUrl,testEvidenceFailures,normalizeTestAssurance,testAssuranceShapeFailure} from '../lib/ageverif-test.js';
 
 test('state is high-entropy, hash-only and correct shape',()=>{
   const a=newState(),b=newState();
@@ -63,9 +63,9 @@ test('diagnostics preserve existing four fail-closed evidence criteria',()=>{
   assert.deepEqual(testEvidenceFailures({...valid,expires_at:now},now),['EXPIRY_INVALID_OR_EXPIRED']);
   assert.deepEqual(testEvidenceFailures({...valid,expires_at:String(now+60)},now),['EXPIRY_INVALID_OR_EXPIRED']);
   assert.deepEqual(testEvidenceFailures({...valid,age_threshold:17},now),['THRESHOLD_INVALID_OR_BELOW_18']);
-  assert.deepEqual(testEvidenceFailures({...valid,assurance_level:'SOME_PRIVATE_UNKNOWN_VALUE'},now),['ASSURANCE_UNRECOGNIZED']);
+  assert.deepEqual(testEvidenceFailures({...valid,assurance_level:'SOME_PRIVATE_UNKNOWN_VALUE'},now),['ASSURANCE_UNRECOGNIZED:UNSUPPORTED_STRING']);
   assert.deepEqual(testEvidenceFailures({verified:false,age_threshold:17,assurance_level:null,expires_at:0},now),[
-    'VERIFIED_NOT_TRUE','EXPIRY_INVALID_OR_EXPIRED','THRESHOLD_INVALID_OR_BELOW_18','ASSURANCE_UNRECOGNIZED'
+    'VERIFIED_NOT_TRUE','EXPIRY_INVALID_OR_EXPIRED','THRESHOLD_INVALID_OR_BELOW_18','ASSURANCE_UNRECOGNIZED:NULL'
   ]);
 });
 
@@ -80,10 +80,68 @@ test('real exchange failure returns only fixed diagnostic codes, no sensitive so
       exchangeTestCode({clientId:'a',clientSecret:'PRIVATE_SECRET_CANARY',redirectUri:'https://blessyourheartai.live/api/age-callback'},'valid-code'),
       error=>{
         assert.equal(error.status,403);
-        assert.equal(error.message,'TEST verification evidence was insufficient [ASSURANCE_UNRECOGNIZED]');
+        assert.equal(error.message,'TEST verification evidence was insufficient [ASSURANCE_UNRECOGNIZED:UNSUPPORTED_STRING]');
         for(const canary of ['PRIVATE_TOKEN_CANARY','PRIVATE_UID_CANARY','PRIVATE_COUNTRY_CANARY','PRIVATE_SECRET_CANARY','PRIVATE_ASSURANCE_CANARY'])
           assert.equal(error.message.includes(canary),false);
         return true;
       });
+  }finally{globalThis.fetch=old;}
+});
+
+
+test('TEST assurance accepts only canonical levels, case and surrounding whitespace variants',()=>{
+  for(const [input,canonical] of [
+    ['standard','STANDARD'],['Standard','STANDARD'],['sTaNdArD','STANDARD'],
+    [' enhanced ','ENHANCED'],['\tstrict\n','STRICT'],['STRICT','STRICT']
+  ]){
+    assert.equal(normalizeTestAssurance(input),canonical);
+    const v={verified:true,age_threshold:18,assurance_level:input,expires_at:1800000060};
+    assert.deepEqual(testEvidenceFailures(v,1800000000),[]);
+  }
+});
+
+test('TEST assurance shape reports only allowed labels, not any field values',()=>{
+  const fixed={verified:true,age_threshold:18,expires_at:1800000060};
+  for(const [v,label] of [
+    [fixed,'MISSING'],
+    [{...fixed,assurance_level:null},'NULL'],
+    [{...fixed,assurance_level:18},'NON_STRING'],
+    [{...fixed,assurance_level:{}},'NON_STRING'],
+    [{...fixed,assurance_level:'PRIVATE_ASSURANCE_CANARY'},'UNSUPPORTED_STRING'],
+    [{...fixed,assurance_level:'MOCK'},'UNSUPPORTED_STRING'],
+    [{...fixed,assurance_level:'  '},'UNSUPPORTED_STRING'],
+    [{...fixed,assurance_level:'ſtrict'},'UNSUPPORTED_STRING'],
+    [{...fixed,assurance_level:'ＳＴＡＮＤＡＲＤ'},'UNSUPPORTED_STRING']
+  ]){
+    assert.equal(testAssuranceShapeFailure(v),label);
+    const failures=testEvidenceFailures(v,1800000000);
+    assert.deepEqual(failures,['ASSURANCE_UNRECOGNIZED:'+label]);
+    assert.equal(failures.join(',').includes('PRIVATE_ASSURANCE_CANARY'),false);
+  }
+});
+
+test('TEST normalization cannot bypass verification, expiry or age threshold',()=>{
+  const now=1800000000;
+  const valid={verified:true,expires_at:now+10,age_threshold:18,assurance_level:' standard '};
+  assert.deepEqual(testEvidenceFailures({...valid,verified:false},now),['VERIFIED_NOT_TRUE']);
+  assert.deepEqual(testEvidenceFailures({...valid,expires_at:now},now),['EXPIRY_INVALID_OR_EXPIRED']);
+  assert.deepEqual(testEvidenceFailures({...valid,expires_at:String(now+10)},now),['EXPIRY_INVALID_OR_EXPIRED']);
+  assert.deepEqual(testEvidenceFailures({...valid,age_threshold:17},now),['THRESHOLD_INVALID_OR_BELOW_18']);
+  assert.deepEqual(testEvidenceFailures({...valid,age_threshold:'18'},now),['THRESHOLD_INVALID_OR_BELOW_18']);
+});
+
+test('TEST OAuth resource exchange succeeds with case-only assurance and never persists evidence',async()=>{
+  const old=globalThis.fetch;let calls=0;
+  globalThis.fetch=async()=>({ok:true,json:async()=>++calls===1?
+    {token_type:'Bearer',access_token:'PRIVATE_TOKEN_CANARY'}:
+    {resources:{verified:true,uid:'PRIVATE_UID_CANARY',country:'US',age_threshold:18,
+      assurance_level:' Standard ',expires_at:Math.floor(Date.now()/1000)+600}}});
+  try{
+    const v=await exchangeTestCode({clientId:'a',clientSecret:'PRIVATE_SECRET_CANARY',
+      redirectUri:'https://blessyourheartai.live/api/age-callback'},'valid-code');
+    assert.deepEqual(v,{ok:true,mode:'TEST_DIAGNOSTIC_ONLY',persisted:false,
+      verified:true,ageThresholdMet:true,assuranceLevel:'STANDARD'});
+    for(const privateValue of ['PRIVATE_UID_CANARY','PRIVATE_TOKEN_CANARY','PRIVATE_SECRET_CANARY'])
+      assert.equal(JSON.stringify(v).includes(privateValue),false);
   }finally{globalThis.fetch=old;}
 });

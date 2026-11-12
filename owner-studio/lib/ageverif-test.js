@@ -42,9 +42,26 @@ export function ageverifAuthorizationUrl(clientId, redirectUri, state){
     redirect_uri:redirectUri,scope:'read',state}).toString();
   return url.toString();
 }
+// TEST-only normalization: only three recognized levels; never grants assurance.
+// In the LIVE integration, provider assurance must be evaluated independently.
+const TEST_ASSURANCE_LEVELS = ['STANDARD','ENHANCED','STRICT'];
+export function normalizeTestAssurance(value){
+  if(typeof value!=='string')return '';
+  const trimmed=value.trim();
+  // Restrict normalization to ASCII enum spelling; no Unicode lookalikes.
+  return /^[A-Za-z]+$/.test(trimmed) ? trimmed.toUpperCase() : '';
+}
+// Fixed shape labels only. No raw provider values, identifiers, or tokens.
+export function testAssuranceShapeFailure(resources){
+  if(!Object.hasOwn(resources,'assurance_level'))return 'MISSING';
+  if(resources.assurance_level===null)return 'NULL';
+  if(typeof resources.assurance_level!=='string')return 'NON_STRING';
+  if(!TEST_ASSURANCE_LEVELS.includes(normalizeTestAssurance(resources.assurance_level)))
+    return 'UNSUPPORTED_STRING';
+  return null;
+}
 // TEST-only field-level diagnostics: deterministic and free of raw response data.
-// This function does not change the acceptance criteria; it only identifies
-// which of the original fail-closed checks did not pass.
+// All existing verified/expiry/threshold gates stay unchanged.
 export function testEvidenceFailures(v, nowSeconds=Math.floor(Date.now()/1000)){
   if(!v || typeof v!=='object' || Array.isArray(v))return ['RESOURCES_NOT_OBJECT'];
   const failed=[];
@@ -53,8 +70,8 @@ export function testEvidenceFailures(v, nowSeconds=Math.floor(Date.now()/1000)){
     failed.push('EXPIRY_INVALID_OR_EXPIRED');
   if(!Number.isSafeInteger(v.age_threshold) || v.age_threshold<18)
     failed.push('THRESHOLD_INVALID_OR_BELOW_18');
-  if(!['STANDARD','ENHANCED','STRICT'].includes(v.assurance_level))
-    failed.push('ASSURANCE_UNRECOGNIZED');
+  const assuranceShape = testAssuranceShapeFailure(v);
+  if(assuranceShape)failed.push('ASSURANCE_UNRECOGNIZED:'+assuranceShape);
   return failed;
 }
 
@@ -77,13 +94,13 @@ export async function exchangeTestCode(config, code){
   const payload = await resourceResponse.json();
   const v = payload?.resources;
   // Diagnostic reports allowlisted failed check names, NEVER AgeVerif values.
-  // Crucially, all four checks remain fail-closed even for a mock challenge.
+  // All evidence gates remain fail-closed; only TEST enum casing is normalized.
   const failures = testEvidenceFailures(v);
   if(failures.length)
     throw apiError(403,'TEST verification evidence was insufficient ['+failures.join(',')+']');
   // Deliberately omit UID, country, expiry, token and raw resources from responses.
   return {ok:true,mode:'TEST_DIAGNOSTIC_ONLY',persisted:false,
-    verified:true,ageThresholdMet:true,assuranceLevel:v.assurance_level};
+    verified:true,ageThresholdMet:true,assuranceLevel:normalizeTestAssurance(v.assurance_level)};
 }
 
 // Strictly classify bad input as a client error; never surface raw JSON bodies.
