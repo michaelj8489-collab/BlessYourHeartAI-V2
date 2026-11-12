@@ -1,10 +1,13 @@
 -- Gate 3A draft only: DO NOT APPLY without exact-head review & owner authorization.
+-- Corrected after READ-ONLY database preflight: installed age_assurance_provider_check
+-- includes ageverif_yoti and ageverif_face_age; preserve both along with old providers.
+-- PostgreSQL LEAST() is a special SQL expression and must not be schema-qualified.
 BEGIN;
 ALTER TABLE bless_private.age_assurance
  DROP CONSTRAINT age_assurance_provider_check;
 ALTER TABLE bless_private.age_assurance
  ADD CONSTRAINT age_assurance_provider_check
- CHECK(provider IN ('persona','yoti','veriff','stripe_identity','ageverif'));
+ CHECK(provider IN ('ageverif_yoti','ageverif_face_age','persona','yoti','veriff','stripe_identity','ageverif'));
 CREATE OR REPLACE FUNCTION public.bless_owner_age_assured()
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
 AS $$
@@ -12,7 +15,7 @@ AS $$
   SELECT 1 FROM bless_private.owner_authorization o WHERE o.owner_id=auth.uid()
  ) AND EXISTS (
   SELECT 1 FROM bless_private.age_assurance a WHERE a.owner_id=auth.uid()
-   AND a.provider IN ('persona','yoti','veriff','stripe_identity','ageverif')
+   AND a.provider IN ('ageverif_yoti','ageverif_face_age','persona','yoti','veriff','stripe_identity','ageverif')
    AND a.attestation_digest IS NOT NULL AND a.revoked_at IS NULL
    AND a.verified_at<=pg_catalog.clock_timestamp()
    AND a.expires_at>pg_catalog.clock_timestamp()
@@ -42,7 +45,7 @@ BEGIN
  INSERT INTO bless_private.age_assurance AS a
    (owner_id,provider,attestation_digest,verified_at,expires_at,revoked_at)
  VALUES (p_owner_id,'ageverif',p_attestation_digest,v_now,
-  pg_catalog.least(p_expires_at,v_now+interval '30 days'),NULL)
+  LEAST(p_expires_at,v_now+interval '30 days'),NULL)
  ON CONFLICT(owner_id) DO UPDATE SET
    provider=excluded.provider,attestation_digest=excluded.attestation_digest,
    verified_at=excluded.verified_at,expires_at=excluded.expires_at,revoked_at=NULL

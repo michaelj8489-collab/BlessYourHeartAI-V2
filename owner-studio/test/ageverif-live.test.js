@@ -117,3 +117,11 @@ test('SQL confines write RPC to service_role and validates critical predicates',
  assert.match(sql,/p_age_threshold<18/);
  assert.match(sql,/revoked_at IS NULL OR a\.attestation_digest<>excluded\.attestation_digest/);
 });
+
+test('Gate 3A migration preserves installed provider variants and valid LEAST syntax',()=>{
+ const sql=readFileSync(new URL('../sql/ageverif_live_assurance.sql',import.meta.url),'utf8');
+ const allowed="('ageverif_yoti','ageverif_face_age','persona','yoti','veriff','stripe_identity','ageverif')";
+ assert.equal(sql.split(allowed).length-1,2,'table constraint and eligibility reader must match');
+ assert.match(sql,/\bLEAST\(p_expires_at,v_now\+interval '30 days'\)/);
+ assert.doesNotMatch(sql,/pg_catalog\.least\s*\(/i);
+});

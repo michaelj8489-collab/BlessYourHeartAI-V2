@@ -34,3 +34,11 @@ https://docs.ageverif.com/oauth2.html (checker/token/resources)
 https://docs.ageverif.com/external-api (separate TEST and LIVE configuration)
 
 **Open policy question:** owner approval of 30-day assurance cap, and whether using broad service_role credential is acceptable or should be replaced by a narrower backend authority.
+
+
+## 2026-11-12 live database preflight compatibility correction
+The owner ran two read-only SQL Editor checks against the actual Bless Supabase database:
+- `bless_private.age_assurance` and `bless_private.owner_authorization` exist; authorized owners = 1; assurance rows = 0.
+- Existing constraint `age_assurance_provider_check` admits `ageverif_yoti`, `ageverif_face_age`, `persona`, `yoti`, `veriff`, and `stripe_identity`. This differs from the historical SQL snapshot committed to GitHub. The Gate 3A migration MUST preserve all installed providers and add generic `ageverif`, not remove the method-specific names.
+- The database rejected `pg_catalog.least(timestamptz,timestamptz)` with error 42883. Replaced with PostgreSQL's unqualified `LEAST(...)`.
+- **Previous Argon sign-off predates this delta.** Require a fresh exact-commit review of the SQL correction before executing anything. No migration or production action is included in this patch.
