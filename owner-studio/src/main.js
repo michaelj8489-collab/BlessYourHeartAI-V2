@@ -178,7 +178,7 @@ function welcomePanel(session,container){
  words.textContent=welcomeDisplay(session.intro||'return');
  greeting.append(heading,words);
  if(st.config?.liveEnabled&&st.config?.voiceConfigured)
-  greeting.append(button('▶ Hear Ms. Harris welcome you',()=>speakWelcome(session.intro||'return')));
+  greeting.append(button('▶ Hear Bless welcome you',()=>speakWelcome(session.intro||'return')));
  else {
   const note=document.createElement('p');note.className='welcome-note';
   note.textContent='Spoken welcome becomes available after private live approval.';greeting.append(note);
