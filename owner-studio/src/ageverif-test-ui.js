@@ -30,9 +30,11 @@ export function installAgeverifTestUI({button, api, status, isOwner}) {
       cancel();
       try {
         const result=await api('/api/age-complete',{code:data.code,state:data.state});
-        status(result.ok && result.persisted===false && result.mode==='TEST_DIAGNOSTIC_ONLY'
-          ? 'AgeVerif TEST succeeded. No adult assurance was saved.'
-          : 'AgeVerif TEST could not be confirmed.');
+        if(result.ok && result.persisted===false && result.mode==='TEST_DIAGNOSTIC_ONLY'){
+          status(result.assuranceRecognized===false && result.testOutcome==='UNRATED_TEST_MARKER'
+            ? 'AgeVerif TEST OAuth completed with an untrusted sandbox tier. No adult assurance was saved.'
+            : 'AgeVerif TEST succeeded. No adult assurance was saved.');
+        } else status('AgeVerif TEST could not be confirmed.');
       } catch(err) { status('AgeVerif TEST failed: '+err.message); }
     };
     attempt.messageHandler=event=>{

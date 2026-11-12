@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newState,validState,stateHash,requireTestConfig,exchangeTestCode,ageverifAuthorizationUrl,testEvidenceFailures,normalizeTestAssurance,testAssuranceShapeFailure} from '../lib/ageverif-test.js';
+import {newState,validState,stateHash,requireTestConfig,exchangeTestCode,ageverifAuthorizationUrl,testEvidenceFailures,normalizeTestAssurance,testAssuranceShapeFailure,testTierPreview,testUnratedMarker} from '../lib/ageverif-test.js';
 
 test('state is high-entropy, hash-only and correct shape',()=>{
   const a=newState(),b=newState();
@@ -38,7 +38,7 @@ test('TEST resource diagnostics do not expose identifier, country, token or raw 
   };
   try{
     const v=await exchangeTestCode({clientId:'test',clientSecret:'TEST_SECRET',redirectUri:'https://blessyourheartai.live/api/age-callback'},'sufficient-code');
-    assert.deepEqual(v,{ok:true,mode:'TEST_DIAGNOSTIC_ONLY',persisted:false,verified:true,ageThresholdMet:true,assuranceLevel:'STRICT'});
+    assert.deepEqual(v,{ok:true,mode:'TEST_DIAGNOSTIC_ONLY',persisted:false,verified:true,ageThresholdMet:true,assuranceLevel:'STRICT',assuranceRecognized:true});
     assert.equal(JSON.stringify(v).includes('secret-visitor-id'),false);
     assert.equal(JSON.stringify(v).includes('REDACTED_ACCESS_TOKEN'),false);
   }finally{globalThis.fetch=old;}
@@ -63,7 +63,7 @@ test('diagnostics preserve existing four fail-closed evidence criteria',()=>{
   assert.deepEqual(testEvidenceFailures({...valid,expires_at:now},now),['EXPIRY_INVALID_OR_EXPIRED']);
   assert.deepEqual(testEvidenceFailures({...valid,expires_at:String(now+60)},now),['EXPIRY_INVALID_OR_EXPIRED']);
   assert.deepEqual(testEvidenceFailures({...valid,age_threshold:17},now),['THRESHOLD_INVALID_OR_BELOW_18']);
-  assert.deepEqual(testEvidenceFailures({...valid,assurance_level:'SOME_PRIVATE_UNKNOWN_VALUE'},now),['ASSURANCE_UNRECOGNIZED:UNSUPPORTED_STRING']);
+  assert.deepEqual(testEvidenceFailures({...valid,assurance_level:'SOME_PRIVATE_UNKNOWN_VALUE'},now),['ASSURANCE_UNRECOGNIZED:UNSUPPORTED_STRING:PREVIEW_REDACTED']);
   assert.deepEqual(testEvidenceFailures({verified:false,age_threshold:17,assurance_level:null,expires_at:0},now),[
     'VERIFIED_NOT_TRUE','EXPIRY_INVALID_OR_EXPIRED','THRESHOLD_INVALID_OR_BELOW_18','ASSURANCE_UNRECOGNIZED:NULL'
   ]);
@@ -80,7 +80,7 @@ test('real exchange failure returns only fixed diagnostic codes, no sensitive so
       exchangeTestCode({clientId:'a',clientSecret:'PRIVATE_SECRET_CANARY',redirectUri:'https://blessyourheartai.live/api/age-callback'},'valid-code'),
       error=>{
         assert.equal(error.status,403);
-        assert.equal(error.message,'TEST verification evidence was insufficient [ASSURANCE_UNRECOGNIZED:UNSUPPORTED_STRING]');
+        assert.equal(error.message,'TEST verification evidence was insufficient [ASSURANCE_UNRECOGNIZED:UNSUPPORTED_STRING:PREVIEW_REDACTED]');
         for(const canary of ['PRIVATE_TOKEN_CANARY','PRIVATE_UID_CANARY','PRIVATE_COUNTRY_CANARY','PRIVATE_SECRET_CANARY','PRIVATE_ASSURANCE_CANARY'])
           assert.equal(error.message.includes(canary),false);
         return true;
@@ -108,14 +108,14 @@ test('TEST assurance shape reports only allowed labels, not any field values',()
     [{...fixed,assurance_level:18},'NON_STRING'],
     [{...fixed,assurance_level:{}},'NON_STRING'],
     [{...fixed,assurance_level:'PRIVATE_ASSURANCE_CANARY'},'UNSUPPORTED_STRING'],
-    [{...fixed,assurance_level:'MOCK'},'UNSUPPORTED_STRING'],
     [{...fixed,assurance_level:'  '},'UNSUPPORTED_STRING'],
     [{...fixed,assurance_level:'ſtrict'},'UNSUPPORTED_STRING'],
     [{...fixed,assurance_level:'ＳＴＡＮＤＡＲＤ'},'UNSUPPORTED_STRING']
   ]){
     assert.equal(testAssuranceShapeFailure(v),label);
     const failures=testEvidenceFailures(v,1800000000);
-    assert.deepEqual(failures,['ASSURANCE_UNRECOGNIZED:'+label]);
+    const suffix=label==='UNSUPPORTED_STRING' ? ':PREVIEW_REDACTED' : '';
+    assert.deepEqual(failures,['ASSURANCE_UNRECOGNIZED:'+label+suffix]);
     assert.equal(failures.join(',').includes('PRIVATE_ASSURANCE_CANARY'),false);
   }
 });
@@ -140,8 +140,88 @@ test('TEST OAuth resource exchange succeeds with case-only assurance and never p
     const v=await exchangeTestCode({clientId:'a',clientSecret:'PRIVATE_SECRET_CANARY',
       redirectUri:'https://blessyourheartai.live/api/age-callback'},'valid-code');
     assert.deepEqual(v,{ok:true,mode:'TEST_DIAGNOSTIC_ONLY',persisted:false,
-      verified:true,ageThresholdMet:true,assuranceLevel:'STANDARD'});
+      verified:true,ageThresholdMet:true,assuranceLevel:'STANDARD',assuranceRecognized:true});
     for(const privateValue of ['PRIVATE_UID_CANARY','PRIVATE_TOKEN_CANARY','PRIVATE_SECRET_CANARY'])
       assert.equal(JSON.stringify(v).includes(privateValue),false);
   }finally{globalThis.fetch=old;}
+});
+
+
+test('only explicit sandbox marker grammar yields protocol-only TEST smoke completion',()=>{
+  for(const label of ['MOCK','test','SANDBOX','NONE','LOW','medium','HIGH','STANDARD_TEST','standard-mock','18+ (Standard)']){
+    assert.ok(testUnratedMarker(label));
+    assert.equal(normalizeTestAssurance(label),'');
+    assert.deepEqual(testEvidenceFailures({verified:true,age_threshold:18,
+      expires_at:1800000060,assurance_level:label},1800000000),[]);
+  }
+  for(const value of ['NOT_STANDARD','MOCKED','18+ (Not Standard)','ſtrict','ＳＴＡＮＤＡＲＤ',
+    'STANDARD_MOCK_NOT','MOCK_ACCESS_GRANTED','PRIVATE_ASSURANCE_CANARY']){
+    assert.equal(testUnratedMarker(value),null);
+  }
+});
+
+test('TEST owner-only preview suppresses credentials, arbitrary PII shapes and canaries',()=>{
+  for(const value of ['PRIVATE_ASSURANCE_CANARY','Bearer SECRET_TOKEN','user@example.com',
+    'owner123','a.b.c','JANE\nDOE','UID','My password','👤','A'.repeat(100)]){
+    assert.equal(testTierPreview(value),'REDACTED');
+  }
+  assert.equal(testTierPreview('ODD_LEVEL'),'ODD_LEVEL');
+  assert.equal(testTierPreview('UNEXPECTED LEVEL'),'UNEXPECTED_LEVEL');
+  const record={verified:true,age_threshold:18,expires_at:1800000060,assurance_level:'ODD_LEVEL'};
+  assert.deepEqual(testEvidenceFailures(record,1800000000),[
+    'ASSURANCE_UNRECOGNIZED:UNSUPPORTED_STRING:PREVIEW_ODD_LEVEL']);
+});
+
+test('sandbox marker proves only TEST OAuth smoke success, never valid adult assurance',async()=>{
+  const old=globalThis.fetch;let count=0;
+  globalThis.fetch=async()=>({ok:true,json:async()=>++count===1?
+    {token_type:'Bearer',access_token:'TEST_ONLY_ACCESS_TOKEN'}:
+    {resources:{verified:true,age_threshold:18,expires_at:Math.floor(Date.now()/1000)+300,
+      assurance_level:'MOCK',uid:'PRIVATE_UID_CANARY',country:'US'}}});
+  try{
+    const result=await exchangeTestCode({clientId:'id',clientSecret:'PRIVATE_SECRET_CANARY',
+      redirectUri:'https://blessyourheartai.live/api/age-callback'},'a-sandbox-code');
+    assert.deepEqual(result,{ok:true,mode:'TEST_DIAGNOSTIC_ONLY',persisted:false,
+      verified:true,ageThresholdMet:true,assuranceLevel:null,
+      assuranceRecognized:false,testOutcome:'UNRATED_TEST_MARKER'});
+    for(const raw of ['PRIVATE_SECRET_CANARY','PRIVATE_UID_CANARY','MOCK','TEST_ONLY_ACCESS_TOKEN']){
+      assert.equal(JSON.stringify(result).includes(raw),false);
+    }
+  }finally{globalThis.fetch=old;}
+});
+
+test('sandbox marker never bypasses any of the three other evidence predicates',()=>{
+  const now=1800000000;
+  const good={verified:true,age_threshold:18,expires_at:now+600,assurance_level:'MOCK'};
+  assert.deepEqual(testEvidenceFailures({...good,verified:false},now),['VERIFIED_NOT_TRUE']);
+  assert.deepEqual(testEvidenceFailures({...good,age_threshold:17},now),['THRESHOLD_INVALID_OR_BELOW_18']);
+  assert.deepEqual(testEvidenceFailures({...good,expires_at:now},now),['EXPIRY_INVALID_OR_EXPIRED']);
+});
+
+test('owner UI distinguishes unrated TEST smoke from canonical assurance TEST',async()=>{
+  const {installAgeverifTestUI}=await import('../src/ageverif-test-ui.js');
+  const priorWindow=globalThis.window,priorBroadcast=globalThis.BroadcastChannel;
+  const issuedState=newState(),receipts=[];
+  const listeners=new Set(),channels=[];
+  class Channel{constructor(){channels.push(this);}close(){this.closed=true;}}
+  const popup={close(){this.closed=true;},location:{replace(){}}};
+  globalThis.window={location:{origin:'https://blessyourheartai.live'},
+    open(){return popup;},addEventListener(_n,fn){listeners.add(fn);},removeEventListener(_n,fn){listeners.delete(fn);}};
+  globalThis.BroadcastChannel=Channel;
+  const button={addEventListener(_n,fn){this.click=fn;}};
+  try{
+    const {cancel}=installAgeverifTestUI({button,api:async(path)=>path==='/api/age-start'
+      ? {redirectUrl:`https://api.ageverif.com/v1/oauth2/checker?state=${issuedState}`}
+      : {ok:true,mode:'TEST_DIAGNOSTIC_ONLY',persisted:false,assuranceRecognized:false,
+         testOutcome:'UNRATED_TEST_MARKER'},status:s=>receipts.push(s),isOwner:()=>true});
+    await button.click();
+    await channels[0].onmessage({data:{type:'bless:ageverif:test-callback',code:'valid-code',state:issuedState}});
+    await Promise.resolve();
+    assert.ok(receipts.some(s=>s.includes('untrusted sandbox tier')));
+    assert.equal(receipts.some(s=>s==='AgeVerif TEST succeeded. No adult assurance was saved.'),false);
+    cancel();
+  }finally{
+    if(priorWindow===undefined)delete globalThis.window;else globalThis.window=priorWindow;
+    if(priorBroadcast===undefined)delete globalThis.BroadcastChannel;else globalThis.BroadcastChannel=priorBroadcast;
+  }
 });

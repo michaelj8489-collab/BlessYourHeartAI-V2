@@ -45,13 +45,42 @@ export function ageverifAuthorizationUrl(clientId, redirectUri, state){
 // TEST-only normalization: only three recognized levels; never grants assurance.
 // In the LIVE integration, provider assurance must be evaluated independently.
 const TEST_ASSURANCE_LEVELS = ['STANDARD','ENHANCED','STRICT'];
+const TEST_UNRATED_MARKERS = ['MOCK','TEST','SANDBOX','NONE','LOW','MEDIUM','HIGH'];
 export function normalizeTestAssurance(value){
   if(typeof value!=='string')return '';
   const trimmed=value.trim();
-  // Restrict normalization to ASCII enum spelling; no Unicode lookalikes.
-  return /^[A-Za-z]+$/.test(trimmed) ? trimmed.toUpperCase() : '';
+  // Retain exact documented enum meaning; reject Unicode lookalikes.
+  return /^[A-Za-z]+$/.test(trimmed) &&
+    TEST_ASSURANCE_LEVELS.includes(trimmed.toUpperCase()) ? trimmed.toUpperCase() : '';
 }
-// Fixed shape labels only. No raw provider values, identifiers, or tokens.
+// A TEST-only smoke check may complete with explicitly recognized *unrated*
+// sandbox markers. These are NOT assurance levels; never persist or grant access.
+export function testUnratedMarker(value){
+  if(typeof value!=='string')return null;
+  const text=value.trim();
+  const upper=text.toUpperCase();
+  if(/^[A-Za-z]+$/.test(text) && TEST_UNRATED_MARKERS.includes(upper))return upper;
+  // Explicit, anchored shapes only; never infer assurance by substring matching.
+  const compound=/^(STANDARD|ENHANCED|STRICT)[_-](MOCK|TEST)$/.exec(upper);
+  if(compound && /^[A-Za-z_-]+$/.test(text))return 'COMPOUND_'+compound[2];
+  const display=/^18\+\s*\(\s*(STANDARD|ENHANCED|STRICT)\s*\)$/.exec(upper);
+  if(display && /^[A-Za-z0-9+() ]+$/.test(text))return 'DISPLAY_LABEL';
+  return null;
+}
+// Owner-only TEST troubleshooting display. Do not expose arbitrary strings.
+// A strict, short ASCII tier label is shown only when it passes a denylist;
+// everything else is REDACTED. This is a reviewed debugging concession,
+// NOT a guarantee that every unknown provider value is non-sensitive.
+export function testTierPreview(value){
+  if(typeof value!=='string')return 'REDACTED';
+  const v=value.trim();
+  if(v.length<1 || v.length>24 || !/^[A-Za-z_ -]+$/.test(v))return 'REDACTED';
+  if(/PRIVATE|SECRET|TOKEN|AUTH|KEY|UID|COUNTRY|CANARY|PASSWORD|EMAIL|PERSON|IDENTITY|USER|NAME|SESSION/i.test(v))
+    return 'REDACTED';
+  return v.toUpperCase().replace(/ /g,'_');
+}
+// Field-shape classification uses fixed labels only; optional TEST owner preview
+// is bounded and redacted in testEvidenceFailures below.
 export function testAssuranceShapeFailure(resources){
   if(!Object.hasOwn(resources,'assurance_level'))return 'MISSING';
   if(resources.assurance_level===null)return 'NULL';
@@ -60,8 +89,8 @@ export function testAssuranceShapeFailure(resources){
     return 'UNSUPPORTED_STRING';
   return null;
 }
-// TEST-only field-level diagnostics: deterministic and free of raw response data.
-// All existing verified/expiry/threshold gates stay unchanged.
+// TEST-only field diagnostics: verification, expiry and threshold remain strict.
+// The optional owner-only tier preview is bounded, but requires privacy review.
 export function testEvidenceFailures(v, nowSeconds=Math.floor(Date.now()/1000)){
   if(!v || typeof v!=='object' || Array.isArray(v))return ['RESOURCES_NOT_OBJECT'];
   const failed=[];
@@ -71,7 +100,10 @@ export function testEvidenceFailures(v, nowSeconds=Math.floor(Date.now()/1000)){
   if(!Number.isSafeInteger(v.age_threshold) || v.age_threshold<18)
     failed.push('THRESHOLD_INVALID_OR_BELOW_18');
   const assuranceShape = testAssuranceShapeFailure(v);
-  if(assuranceShape)failed.push('ASSURANCE_UNRECOGNIZED:'+assuranceShape);
+  if(assuranceShape && !testUnratedMarker(v.assurance_level)){
+    const detail=assuranceShape==='UNSUPPORTED_STRING' ? ':PREVIEW_'+testTierPreview(v.assurance_level) : '';
+    failed.push('ASSURANCE_UNRECOGNIZED:'+assuranceShape+detail);
+  }
   return failed;
 }
 
@@ -93,14 +125,22 @@ export async function exchangeTestCode(config, code){
   if(!resourceResponse.ok)throw apiError(502,'AgeVerif TEST resources unavailable');
   const payload = await resourceResponse.json();
   const v = payload?.resources;
-  // Diagnostic reports allowlisted failed check names, NEVER AgeVerif values.
-  // All evidence gates remain fail-closed; only TEST enum casing is normalized.
+  // TEST-only: allow known untrusted sandbox marker to complete protocol smoke
+  // without making it a canonical assurance level or storing age evidence.
   const failures = testEvidenceFailures(v);
   if(failures.length)
     throw apiError(403,'TEST verification evidence was insufficient ['+failures.join(',')+']');
   // Deliberately omit UID, country, expiry, token and raw resources from responses.
+  const canonicalLevel=normalizeTestAssurance(v.assurance_level);
+  if(!canonicalLevel){
+    // Protocol smoke check only. No recognized assurance level was established.
+    return {ok:true,mode:'TEST_DIAGNOSTIC_ONLY',persisted:false,
+      verified:true,ageThresholdMet:true,assuranceLevel:null,
+      assuranceRecognized:false,testOutcome:'UNRATED_TEST_MARKER'};
+  }
   return {ok:true,mode:'TEST_DIAGNOSTIC_ONLY',persisted:false,
-    verified:true,ageThresholdMet:true,assuranceLevel:normalizeTestAssurance(v.assurance_level)};
+    verified:true,ageThresholdMet:true,assuranceLevel:canonicalLevel,
+    assuranceRecognized:true};
 }
 
 // Strictly classify bad input as a client error; never surface raw JSON bodies.
