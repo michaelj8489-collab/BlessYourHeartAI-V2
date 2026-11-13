@@ -23,6 +23,8 @@ function stop(){
    else st.recoverableTurn={sessionId:pending.sessionId,text:pending.text};
   }
   st.pendingTurn=null;
+  // Remove the transient thinking indicator immediately when STOP aborts a request.
+  $('messages')?.querySelector('.bubble-thinking')?.remove();
  }
  if(st.abort){st.abort.abort();st.abort=null;}
  stopAudio();
@@ -236,8 +238,20 @@ function appendBubble(container,message){
   play.onclick=()=>speak(message.content,message.ticket);bubble.append(play);
  }
  container.appendChild(bubble);
+ return bubble;
 }
-function render(){
+function appendThinkingBubble(container){
+ // Display only a local progress indicator: never unreviewed provider output.
+ const bubble=document.createElement('article');bubble.className='bubble assistant bubble-thinking';
+ bubble.setAttribute('role','status');
+ const head=document.createElement('div');head.className='bubble-head';head.textContent='BLESS · THINKING';
+ const body=document.createElement('div');body.className='thinking-indicator';
+ const copy=document.createElement('span');copy.textContent='Considering your question';
+ const dots=document.createElement('span');dots.className='thinking-dots';dots.setAttribute('aria-hidden','true');
+ for(let i=0;i<3;i++){const dot=document.createElement('span');dots.appendChild(dot);}
+ body.append(copy,dots);bubble.append(head,body);container.appendChild(bubble);
+}
+function render({animateLatestReply=false}={}){
  const side=$('sessions');side.replaceChildren();
  for(const session of st.sessions){
   const button=document.createElement('button');button.className='session'+(session.id===st.current?' active':'');
@@ -249,7 +263,14 @@ function render(){
  $('tone').value=current.mode||'';
  if(st.pendingConsent?.sessionId===current.id)consentPanel(st.pendingConsent,panel);
  else if(!current.mode)welcomePanel(current,panel);
- for(const message of current.messages)appendBubble(panel,message);
+ for(let i=0;i<current.messages.length;i++){
+  const message=current.messages[i],bubble=appendBubble(panel,message);
+  // Only the newly screened assistant reply animates; saved history never replays.
+  if(animateLatestReply&&i===current.messages.length-1&&message.role==='assistant')
+   bubble.classList.add('bubble-arrive');
+ }
+ if(st.pendingTurn?.sessionId===current.id&&st.pendingTurn.epoch===st.epoch)
+  appendThinkingBubble(panel);
  panel.scrollTop=current.mode?panel.scrollHeight:0;
 }
 async function bearer(){
@@ -288,7 +309,7 @@ async function send(){
  // Do not add failed or unreviewed user turns to saved conversation history.
  st.pendingTurn={sessionId:session.id,text,epoch};
  $('prompt').value='';$('send').disabled=true;
- st.abort=new AbortController();status('Bless is examining the evidence…');
+ st.abort=new AbortController();render();status('Bless is examining the evidence…');
  try{
   const answer=await api('/api/chat',{text,mode:session.mode,sessionId:session.id,consentGrant:session.consentGrant||null,history},st.abort.signal);
   if(st.epoch!==epoch||st.current!==session.id||st.pendingTurn?.epoch!==epoch)return;
@@ -298,14 +319,14 @@ async function send(){
    {role:'assistant',content:answer.text,mode:answer.mode,ticket:answer.speechTicket||null});
   if(session.messages.length===2)session.title=text.slice(0,48);
   st.pendingTurn=null;
-  save();render();status('Reply independently screened before display.');
+  save();render({animateLatestReply:true});status('Reply independently screened before display.');
   if(st.recoverableTurn)offerRecoverableTurn();
   if($('speak').checked&&answer.speechTicket)await speak(answer.text,answer.speechTicket);
  }catch(err){if(st.epoch===epoch){
   st.pendingTurn=null;
   if(!$('prompt').value.trim())$('prompt').value=text;
   else st.recoverableTurn={sessionId:session.id,text};
-  status(err.message);hint('No unchecked reply was shown or spoken; unsent draft preserved.');
+  render();status(err.message);hint('No unchecked reply was shown or spoken; unsent draft preserved.');
   offerRecoverableTurn();
  }}
  finally{if(st.epoch===epoch){st.abort=null;$('send').disabled=false;}}
