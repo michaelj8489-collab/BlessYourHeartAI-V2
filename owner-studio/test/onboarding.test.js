@@ -85,7 +85,7 @@ test('client wiring stops stale output and clears cached grants on downshift/rev
  assert.match(choose,/void revokeServer\(session\.id\)/);
  assert.match(choose,/if\(!await revokeServer\(session\.id\)\)return;/);
  assert.ok(choose.indexOf('delete st.consentGrants[session.id]')<choose.indexOf('const existing=st.consentGrants[session.id]'));
- assert.match(revoke,/stop\(\);\s*delete st\.consentGrants\[active\.id\]/);
+ assert.match(revoke,/stop\(\);(?:st\.recoverableTurn=null;\$\('prompt'\)\.value='';)?\s*delete st\.consentGrants\[active\.id\]/);
  assert.match(revoke,/const safeMode=isElevated\(active\.mode\)\?'WEDNESDAY':\(active\.mode\|\|'WEDNESDAY'\)/);
  assert.match(revoke,/if\(await revokeServer\(active\.id\)\)/);
  assert.match(client,/consentGrant:session\?\.consentGrant\|\|null/);
