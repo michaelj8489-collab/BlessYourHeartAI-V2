@@ -3,7 +3,7 @@ import './style.css';
 import {welcomeDisplay,requestedDay,consentReply,isDownshift} from '../lib/onboarding.js';
 import {installAgeverifTestUI} from './ageverif-test-ui.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
-const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingConsent:null,consentGrants:{},queuedSend:false,revocationPending:new Set(),revokeTasks:new Map()};
+const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingConsent:null,consentGrants:{},queuedSend:false,revocationPending:new Set(),revokeTasks:new Map(),pendingTurn:null,recoverableTurn:null};
 const status=s=>$('status').textContent=s;
 const hint=s=>$('hint').textContent=s;
 function stopAudio(){
@@ -16,6 +16,14 @@ function stopAudio(){
 }
 function stop(){
  st.epoch++;
+ if(st.pendingTurn){
+  const pending=st.pendingTurn;
+  if(st.current===pending.sessionId){
+   if(!$('prompt').value.trim())$('prompt').value=pending.text;
+   else st.recoverableTurn={sessionId:pending.sessionId,text:pending.text};
+  }
+  st.pendingTurn=null;
+ }
  if(st.abort){st.abort.abort();st.abort=null;}
  stopAudio();
  if(st.recorder&&st.recorder.state!=='inactive'){try{st.recorder.stop();}catch{}}
@@ -23,6 +31,19 @@ function stop(){
  $('mic').classList.remove('recording');
  $('send').disabled=false;
  status('Stopped. Stale replies and playback discarded.');
+}
+function offerRecoverableTurn(){
+ const old=st.recoverableTurn;
+ if(!old||st.current!==old.sessionId)return;
+ const panel=$('hint');
+ panel.textContent='Earlier draft was NOT sent. ';
+ panel.append(button('Restore unsent draft',()=>{
+  if(st.current!==old.sessionId||st.recoverableTurn!==old)return;
+  const newer=$('prompt').value;
+  $('prompt').value=newer.trim()?old.text+'\n\n'+newer:old.text;
+  st.recoverableTurn=null;
+  hint('Both drafts preserved. Edit before sending.');
+ }));
 }
 function visible(view){$('login').classList.toggle('hidden',view!=='login');$('studio').classList.toggle('hidden',view!=='studio');}
 function storageKey(){return 'bless-private-sessions:'+(st.user?.id||'none');}
@@ -61,7 +82,7 @@ function abandonSessionElevation(session){
 }
 function newSession(){
  const previous=st.sessions.find(s=>s.id===st.current);
- stop();abandonSessionElevation(previous);st.pendingConsent=null;st.queuedSend=false;
+ stop();st.recoverableTurn=null;$('prompt').value='';abandonSessionElevation(previous);st.pendingConsent=null;st.queuedSend=false;
  let intro='first';
  try{if(localStorage.getItem(welcomeKey())==='yes')intro='return';}catch{}
  st.sessions.unshift({id:uid(),title:'New conversation',mode:null,intro,consentGrant:null,messages:[]});
@@ -71,7 +92,7 @@ function newSession(){
 function selectSession(id){
  if(id===st.current)return;
  const previous=st.sessions.find(s=>s.id===st.current);
- stop();abandonSessionElevation(previous);st.pendingConsent=null;st.queuedSend=false;
+ stop();st.recoverableTurn=null;$('prompt').value='';abandonSessionElevation(previous);st.pendingConsent=null;st.queuedSend=false;
  st.current=id;render();
 }
 async function revokeServer(sessionId){
@@ -99,7 +120,7 @@ async function revokeElevated(){
  if(!isElevated(active.mode)&&!st.pendingConsent&&!st.revocationPending.has(active.id))
   return status('No elevated consent is active.');
  // Invalidate browser work immediately. The server must independently confirm.
- stop();
+ stop();st.recoverableTurn=null;$('prompt').value='';
  delete st.consentGrants[active.id];st.pendingConsent=null;st.queuedSend=false;
  const safeMode=isElevated(active.mode)?'WEDNESDAY':(active.mode||'WEDNESDAY');
  completeDay(active,safeMode);
@@ -249,10 +270,11 @@ async function send(){
  if(!st.user)return status('Please sign in');
  const text=$('prompt').value.trim();if(!text)return;
  const session=st.sessions.find(s=>s.id===st.current);if(!session)return;
- // Withdrawal is always accepted—even with a pending consent challenge.
+ // Accept revocation while generation is still running.
  if(/^(?:stop roasting me|back off|dial it down|that was too much)[.!?]*$/i.test(text)){
   $('prompt').value='';revokeElevated();return;
  }
+ if(st.pendingTurn)return status('Previous reply is still being reviewed; one send at a time.');
  if(st.pendingConsent){
   if(consentReply(text,st.pendingConsent.stage)){$('prompt').value='';void confirmPending();return;}
   if(/^(?:no|nope|never mind|wednesday)$/i.test(text)){$('prompt').value='';void chooseDay('WEDNESDAY');return;}
@@ -263,17 +285,29 @@ async function send(){
  if(!session.mode){st.queuedSend=true;status('Pick your Southern Week attitude first. Your question is saved right here.');return;}
  stop();const epoch=st.epoch;
  const history=session.messages.map(m=>({role:m.role,content:m.content})).slice(-16);
- session.messages.push({role:'user',content:text});
- if(session.messages.length===1)session.title=text.slice(0,48);
- $('prompt').value='';save();render();$('send').disabled=true;
+ // Do not add failed or unreviewed user turns to saved conversation history.
+ st.pendingTurn={sessionId:session.id,text,epoch};
+ $('prompt').value='';$('send').disabled=true;
  st.abort=new AbortController();status('Bless is examining the evidence…');
  try{
   const answer=await api('/api/chat',{text,mode:session.mode,sessionId:session.id,consentGrant:session.consentGrant||null,history},st.abort.signal);
-  if(st.epoch!==epoch)return;
-  session.messages.push({role:'assistant',content:answer.text,mode:answer.mode,ticket:answer.speechTicket||null});
+  if(st.epoch!==epoch||st.current!==session.id||st.pendingTurn?.epoch!==epoch)return;
+  if(answer?.reviewed!==true||typeof answer.text!=='string'||!answer.text.trim()||answer.mode!==session.mode)
+   throw Error('Reply could not be verified. Nothing was committed or spoken.');
+  session.messages.push({role:'user',content:text},
+   {role:'assistant',content:answer.text,mode:answer.mode,ticket:answer.speechTicket||null});
+  if(session.messages.length===2)session.title=text.slice(0,48);
+  st.pendingTurn=null;
   save();render();status('Reply independently screened before display.');
+  if(st.recoverableTurn)offerRecoverableTurn();
   if($('speak').checked&&answer.speechTicket)await speak(answer.text,answer.speechTicket);
- }catch(err){if(st.epoch===epoch){status(err.message);hint('No unchecked reply was shown or spoken.');}}
+ }catch(err){if(st.epoch===epoch){
+  st.pendingTurn=null;
+  if(!$('prompt').value.trim())$('prompt').value=text;
+  else st.recoverableTurn={sessionId:session.id,text};
+  status(err.message);hint('No unchecked reply was shown or spoken; unsent draft preserved.');
+  offerRecoverableTurn();
+ }}
  finally{if(st.epoch===epoch){st.abort=null;$('send').disabled=false;}}
 }
 async function playAudio(payload){
@@ -344,7 +378,7 @@ $('mic').addEventListener('click',mic);
 $('new').addEventListener('click',newSession);
 $('menu').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
 $('forget').addEventListener('click',()=>{
- stop();const active=st.sessions.find(s=>s.id===st.current);
+ stop();st.recoverableTurn=null;const active=st.sessions.find(s=>s.id===st.current);
  if(active){
   abandonSessionElevation(active);
   active.messages=[];active.title='New conversation';
@@ -365,7 +399,7 @@ $('logout').addEventListener('click',async()=>{
  abandonSessionElevation(active);
  if(active&&st.revocationPending.has(active.id))await revokeServer(active.id);
  await st.supa?.auth.signOut();
- st.user=null;st.sessions=[];st.consentGrants={};st.pendingConsent=null;visible('login');
+ st.user=null;st.sessions=[];st.consentGrants={};st.pendingConsent=null;st.pendingTurn=null;st.recoverableTurn=null;visible('login');
 });
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();$('loginMessage').textContent='Verifying your owner login…';
@@ -395,7 +429,7 @@ async function init(){
   st.supa.auth.onAuthStateChange((event,s)=>{
    // Token refresh or initial-session notifications must not wipe an active
    // unsaved conversation. Reinitialize only on genuine identity transition.
-   if(event==='SIGNED_OUT')queueMicrotask(()=>{ageTestUI.cancel();stop();st.user=null;st.sessions=[];st.current=null;visible('login');});
+   if(event==='SIGNED_OUT')queueMicrotask(()=>{ageTestUI.cancel();stop();st.user=null;st.sessions=[];st.current=null;st.pendingTurn=null;st.recoverableTurn=null;visible('login');});
    else if(s&&(!st.user||st.user.id!==s.user.id))queueMicrotask(()=>applyAuth(s));
   });
  }catch(err){visible('login');$('loginMessage').textContent='Configuration needed: '+err.message;$('health').textContent='Setup needed';}
