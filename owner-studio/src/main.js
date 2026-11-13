@@ -2,6 +2,7 @@ import {createClient} from '@supabase/supabase-js';
 import './style.css';
 import {welcomeDisplay,requestedDay,consentReply,isDownshift} from '../lib/onboarding.js';
 import {installAgeverifTestUI} from './ageverif-test-ui.js';
+import {renderReplyText} from './reply-format.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
 const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingConsent:null,consentGrants:{},queuedSend:false,revocationPending:new Set(),revokeTasks:new Map(),pendingTurn:null,recoverableTurn:null};
 const status=s=>$('status').textContent=s;
@@ -232,7 +233,12 @@ function appendBubble(container,message){
  const bubble=document.createElement('article');bubble.className='bubble '+message.role;
  const head=document.createElement('div');head.className='bubble-head';
  head.textContent=message.role==='user'?'YOUR ARGUMENT':'BLESS · '+(message.mode||'SUNDAY');
- const content=document.createElement('div');content.textContent=message.content;bubble.append(head,content);
+ const content=document.createElement('div');
+ if(message.role==='assistant'){
+  content.className='reply-copy';
+  renderReplyText(content,message.content);
+ }else content.textContent=message.content;
+ bubble.append(head,content);
  if(message.role==='assistant'&&message.ticket){
   const play=document.createElement('button');play.className='bubble-action';play.textContent='▶ Hear Bless';
   play.onclick=()=>speak(message.content,message.ticket);bubble.append(play);

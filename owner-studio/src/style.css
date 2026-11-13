@@ -199,3 +199,12 @@ header b{font:500 10px 'DM Sans',sans-serif;letter-spacing:.13em}
     animation:none!important;transform:none!important;opacity:1;
   }
 }
+
+
+/* Readable, safe layout for reviewed assistant prose (no HTML injection). */
+.bubble.assistant .reply-copy{white-space:normal}
+.bubble.assistant .reply-copy p{white-space:pre-wrap;margin:0 0 .8em}
+.bubble.assistant .reply-copy :is(ul,ol){margin:.3em 0 .8em;padding-left:1.35em}
+.bubble.assistant .reply-copy li{white-space:pre-wrap;margin:.18em 0}
+.bubble.assistant .reply-copy h3{font:600 1em/1.35 'Cormorant Garamond',Georgia,serif;margin:.7em 0 .3em}
+.bubble.assistant .reply-copy > :last-child{margin-bottom:0}
