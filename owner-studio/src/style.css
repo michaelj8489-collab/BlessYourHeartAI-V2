@@ -161,3 +161,41 @@ header b{font:500 10px 'DM Sans',sans-serif;letter-spacing:.13em}
     opacity:.3;
   }
 }
+
+
+/* Smooth entrance for a fully approved reply; never used for unscreened text. */
+.bubble.assistant.bubble-arrive{
+  animation:bless-reply-arrive 380ms cubic-bezier(.2,.75,.25,1) both;
+  transform-origin:left bottom;
+}
+@keyframes bless-reply-arrive{
+  from{opacity:0;transform:translateY(11px) scale(.995)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+/* Transient, local-only waiting state while the three-stage review completes. */
+.bubble.assistant.bubble-thinking{
+  border-style:dashed;
+  border-color:#c49ad15e;
+  box-shadow:0 5px 20px #05020c55,inset 0 1px 0 #ecd1fc14;
+}
+.thinking-indicator{
+  display:flex;align-items:center;gap:12px;
+  white-space:normal;color:#e3d0df;font:500 16px/1.4 'DM Sans',sans-serif;
+}
+.thinking-dots{display:inline-flex;gap:5px;align-items:center}
+.thinking-dots span{
+  display:block;width:6px;height:6px;border-radius:50%;background:#eac78a;
+  animation:bless-thinking-dot 1.3s ease-in-out infinite;
+}
+.thinking-dots span:nth-child(2){animation-delay:160ms}
+.thinking-dots span:nth-child(3){animation-delay:320ms}
+@keyframes bless-thinking-dot{
+  0%,70%,100%{opacity:.32;transform:translateY(0)}
+  35%{opacity:1;transform:translateY(-3px)}
+}
+/* Accessibility: no entrance movement or animated dots when motion is reduced. */
+@media(prefers-reduced-motion:reduce){
+  .bubble.assistant.bubble-arrive,.thinking-dots span{
+    animation:none!important;transform:none!important;opacity:1;
+  }
+}
