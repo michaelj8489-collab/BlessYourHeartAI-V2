@@ -138,7 +138,7 @@ test('a revocation during model work withholds the elevated reply before speech-
    if(u.includes('/chat/completions')){
     modelCalls++;
     const model=JSON.parse(options.body).model;
-    return {ok:true,json:async()=>({choices:[{message:{content:model.includes('safeguard')?
+    return {ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:model.includes('safeguard')?
       '{"allow":true,"category":"allowed"}':'Test reply from Bless.'}}]})};
    }
    throw Error('Unexpected provider URL: '+u);
