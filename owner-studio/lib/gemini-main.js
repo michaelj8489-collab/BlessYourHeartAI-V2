@@ -7,8 +7,8 @@ import {rateLimitDetails} from './rate-limit.js';
 
 export const GEMINI_MAIN_MODEL='gemini-3.8-flash';
 
-function unavailable(message,status=502){
- return Object.assign(new Error(message),{status});
+function unavailable(message,status=502,failureCode='MAIN_RESPONSE_REJECTED'){
+ return Object.assign(new Error(message),{status,failureCode});
 }
 
 export function selectedMainProvider(){
@@ -50,27 +50,36 @@ export async function geminiMain(messages,signal){
   }
  };
  // No explicit temperature, safetySettings, tools, or search.
- const response=await fetch(
+ let response;
+ try{response=await fetch(
   'https://generativelanguage.googleapis.com/v1beta/models/'+GEMINI_MAIN_MODEL+':generateContent',
   {method:'POST',
    headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json'},
    body:JSON.stringify(body),signal:signal||AbortSignal.timeout(45000)}
- );
+ );}
+ catch(error){
+  const timeout=error?.name==='TimeoutError'||error?.name==='AbortError'||signal?.aborted;
+  throw unavailable(timeout?'MAIN provider timed out':'MAIN provider transport failed',
+   timeout?503:502,timeout?'MAIN_TIMEOUT':'MAIN_TRANSPORT');
+ }
  if(!response.ok){
   if(response.status===429)throw Object.assign(
-   unavailable('Model provider rate limit reached',429),
+   unavailable('Model provider rate limit reached',429,'MAIN_HTTP_429'),
    {name:'ProviderRateLimitError',details:rateLimitDetails(429,response.headers)});
-  throw unavailable('Model provider unavailable');
+  throw Object.assign(unavailable('Model provider unavailable',502,
+   'MAIN_HTTP_'+String(Number.isInteger(response.status)?response.status:502)),{
+    upstreamStatus:Number.isInteger(response.status)?response.status:null
+  });
  }
  let data;
- try{data=await response.json();}catch{throw unavailable('Malformed MAIN model response');}
+ try{data=await response.json();}catch{throw unavailable('Malformed MAIN model response',502,'MAIN_MALFORMED_JSON');}
  if(data?.promptFeedback?.blockReason)
   throw unavailable('MAIN request blocked by provider');
  if(!Array.isArray(data?.candidates)||data.candidates.length!==1)
-  throw unavailable('MAIN model returned no single candidate');
+  throw unavailable('MAIN model returned no single candidate',502,'MAIN_NO_CANDIDATE');
  const candidate=data.candidates[0];
  if(candidate?.finishReason!=='STOP')
-  throw unavailable('MAIN model response incomplete or blocked');
+  throw unavailable('MAIN model response incomplete or blocked',502,'MAIN_RESPONSE_INCOMPLETE');
  const parts=candidate?.content?.parts;
  if(!Array.isArray(parts)||!parts.length)
   throw unavailable('MAIN model response missing content');
@@ -83,6 +92,6 @@ export async function geminiMain(messages,signal){
   visible.push(part.text);
  }
  const answer=visible.join('').trim();
- if(!answer)throw unavailable('Empty MAIN model response');
+ if(!answer)throw unavailable('Empty MAIN model response',502,'MAIN_EMPTY_VISIBLE');
  return answer;
 }
