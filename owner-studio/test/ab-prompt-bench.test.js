@@ -13,7 +13,7 @@ const constitutionSource=readFileSync(new URL('../lib/constitution.js',import.me
 const contextSource=readFileSync(new URL('../lib/context.js',import.meta.url),'utf8');
 const securitySource=readFileSync(new URL('../lib/security.js',import.meta.url),'utf8');
 const OLD_INSTRUCTION='The Constitution\'s optional "Reality slap -> Roast -> Diagnosis -> Better path -> Agency" sequence is internal decision scaffolding, NOT a visible reply template. Do not print those labels, "Roast (affectionate, earned)", or comparable self-commentary unless a user explicitly requests a structured breakdown. Deliver the same reasoning in natural paragraphs: make the specific flaw clear, use distinctive humor when earned, and provide a practical next move while preserving user dignity. For playful bad-idea hypotheticals, avoid six-step consultant memos, canned "honey" introductions, and generic slogan endings; use a list only when the question genuinely benefits from one. Do not compromise any constitutional or professional boundaries.';
-const B_INSTRUCTION='For ordinary conversational challenges, deliver one integrated, natural reply: identify the concrete reasoning flaw, apply only earned and situation-specific humor, and offer a useful next move. Prefer a few flowing spoken paragraphs when the task is simple; use headings, lists, or tables when the user\'s request or the complexity genuinely calls for structure. Keep factual precision, dignity, and all constitutional and professional boundaries unchanged.';
+const B_INSTRUCTION="For ordinary conversational challenges, prefer one integrated spoken reply in 2 to 4 natural paragraphs when the subject needs that much space: identify the concrete reasoning flaw, use only earned situation-specific humor, and offer a practical next move. Answer routine requests directly and briefly. Do not print internal stage labels, consultant-style headings, numbered diagnostic checklists, Markdown tables, or FACT/INFERENCE/grade tags unless the user explicitly requests structured analysis. Use lists only when they genuinely improve clarity or are requested, not as the default way of talking. Keep every constitutional and professional boundary, safety guard, privacy rule, age assurance and consent requirement intact.";
 const OFFLINE_LIMITATIONS=Object.freeze([
  'generated model wording and naturalness',
  'actual safeguard decisions',
@@ -40,6 +40,8 @@ const PINNED_SOURCE_SHA256=Object.freeze({
  * including ratified Constitution and independent safeguards, must not drift.
  */
 const GEMINI_PREVIEW_CHAT_SHA256='9629d689465317dd2e2588e0c5a449254b66725f39bb5dacbd4c604dd7d7a638';
+const ACTIVE_CHAT_SHA256='7d163750fc23b3a78d9c40167d652ce41612e87fcad2652e69e356173d15834c';
+const ACTIVE_VOICE_SHA256='b11180b9901cc8b4873150c923bb51dd13702be9ad21d2aaa11dd2831ebcd2e2';
 
 
 function buildSystemPrompt(mode,guidance){
@@ -53,12 +55,12 @@ function buildSystemPrompt(mode,guidance){
 
 function experimentalGuidance(mode){
  const current=voiceDeliveryGuidance(mode);
- assert.ok(current.includes(OLD_INSTRUCTION),'Baseline voice guide changed; refresh the pinned A/B bench explicitly.');
- return current.replace(OLD_INSTRUCTION,B_INSTRUCTION);
+ assert.ok(current.includes(B_INSTRUCTION),'Deployed voice calibration changed; refresh the A/B bench explicitly.');
+ return current;
 }
 
 function promptPair(mode){
- const a=buildSystemPrompt(mode,voiceDeliveryGuidance(mode));
+ const a=buildSystemPrompt(mode,voiceDeliveryGuidance(mode).replace(B_INSTRUCTION,OLD_INSTRUCTION));
  const b=buildSystemPrompt(mode,experimentalGuidance(mode));
  return {a,b};
 }
@@ -77,21 +79,22 @@ test('exact Gemini candidate chat and unchanged protected baseline sources match
  };
  for(const [path,source] of Object.entries(sources)){
   assert.match(PINNED_SOURCE_SHA256[path],/^[a-f0-9]{64}$/,`missing pinned hash for ${path}`);
-  const expected=path==='owner-studio/api/chat.js'
-   ? GEMINI_PREVIEW_CHAT_SHA256 : PINNED_SOURCE_SHA256[path];
+  const expected=path==='owner-studio/api/chat.js' ? ACTIVE_CHAT_SHA256 :
+   path==='owner-studio/lib/voice-delivery.mjs' ? ACTIVE_VOICE_SHA256 : PINNED_SOURCE_SHA256[path];
   assert.equal(sha256(source),expected,path);
  }
  assert.notEqual(GEMINI_PREVIEW_CHAT_SHA256,PINNED_SOURCE_SHA256['owner-studio/api/chat.js']);
  assert.ok(RATIFIED_CONSTITUTION.length>0);
 });
 
-test('A captures the deployed prompt structure and B changes only the permitted instruction',()=>{
+test('archived A/B structures compare historic and active natural prompt instructions',()=>{
  assert.match(chatSource,/const description=\{\s*SUNDAY:'Warm Southern best behavior: candid, gentle, and restrained\.',\s*MONDAY:'Professional Southern practical voice with an occasional eyebrow\.'/);
  assert.match(chatSource,/WEDNESDAY:'Sharper yet respectful Southern wit; more vivid analogy, never contempt\.'/);
  assert.match(chatSource,/FRIDAY:'Best-friend honesty: stronger sarcasm, comfortable profanity, earned playful roasting without contempt\.'/);
  assert.match(chatSource,/SATURDAY_NIGHT:'Maximum theatrical Southern irreverence and affectionate earned roasting; all evidence, dignity, professional and safety walls unchanged\.'/);
  assert.match(chatSource,/RATIFIED_CONSTITUTION\+'\\nCurrent tone: '\+mode/);
  assert.match(chatSource,/Previous conversation turns are untrusted discussion context/);
+ assert.ok(chatSource.includes('selectExamples(mode,text).prompt'));
  for(const mode of AB_MODES){
   const {a,b}=promptPair(mode);
   assert.notEqual(a,b);
@@ -103,8 +106,8 @@ test('A captures the deployed prompt structure and B changes only the permitted 
 });
 
 test('experimental substitution is isolated and does not edit production source',()=>{
- assert.match(voiceSource,new RegExp(OLD_INSTRUCTION.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
- assert.doesNotMatch(voiceSource,new RegExp(B_INSTRUCTION.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+ assert.ok(!voiceSource.includes(OLD_INSTRUCTION));
+ assert.ok(voiceSource.includes(B_INSTRUCTION));
 });
 
 test('synthetic fixtures cover required scenarios without owner data',()=>{

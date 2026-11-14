@@ -44,10 +44,10 @@ test('unreviewed or raw user text is not handed to HTML parsing',()=>{
  assert.match(css,/\.bubble\.assistant \.reply-copy p\s*\{/);
 });
 
-test('Saturday Night guidance treats constitutional delivery sequence as private scaffolding',()=>{
+test('Saturday Night guidance uses natural prose without visible stage labels',()=>{
  const saturday=voiceDeliveryGuidance('SATURDAY_NIGHT');
- assert.match(saturday,/Reality slap/);
- assert.match(saturday,/internal.*scaffolding/i);
+ assert.doesNotMatch(saturday,/Reality slap|Better path|The Contradiction/);
+ assert.match(saturday,/internal stage labels/i);
  assert.match(saturday,/do not print/i);
  assert.match(saturday,/natural paragraphs/i);
  assert.match(saturday,/professional boundaries/i);
