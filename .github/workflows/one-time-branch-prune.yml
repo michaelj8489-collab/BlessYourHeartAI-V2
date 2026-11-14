@@ -1,5 +1,5 @@
 name: One-time single-main branch cleanup
-# Re-run approved cleanup after Gemini PR #34 merge; no new branch created.
+# Re-run owner-authorized single-main cleanup after personality examples PR merges; no permanent feature branch.
 on:
   push:
     branches: [main]
