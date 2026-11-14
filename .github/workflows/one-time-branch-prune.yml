@@ -1,4 +1,5 @@
 name: One-time single-main branch cleanup
+# Re-run approved cleanup after Gemini PR #34 merge; no new branch created.
 on:
   push:
     branches: [main]
@@ -6,6 +7,7 @@ on:
       - '.github/workflows/one-time-branch-prune.yml'
 permissions:
   contents: write
+  pull-requests: read
 jobs:
   prune-non-main:
     if: github.repository == 'michaelj8489-collab/BlessYourHeartAI-V2'
