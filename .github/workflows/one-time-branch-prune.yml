@@ -1,0 +1,50 @@
+name: One-time single-main branch cleanup
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/one-time-branch-prune.yml'
+permissions:
+  contents: write
+jobs:
+  prune-non-main:
+    if: github.repository == 'michaelj8489-collab/BlessYourHeartAI-V2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Remove obsolete branch refs after protected main consolidation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          test "$repo" = 'michaelj8489-collab/BlessYourHeartAI-V2'
+          test "$GITHUB_REF" = 'refs/heads/main'
+          # All draft pull requests were explicitly closed and the live app is now on main.
+          open_count="$(gh api "repos/$repo/pulls?state=open&per_page=100" --jq 'length')"
+          if [ "$open_count" != '0' ]; then
+            echo "Refusing cleanup: $open_count open PR(s)" >&2
+            exit 1
+          fi
+          branches="$(gh api --paginate "repos/$repo/branches?per_page=100" --jq '.[].name')"
+          mapfile -t names < <(printf '%s\n' "$branches" | sed '/^$/d')
+          count="${#names[@]}"
+          if [ "$count" -lt 2 ] || [ "$count" -gt 50 ]; then
+            echo "Unexpected branch inventory: $count; refusing cleanup" >&2
+            exit 1
+          fi
+          printf 'Pruning %s non-main branches in %s\n' "$((count - 1))" "$repo"
+          for branch in "${names[@]}"; do
+            if [ "$branch" = 'main' ]; then
+              continue
+            fi
+            echo "Delete refs/heads/$branch"
+            gh api --method DELETE "repos/$repo/git/refs/heads/$branch" >/dev/null
+          done
+          remaining="$(gh api "repos/$repo/branches?per_page=100" --jq '.[].name')"
+          if [ "$remaining" != 'main' ]; then
+            echo "Cleanup incomplete; remaining branches:" >&2
+            printf '%s\n' "$remaining" >&2
+            exit 1
+          fi
+          echo 'Exactly one Git branch remains: main'
