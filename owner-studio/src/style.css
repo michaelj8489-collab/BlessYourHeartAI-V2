@@ -1,0 +1,210 @@
+@import url('https://fonts.googleapis.com/css2?family=Castoro+Titling&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+:root{font-family:'DM Sans',system-ui,sans-serif;background:#090610;color:#f7e9da}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer}#root{display:flex;height:100dvh;overflow:hidden}
+.sidebar{width:270px;flex-shrink:0;background:#09060e;border-right:1px solid #3b2150;padding:24px 16px;display:flex;flex-direction:column;gap:18px}.brand{display:flex;gap:12px;align-items:center;padding:8px 9px 15px}.brand-mark{height:46px;width:46px;background:#4a196f;color:#ffe0a8;font-size:27px;border-radius:13px;display:grid;place-items:center}.brand strong{font:700 28px 'Playfair Display',serif}.brand small{display:block;letter-spacing:2.1px;color:#e9bc76;font-size:9px}.new{padding:13px;text-align:left;color:#f5e7cf;background:#210e30;border:1px solid #5b3272;border-radius:10px}.side-caption{padding:5px 10px;color:#b79cc3;letter-spacing:1.4px;font-size:10px}.sessions{flex:1;overflow:auto}.session{display:block;width:100%;text-align:left;background:none;border:none;color:#f3e0d2;padding:11px;border-radius:9px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.session.active,.session:hover{background:#261238;color:#fbe1a0}.sidebar footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 7px 0;border-top:1px solid #573460;color:#b5a1bc;font-size:11px}.sidebar footer button{border:0;background:none;color:#f2c67b}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 0,#210d37,#0b0712 55%)}header{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:15px;border-bottom:1px solid #4f2a63;padding:0 27px;letter-spacing:1.4px;font-size:10px;color:#f6dbaa}header b{font-weight:500;color:#b1a1bb}.header-actions{display:flex;gap:13px;align-items:center}.pill{font-size:11px;border:1px solid #7f5099;border-radius:50px;padding:8px 12px;letter-spacing:0;color:#ffd78b}.stop{padding:10px 14px;background:#6f2634;color:#fff;border:1px solid #b6475b;border-radius:9px;font-weight:700}.menu{display:none;background:none;border:0;color:#fff;font-size:24px}.hidden{display:none!important}
+.login{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;padding:30px}.login article{max-width:490px;background:#1b0e28;border:1px solid #5d3570;border-radius:20px;padding:34px;box-shadow:0 22px 80px #0004}.seal{width:60px;height:60px;border-radius:16px;display:grid;place-items:center;background:#f8c771;color:#190a25;font:700 30px 'Playfair Display',serif}h1{font-family:'Playfair Display',Georgia,serif;font-weight:600;line-height:1.17}.login h1{font-size:38px}.login p{line-height:1.6;color:#dbc9d6}.login label{display:block;color:#f7cd82;margin-top:22px;margin-bottom:8px;font-size:12px}.login input{display:block;width:100%;background:#0e0716;border:1px solid #734486;border-radius:10px;padding:13px;color:#fff;margin-bottom:14px}.primary{border:none;background:#f3bf6c;color:#261124;padding:12px 20px;border-radius:10px;font-weight:700}.primary:hover{background:#ffe09b}.notice{font-size:13px}.footnote{font-size:11px!important;color:#c9b3cf!important}
+.studio{flex:1;display:flex;flex-direction:column;min-height:0;max-width:1100px;width:100%;margin:0 auto;padding:0 32px}.welcome{text-align:center;padding:32px 0 22px}.eyebrow{color:#f5cc7e;font-size:10px;letter-spacing:2.5px}.welcome h1{font-size:clamp(29px,4vw,44px);margin:12px 0}.welcome p{font-size:14px;color:#cfbbd2}.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:14px;border-bottom:1px solid #5c346c;padding:0 0 16px;color:#e9c8dc;font-size:12px}.toolbar select{margin-left:6px;background:#282a36;color:#f8deba;padding:8px;border:1px solid #734a8d;border-radius:8px}.check{display:flex;align-items:center;gap:6px}.check input{accent-color:#f3bf6c}.quiet{border:0;background:transparent;text-decoration:underline;color:#dcc0df;font-size:12px}
+.messages{flex:1;overflow:auto;min-height:40px;display:flex;flex-direction:column;gap:17px;padding:20px 2px}.bubble{max-width:90%;padding:17px 19px;border:1px solid #603a70;border-radius:15px;background:#282a36;align-self:flex-start;line-height:1.58;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.bubble.user{align-self:flex-end;background:#341b3a;border-color:#8c507d}.bubble-head{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:#f1c573;margin-bottom:10px}.bubble.user .bubble-head{color:#d6a5fb}.bubble-action{background:none;border:1px solid #795591;color:#f2cb84;border-radius:7px;padding:5px 10px;margin-top:10px;font-size:11px}
+.composer{flex:none;background:#190c26;border:1px solid #6c3c81;border-radius:16px;padding:12px;margin-bottom:18px}.composer p{margin:0 4px 8px;font-size:11px;color:#ceb4d0}.composer-row{display:flex;align-items:end;gap:10px}.composer textarea{flex:1;resize:none;border:0;background:none;color:#fff;outline:0;padding:9px 3px;max-height:160px;min-width:10px}.composer textarea::placeholder{color:#b3a0c5}.mic{width:43px;height:43px;border-radius:50%;flex:none;background:#4f226a;border:1px solid #8254a0;color:#ffe3ad}.mic.recording{background:#a73142;animation:pulse 1s infinite}.composer-foot{display:flex;justify-content:space-between;gap:9px;padding:9px 6px 0;color:#ba9fc2;font-size:10px}@keyframes pulse{50%{box-shadow:0 0 0 8px #a7314244}}@media(max-width:850px){.sidebar{position:absolute;z-index:9;height:100%;left:-274px;transition:left .2s}.sidebar.open{left:0}.menu{display:inline-block}header{padding:0 14px}.studio{padding:0 15px}.welcome{padding:15px 0}.toolbar{gap:8px}.toolbar select{max-width:190px}.pill{display:none}.bubble{max-width:97%}.composer-foot span:last-child{display:none}}
+
+/* Approved Bless wordmark palette: luminous amethyst, warm gold, black velvet. */
+:root{color-scheme:dark}
+.sidebar{background:linear-gradient(180deg,#12091c,#09060e);box-shadow:inset -1px 0 #6f32823d}
+.main{background:radial-gradient(circle at 56% -8%,#3e115a 0,transparent 42%),radial-gradient(circle at 80% 100%,#24142d 0,transparent 35%),#09050e}
+.brand-mark,.seal{background:linear-gradient(135deg,#fce3a6,#a955ef 62%,#4b1977);color:#fff5d7;box-shadow:0 0 0 1px #d99bf05c,0 0 28px #9d3ee04a}
+.brand strong{color:#ffdfaa;text-shadow:0 0 12px #d59c5344}
+.login article,.composer{box-shadow:0 18px 65px #0008,0 0 32px #9836ca20}
+.welcome{padding:23px 0 19px}
+.welcome-subtitle{font-size:10px!important;letter-spacing:.19em;color:#cbaad9!important}
+.primary{background:linear-gradient(135deg,#ffe6aa,#efb762);box-shadow:0 0 18px #eab35233}
+.primary:hover{background:linear-gradient(135deg,#fff2cb,#ffca7b)}
+.session.active,.session:hover{background:linear-gradient(90deg,#43205b,#241333)}
+.bubble{box-shadow:inset 0 1px #dcb9eb13}
+.bubble.user{background:linear-gradient(145deg,#3b194e,#311a3f);border-color:#9662ae}
+.bubble.assistant{border-left:2px solid #e9bb70}
+.new{border-color:#72458c;background:linear-gradient(110deg,#281336,#170e21)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #d79cf7;outline-offset:3px}
+
+@media(prefers-reduced-motion:reduce){.mic.recording{animation:none}}
+
+/* Exact owner-approved artwork, kept local to the studio build. */
+.brand-mark{display:block;width:57px;height:57px;flex:none;object-fit:contain;background:#08040d;border:1px solid #714087;box-shadow:0 0 18px #b149f04c}
+.login-logo,.welcome-logo{display:block;height:auto;mix-blend-mode:screen;filter:drop-shadow(0 0 18px #a445cd59)}
+.login-logo{width:min(250px,80vw);margin:-23px auto -14px}
+.welcome{padding:0 0 11px}
+.welcome-logo{width:min(265px,80vw);margin:-26px auto -18px}
+@media(max-width:850px){.welcome-logo{width:205px;margin:-18px auto -10px}.login-logo{width:210px;margin:-15px auto -10px}}
+
+/* Owner-approved parlor polish. Visual changes only: no API, auth or history logic. */
+:root{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;line-height:1.42}
+body{background:#090511}
+.sidebar{width:288px;padding:25px 16px 17px;gap:20px;background:linear-gradient(162deg,#1b0b2a 0%,#0d0616 56%,#12071c 100%)}
+.brand{padding:7px 9px 17px;border-bottom:1px solid #9c6a9740}
+.brand strong{font-family:'Playfair Display',Georgia,serif;font-size:29px}
+.brand small{font-family:'Castoro Titling',Georgia,serif;font-size:10px;letter-spacing:1.4px}
+.new{font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;font-weight:600;padding:12px 15px;border:1px solid #a46fc06b;border-radius:16px;box-shadow:inset 0 1px 0 #dfb0fc12,0 0 18px #9639bc12;transition:background .18s,border-color .18s}
+.new:hover{background:#3b1c4c;border-color:#d8a2ed}
+.side-caption{display:flex;align-items:center;gap:11px;padding:5px 10px 8px;font:400 15px/1.3 'Castoro Titling',Georgia,serif;color:#e9bf82;letter-spacing:1.7px}
+.side-caption::before{content:'✦';font-family:Georgia,serif;font-size:13px;color:#a967c8}
+.side-caption::after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#ca9b8a70,transparent)}
+.sessions{padding:0 1px;scrollbar-color:#6d3a83 transparent}
+.session{font:600 19px/1.2 'Cormorant Garamond',Georgia,serif;color:#f5e5e6;border-radius:13px;padding:12px 14px;margin:2px 0 5px;border:1px solid transparent;letter-spacing:.06px;transition:background .18s,border-color .18s}
+.session:hover,.session.active{background:linear-gradient(90deg,#4d2264b8,#251230c9);color:#ffdfa4;border-color:#c68dc350;box-shadow:inset 3px 0 #e6ad76,0 0 20px #9537a422}
+.sidebar footer{font-family:'DM Sans',sans-serif;font-size:11px}
+header{background:linear-gradient(90deg,#13081ddc,#260c31b0,#13071bdb);border-bottom:1px solid #b879b44c;font:500 12px 'Castoro Titling',Georgia,serif;letter-spacing:1px;min-height:66px}
+header b{font:500 10px 'DM Sans',sans-serif;letter-spacing:.13em}
+.pill{font:600 13px 'Cormorant Garamond',serif;padding:7px 13px}
+.stop{font:700 11px 'DM Sans',sans-serif}
+.main{background:radial-gradient(ellipse at 51% 50%,#34113b 0%,#17091f 47%,#090511 85%)}
+.studio{position:relative;isolation:isolate;max-width:1250px;padding:0 30px}
+.studio::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('/bless-logo-transparent.webp') center 51% / min(109%,1170px) auto no-repeat;opacity:.64;filter:drop-shadow(0 0 25px #b75dd255) blur(.35px);-webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 51%,#000 36%,#000c 64%,transparent 98%);mask-image:radial-gradient(ellipse 72% 70% at 50% 51%,#000 36%,#000c 64%,transparent 98%)}
+.studio::after{content:'';position:absolute;inset:15% 5% 12%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#812baf12,transparent 67%);filter:blur(35px)}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.welcome{flex:none;padding:17px 0 9px}
+.welcome-motto{display:flex;align-items:center;justify-content:center;gap:15px;color:#edc58b;font:400 15px 'Castoro Titling',Georgia,serif;letter-spacing:.065em;text-shadow:0 0 18px #af68ab8c}
+.motto-sparkle{font:400 16px Georgia,serif;color:#b878db;text-shadow:0 0 16px #b46cef}
+.toolbar{flex:none;justify-content:center;gap:8px 12px;padding:10px 10px 14px;border-bottom:1px solid #b987ad34;background:linear-gradient(90deg,transparent,#461b553a 18%,#461b553a 82%,transparent);font:600 18px 'Cormorant Garamond',Georgia,serif;color:#f1d5e3}
+.toolbar select{font:600 16px 'Cormorant Garamond',Georgia,serif;background:#261131bd;border:1px solid #aa75b065;padding:6px 10px;border-radius:12px;max-width:270px}
+.check{gap:8px;padding:6px 10px;border:1px solid #a567ab36;border-radius:999px;background:#2c113c70}
+.check input{width:15px;height:15px}
+.quiet{font:600 17px 'Cormorant Garamond',Georgia,serif;text-underline-offset:4px;padding:5px}
+.messages{gap:20px;padding:22px clamp(4px,2vw,22px);scrollbar-color:#704186 transparent}
+.bubble{position:relative;z-index:0;max-width:min(84%,900px);padding:20px 24px;border:1px solid #c39cd12b;border-radius:24px;background:radial-gradient(ellipse at 25% 10%,#492657bc 0%,#25112dba 63%,#210d29a3 100%);box-shadow:0 9px 30px #05020c85,0 0 27px #9a3ca625,inset 0 1px 0 #ecd1fc1c;backdrop-filter:blur(16px) saturate(125%);-webkit-backdrop-filter:blur(16px) saturate(125%);color:#fff0e5;font:500 21px/1.42 'Cormorant Garamond',Georgia,serif}
+.bubble::before{content:'';position:absolute;z-index:-1;inset:4px -6px -4px;pointer-events:none;border-radius:28px;box-shadow:0 0 23px #b56dd129;filter:blur(9px)}
+.bubble.assistant{border-left:1px solid #e8bf6a69}
+.bubble.user{background:radial-gradient(ellipse at 25% 10%,#57245cbb,#331733b5 75%);border-color:#bc7fb53c}
+.bubble-head{font:400 12px 'Castoro Titling',Georgia,serif;letter-spacing:1.2px;margin-bottom:9px}
+.bubble-action{font:500 16px 'Cormorant Garamond',Georgia,serif;padding:6px 14px;border-radius:99px}
+.composer{position:relative;flex:none;border:1px solid #d29bd240;background:linear-gradient(115deg,#2a1239d9,#1d0c2ee0 62%,#34143cda);border-radius:23px;padding:17px 20px;margin-bottom:18px;box-shadow:0 7px 32px #0006,0 0 31px #ae5dc627;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.composer p{font:500 13px/1.5 'DM Sans',sans-serif;color:#d5bdde}
+.composer textarea{font:500 22px/1.4 'Cormorant Garamond',Georgia,serif;min-height:53px}
+.composer textarea::placeholder{color:#cbb0d0}
+.composer-foot{font:500 11px 'DM Sans',sans-serif;color:#c8b0d1}
+.primary{font:600 19px 'Cormorant Garamond',Georgia,serif;padding:12px 20px}
+.mic{width:47px;height:47px}
+.login article{background:#1c0b2cd9;border:1px solid #bb7cc14b;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.login h1{font:600 42px/1.1 'Cormorant Garamond',Georgia,serif}
+.login p{font:500 19px/1.4 'Cormorant Garamond',Georgia,serif}
+.login label{font:500 14px 'DM Sans',sans-serif}
+.login input{font:500 17px 'DM Sans',sans-serif}
+.login .footnote{font:400 12px/1.4 'DM Sans',sans-serif!important}
+.login-logo{-webkit-mask-image:radial-gradient(ellipse 70% 65% at 50% 50%,#000 48%,transparent 100%);mask-image:radial-gradient(ellipse 70% 65% at 50% 50%,#000 48%,transparent 100%)}
+@media(max-width:850px){.sidebar{left:-292px}.studio{padding:0 13px}.studio::before{background-size:min(123%,900px);opacity:.36;background-position:center 43%}.welcome{padding:11px 0 7px}.welcome-motto{gap:7px;font-size:11px;letter-spacing:.025em}.toolbar{font-size:16px;gap:6px}.toolbar select{font-size:15px;max-width:180px}.messages{padding:17px 2px}.bubble{max-width:96%;font-size:19px;padding:17px 18px}.composer{padding:12px 13px;margin-bottom:9px}.composer textarea{font-size:20px}.composer p{font-size:11px}}
+@media(prefers-reduced-transparency:reduce){.bubble,.composer,.login article{backdrop-filter:none;-webkit-backdrop-filter:none;background:#291337eb}}
+@media(prefers-reduced-motion:reduce){.session,.new{transition:none}}
+
+/* Owner-approved first-run / returning Southern Week welcomes. */
+.welcome-card{max-width:min(98%,960px);margin:0 auto;white-space:normal}
+.welcome-copy{white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere}
+.welcome-note{font:400 13px/1.5 'DM Sans',sans-serif;color:#d7c1dd;margin-top:14px}
+.day-choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}
+.day-choices .quiet,.welcome-card>.quiet{
+ font:600 16px/1.2 'Cormorant Garamond',Georgia,serif;
+ padding:9px 14px;border:1px solid #c39cd160;border-radius:999px;
+ background:#321840d6;color:#ffe7d5;text-decoration:none;cursor:pointer
+}
+.day-choices .quiet:hover:not(:disabled),.welcome-card>.quiet:hover{border-color:#e8bf6a;background:#4d2760}
+.day-choices .quiet:disabled{opacity:.55;cursor:not-allowed}
+.welcome-card>.quiet{margin-top:12px}
+@media(max-width:850px){.welcome-card{max-width:100%}.day-choices .quiet{font-size:15px}}
+
+/* Owner-requested readability polish: keep the artwork, quiet it beneath text. */
+/* Opaque base colors make the content legible even without backdrop-filter. */
+.bubble{
+  background:linear-gradient(150deg,rgba(38,15,48,.97),rgba(18,8,28,.97));
+  backdrop-filter:blur(28px) saturate(110%);
+  -webkit-backdrop-filter:blur(28px) saturate(110%);
+}
+.bubble.user{
+  background:linear-gradient(145deg,rgba(50,20,57,.97),rgba(25,10,34,.97));
+}
+.bubble.welcome-card{
+  background:linear-gradient(152deg,rgba(37,14,47,.98),rgba(17,8,27,.98));
+  backdrop-filter:blur(32px) saturate(105%);
+  -webkit-backdrop-filter:blur(32px) saturate(105%);
+}
+.composer{
+  background:linear-gradient(115deg,rgba(34,13,46,.97),rgba(21,9,33,.98) 65%,rgba(37,13,44,.97));
+  backdrop-filter:blur(24px) saturate(108%);
+  -webkit-backdrop-filter:blur(24px) saturate(108%);
+}
+@media(max-width:850px){
+  .bubble,.bubble.welcome-card{backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+  .composer{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+}
+@media(prefers-reduced-transparency:reduce){
+  .bubble,.bubble.user,.bubble.welcome-card,.composer{
+    background:#160b21;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}
+
+/* Owner-requested full-canvas logo placement. The readable cards stay untouched. */
+/* Desktop: span the main stage between the sidebar and the right viewport edge,
+   from beneath the 66px header to the bottom alongside the Sign out footer. */
+.studio::before{
+  position:fixed;
+  inset:66px 0 0 288px;
+  background-position:center;
+  background-size:100% 100%;
+  opacity:.6;
+  -webkit-mask-image:none;
+  mask-image:none;
+}
+/* Narrow screens: keep the logo's proportions and lower its visual weight. */
+@media(max-width:850px){
+  .studio::before{
+    inset:66px 0 0 0;
+    background-position:center;
+    background-size:cover;
+    opacity:.3;
+  }
+}
+
+
+/* Smooth entrance for a fully approved reply; never used for unscreened text. */
+.bubble.assistant.bubble-arrive{
+  animation:bless-reply-arrive 380ms cubic-bezier(.2,.75,.25,1) both;
+  transform-origin:left bottom;
+}
+@keyframes bless-reply-arrive{
+  from{opacity:0;transform:translateY(11px) scale(.995)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+/* Transient, local-only waiting state while the three-stage review completes. */
+.bubble.assistant.bubble-thinking{
+  border-style:dashed;
+  border-color:#c49ad15e;
+  box-shadow:0 5px 20px #05020c55,inset 0 1px 0 #ecd1fc14;
+}
+.thinking-indicator{
+  display:flex;align-items:center;gap:12px;
+  white-space:normal;color:#e3d0df;font:500 16px/1.4 'DM Sans',sans-serif;
+}
+.thinking-dots{display:inline-flex;gap:5px;align-items:center}
+.thinking-dots span{
+  display:block;width:6px;height:6px;border-radius:50%;background:#eac78a;
+  animation:bless-thinking-dot 1.3s ease-in-out infinite;
+}
+.thinking-dots span:nth-child(2){animation-delay:160ms}
+.thinking-dots span:nth-child(3){animation-delay:320ms}
+@keyframes bless-thinking-dot{
+  0%,70%,100%{opacity:.32;transform:translateY(0)}
+  35%{opacity:1;transform:translateY(-3px)}
+}
+/* Accessibility: no entrance movement or animated dots when motion is reduced. */
+@media(prefers-reduced-motion:reduce){
+  .bubble.assistant.bubble-arrive,.thinking-dots span{
+    animation:none!important;transform:none!important;opacity:1;
+  }
+}
+
+
+/* Readable, safe layout for reviewed assistant prose (no HTML injection). */
+.bubble.assistant .reply-copy{white-space:normal}
+.bubble.assistant .reply-copy p{white-space:pre-wrap;margin:0 0 .8em}
+.bubble.assistant .reply-copy :is(ul,ol){margin:.3em 0 .8em;padding-left:1.35em}
+.bubble.assistant .reply-copy li{white-space:pre-wrap;margin:.18em 0}
+.bubble.assistant .reply-copy h3{font:600 1em/1.35 'Cormorant Garamond',Georgia,serif;margin:.7em 0 .3em}
+.bubble.assistant .reply-copy > :last-child{margin-bottom:0}

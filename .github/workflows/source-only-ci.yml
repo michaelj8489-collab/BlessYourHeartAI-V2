@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - draft/clean-room-v2-baseline
+      - draft/owner-five-tone-launch-security-2026-11-10
       - fix/argon-audit-repairs-2026-11-08
       - draft/integrated-constitution-owner-review-2026-11-08
       - draft/argon-followup-principles-2026-11-08
@@ -62,6 +63,10 @@ jobs:
         run: npm run audit:imports
       - name: Compare two repeatable offline packages (G02 partial only)
         run: npm run audit:package-repeatability
+      - name: Parse isolated owner-studio JS and test fail-closed authentication and voice gates
+        run: |
+          find owner-studio -name '*.js' -type f -print0 | xargs -0 -n1 node --check
+          node --test owner-studio/test/*.test.js
       - name: Verify isolated checkout and fail-closed tests
         run: npm test
       - name: Exercise fresh V2 conversation workbench (synthetic only)
