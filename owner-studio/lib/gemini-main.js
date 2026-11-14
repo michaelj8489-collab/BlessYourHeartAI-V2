@@ -7,6 +7,15 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {rateLimitDetails} from './rate-limit.js';
 
 export const GEMINI_MAIN_MODEL='gemini-3.8-flash';
+const ALLOWED_GEMINI_MAIN_MODELS=new Set([GEMINI_MAIN_MODEL,'gemini-4-hydrogen']);
+
+// A deployment may select only explicitly reviewed Gemini MAIN models.
+export function selectedGeminiMainModel(){
+ const model=process.env.GEMINI_MAIN_MODEL??GEMINI_MAIN_MODEL;
+ if(!ALLOWED_GEMINI_MAIN_MODELS.has(model))
+  throw unavailable('Gemini MAIN model configuration is invalid',503);
+ return model;
+}
 
 function unavailable(message,status=502,failureCode='MAIN_RESPONSE_REJECTED'){
  return Object.assign(new Error(message),{status,failureCode});
@@ -20,6 +29,7 @@ export function selectedMainProvider(){
 }
 
 export function requireGeminiMainKey(){
+ selectedGeminiMainModel(); // validate at CONFIG, before INPUT and MAIN calls
  if(!process.env.GEMINI_API_KEY)
   throw unavailable('Gemini MAIN provider credentials are missing',503);
 }
@@ -31,6 +41,7 @@ export function requireGeminiMainKey(){
  */
 export async function geminiMain(messages,signal){
  requireGeminiMainKey();
+ const model=selectedGeminiMainModel();
  if(!Array.isArray(messages)||messages.length<2||
     messages[0]?.role!=='system'||typeof messages[0].content!=='string'||
     !messages[0].content.trim())throw unavailable('Invalid MAIN messages');
@@ -62,7 +73,7 @@ export async function geminiMain(messages,signal){
  const started=performance.now();
  for(let attempt=0;attempt<2;attempt++){
   try{response=await fetch(
-   'https://generativelanguage.googleapis.com/v1beta/models/'+GEMINI_MAIN_MODEL+':generateContent',
+   'https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',
    {method:'POST',
     headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json'},
     body:JSON.stringify(body),signal:requestSignal}

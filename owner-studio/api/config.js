@@ -1,6 +1,12 @@
 import {json,fail} from '../lib/security.js';
+import {selectedGeminiMainModel} from '../lib/gemini-main.js';
 export default function handler(req,res){
  if(req.method!=='GET')return fail(res,405,'Method not allowed');
+ const useGemini=process.env.MAIN_PROVIDER==='gemini';
+ let model;
+ try{model=useGemini?selectedGeminiMainModel():
+  process.env.GROQ_MODEL||'openai/gpt-oss-120b';}
+ catch{return fail(res,503,'MAIN model configuration invalid');}
  return json(res,200,{
   supabaseUrl:process.env.SUPABASE_URL||'',
   supabasePublishableKey:process.env.SUPABASE_PUBLISHABLE_KEY||'',
@@ -12,9 +18,8 @@ export default function handler(req,res){
   highTonesEnabled:false,
   ageverifMode:process.env.AGEVERIF_ENV==='test'?'TEST':
     process.env.AGEVERIF_ENV==='live'&&process.env.AGEVERIF_LIVE_WRITE_ENABLED==='true'?'LIVE':'OFF',
-  mainProvider:process.env.MAIN_PROVIDER==='gemini'?'gemini':'groq',
-  model:process.env.MAIN_PROVIDER==='gemini'?'gemini-3.8-flash':
-    process.env.GROQ_MODEL||'openai/gpt-oss-120b',
+  mainProvider:useGemini?'gemini':'groq',
+  model,
   baseline:'V2 production HALT_ALL preserved'
  });
 }
