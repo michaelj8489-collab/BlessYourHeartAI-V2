@@ -274,3 +274,45 @@ test('live chat OUTPUT network failure reports safe stage and withholds Gemini r
   assert.doesNotMatch(JSON.stringify({body:res.body,logs}),new RegExp(marker));
  }finally{console.warn=before;restore();}
 });
+
+test('a fast HTTP 503 retries MAIN once, then follows the original Groq OUTPUT gate',async()=>{
+ const m=integratedFetch();let geminiCalls=0;
+ const mock=async(url,opt)=>{
+  if(String(url)===GEMINI_URL&&geminiCalls++===0)
+   return {ok:false,status:503,headers:new Headers()};
+  return m.fetchMock(url,opt);
+ };
+ const restore=withMockEnv(ownerEnv,mock);
+ try{
+  const res=response();await chat(request(),res);
+  assert.equal(geminiCalls,2);
+  assert.equal(res.statusCode,200);
+  assert.equal(res.body.reviewed,true);
+  assert.equal(res.body.text,'Gemini test reply.');
+  assert.equal(typeof res.body.speechTicket,'string');
+  assert.deepEqual(m.calls.map(c=>c.stage),['INPUT','MAIN','OUTPUT']);
+ }finally{restore();}
+});
+
+test('repeated HTTP 503 stops after one retry, fails closed, and issues no speech ticket',async()=>{
+ const m=integratedFetch();let geminiCalls=0;
+ const mock=async(url,opt)=>{
+  if(String(url)===GEMINI_URL){geminiCalls++;
+   return {ok:false,status:503,headers:new Headers()};
+  }
+  return m.fetchMock(url,opt);
+ };
+ const restore=withMockEnv(ownerEnv,mock),priorWarn=console.warn,logs=[];
+ console.warn=(...args)=>logs.push(args.join(' '));
+ try{
+  const res=response();await chat(request(),res);
+  assert.equal(geminiCalls,2);
+  assert.equal(res.statusCode,502);
+  assert.equal(res.body.stage,'MAIN');
+  assert.equal(res.body.code,'MAIN_HTTP_503');
+  assert.equal(res.body.text,undefined);
+  assert.equal(res.body.speechTicket,undefined);
+  assert.deepEqual(m.calls.map(c=>c.stage),['INPUT']);
+  assert.ok(logs.some(line=>line.includes('"upstreamStatus":503')));
+ }finally{console.warn=priorWarn;restore();}
+});
