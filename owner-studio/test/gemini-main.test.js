@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import chat from '../api/chat.js';
+import chat,{classifyChatFailure} from '../api/chat.js';
 import {geminiMain,selectedMainProvider,GEMINI_MAIN_MODEL} from '../lib/gemini-main.js';
 
 const GEMINI_URL='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
@@ -186,4 +186,91 @@ test('Owner live gate OFF prevents all Gemini or Groq provider calls',async()=>{
  try{const res=response();await chat(request(),res);assert.equal(res.statusCode,503);
   assert.deepEqual(m.calls,[]);
  }finally{restore();}
+});
+
+
+test('failure classifications are allowlisted, stage-scoped and contain no exception text',()=>{
+ const sensitive=new TypeError('Never log a prompt, user address, or API key');
+ const d=classifyChatFailure(sensitive,'MAIN');
+ assert.deepEqual(d,{stage:'MAIN',code:'UPSTREAM_TRANSPORT',status:502,upstreamStatus:null});
+ assert.doesNotMatch(JSON.stringify(d),/Never log|user address|API key/);
+ const timeout=Object.assign(new Error('secret details'),{name:'TimeoutError'});
+ assert.equal(classifyChatFailure(timeout,'INPUT').status,503);
+ assert.equal(classifyChatFailure(timeout,'INPUT').code,'UPSTREAM_TIMEOUT');
+ assert.equal(classifyChatFailure(new Error('unknown'),'OUTPUT').stage,'OUTPUT');
+ assert.equal(classifyChatFailure(new Error('unknown'),'OUTPUT').code,'UNCLASSIFIED');
+ assert.equal(classifyChatFailure(new Error('unknown'),'not-a-stage').stage,'UNKNOWN');
+ const madeUp=Object.assign(new Error('secret'),{status:502,failureCode:'LEAK-SECRET'});
+ assert.equal(classifyChatFailure(madeUp,'MAIN').code,'UPSTREAM_REJECTED');
+ const http=Object.assign(new Error('raw provider payload'),{status:502,
+  failureCode:'MAIN_HTTP_403',upstreamStatus:403});
+ assert.equal(classifyChatFailure(http,'MAIN').code,'MAIN_HTTP_403');
+ assert.equal(classifyChatFailure(http,'MAIN').upstreamStatus,403);
+});
+test('Gemini thought-only, malformed success JSON, timeout and network errors fail closed',async()=>{
+ const messages=[{role:'system',content:'system'},{role:'user',content:'fictional test'}];
+ const cases=[
+  {fetch:async()=>ok({candidates:[{finishReason:'STOP',content:{parts:[
+    {thought:true,text:'private thought'}
+   ]}}]}),status:502,code:'MAIN_EMPTY_VISIBLE'},
+  {fetch:async()=>({ok:true,status:200,json:async()=>{throw new SyntaxError('invalid JSON');}}),
+   status:502,code:'MAIN_MALFORMED_JSON'},
+  {fetch:async()=>{throw Object.assign(new Error('socket expired'),{name:'TimeoutError'});},
+   status:503,code:'MAIN_TIMEOUT'},
+  {fetch:async()=>{throw new TypeError('secret transport endpoint');},
+   status:502,code:'MAIN_TRANSPORT'},
+  {fetch:async()=>({ok:false,status:403,headers:new Headers()}),
+   status:502,code:'MAIN_HTTP_403'}
+ ];
+ for(const item of cases){
+  const restore=withMockEnv({GEMINI_API_KEY:'fake'},item.fetch);
+  try{await assert.rejects(()=>geminiMain(messages),e=>
+    e.status===item.status&&e.failureCode===item.code);}
+  finally{restore();}
+ }
+});
+test('live chat MAIN transport failure reports safe stage and never releases output or ticket',async()=>{
+ const m=integratedFetch();
+ const marker='VERY_PRIVATE_TEST_MARKER';
+ const fetchMock=async(url,opt)=>{
+  if(String(url)===GEMINI_URL)throw new TypeError(marker);
+  return m.fetchMock(url,opt);
+ };
+ const restore=withMockEnv(ownerEnv,fetchMock);
+ const before=console.warn,logs=[];
+ console.warn=(...args)=>logs.push(args.join(' '));
+ try{
+  const res=response();await chat(request(),res);
+  assert.equal(res.statusCode,502);
+  assert.equal(res.body.stage,'MAIN');
+  assert.equal(res.body.code,'MAIN_TRANSPORT');
+  assert.match(res.body.error,/MAIN: MAIN_TRANSPORT/);
+  assert.equal(res.body.text,undefined);
+  assert.equal(res.body.speechTicket,undefined);
+  assert.deepEqual(m.calls.map(c=>c.stage),['INPUT']);
+  assert.ok(logs.some(line=>line.includes('"stage":"MAIN"')));
+  assert.doesNotMatch(JSON.stringify({body:res.body,logs}),new RegExp(marker));
+ }finally{console.warn=before;restore();}
+});
+test('live chat OUTPUT network failure reports safe stage and withholds Gemini reply',async()=>{
+ const m=integratedFetch(),marker='PRIVATE_GROQ_OUTPUT_MARKER';
+ const fetchMock=async(url,opt)=>{
+  if(String(url)===GROQ_URL){
+   const stage=/STAGE: (INPUT|OUTPUT)/.exec(JSON.parse(opt.body).messages[1].content)?.[1];
+   if(stage==='OUTPUT')throw new TypeError(marker);
+  }
+  return m.fetchMock(url,opt);
+ };
+ const restore=withMockEnv(ownerEnv,fetchMock),before=console.warn,logs=[];
+ console.warn=(...args)=>logs.push(args.join(' '));
+ try{
+  const res=response();await chat(request(),res);
+  assert.equal(res.statusCode,502);
+  assert.equal(res.body.stage,'OUTPUT');
+  assert.equal(res.body.code,'UPSTREAM_TRANSPORT');
+  assert.equal(res.body.text,undefined);
+  assert.equal(res.body.speechTicket,undefined);
+  assert.deepEqual(m.calls.map(c=>c.stage),['INPUT','MAIN']);
+  assert.doesNotMatch(JSON.stringify({body:res.body,logs}),new RegExp(marker));
+ }finally{console.warn=before;restore();}
 });
