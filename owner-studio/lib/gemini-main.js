@@ -55,10 +55,10 @@ export async function geminiMain(messages,signal){
   contents:turns.map(m=>({role:m.role==='assistant'?'model':'user',
     parts:[{text:m.content}]})),
   generationConfig:{
-   // Interactive owner chat: LOW reduces reasoning latency while preserving
+   // Interactive owner chat: MEDIUM tests reasoning depth while preserving
    // the full ratified Constitution, examples, OUTPUT guard and output ceiling.
    // Keep Vercel turn deadlines and fail-closed release gates unchanged.
-   thinkingConfig:{thinkingLevel:'LOW'},
+   thinkingConfig:{thinkingLevel:'MEDIUM'},
    // Thinking tokens count toward this limit; the existing 7000-character
    // reviewed-delivery bound still applies to the resulting visible text.
    maxOutputTokens:8192
