@@ -5,6 +5,7 @@ import {requireOwner,json,fail,needLive,safeguard,groq,ticket,errorResponse} fro
 import {voiceDeliveryGuidance} from '../lib/voice-delivery.mjs';
 import {buildReviewContext} from '../lib/context.js';
 import {outputRetryDecision} from '../lib/rate-limit.js';
+import {selectedMainProvider,requireGeminiMainKey,geminiMain} from '../lib/gemini-main.js';
 const description={
  SUNDAY:'Warm Southern best behavior: candid, gentle, and restrained.',
  MONDAY:'Professional Southern practical voice with an occasional eyebrow.',
@@ -24,6 +25,8 @@ export default async function handler(req,res){
   if(req.method!=='POST')return fail(res,405,'Method not allowed');
   const owner=await requireOwner(req);
   needLive();
+  const mainProvider=selectedMainProvider();
+  if(mainProvider==='gemini')requireGeminiMainKey();
   const input=typeof req.body==='string'?JSON.parse(req.body):req.body;
   if(!input||Array.isArray(input)||typeof input!=='object')return fail(res,400,'Bad input');
   const text=input.text,mode=input.mode,history=input.history||[];
@@ -55,9 +58,13 @@ export default async function handler(req,res){
    voiceDeliveryGuidance(mode);
   let answer;
   try{
-   answer=await groq([
+   const mainMessages=[
     {role:'system',content:system},...context.mainHistory,{role:'user',content:text}
-   ],process.env.GROQ_MODEL||'openai/gpt-oss-120b',1900,deadlineSignal(started,45000));
+   ];
+   answer=mainProvider==='gemini'
+    ? await geminiMain(mainMessages,deadlineSignal(started,45000))
+    : await groq(mainMessages,process.env.GROQ_MODEL||'openai/gpt-oss-120b',
+      1900,deadlineSignal(started,45000));
   }catch(e){if(e?.status===429)e.stage='MAIN';throw e;}
   if(answer.length>7000)return fail(res,502,'Candidate response exceeded review bound');
   const outputMaterial=JSON.stringify({candidate:answer});
