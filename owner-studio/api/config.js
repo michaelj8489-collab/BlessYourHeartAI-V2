@@ -12,7 +12,9 @@ export default function handler(req,res){
   highTonesEnabled:false,
   ageverifMode:process.env.AGEVERIF_ENV==='test'?'TEST':
     process.env.AGEVERIF_ENV==='live'&&process.env.AGEVERIF_LIVE_WRITE_ENABLED==='true'?'LIVE':'OFF',
-  model:process.env.GROQ_MODEL||'openai/gpt-oss-120b',
+  mainProvider:process.env.MAIN_PROVIDER==='gemini'?'gemini':'groq',
+  model:process.env.MAIN_PROVIDER==='gemini'?'gemini-3.8-flash':
+    process.env.GROQ_MODEL||'openai/gpt-oss-120b',
   baseline:'V2 production HALT_ALL preserved'
  });
 }
