@@ -279,6 +279,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     timeout-minutes: 10
     steps:
       - name: Verify approved single-main consolidation and delete remaining branch refs
