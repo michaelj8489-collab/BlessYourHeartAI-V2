@@ -49,7 +49,7 @@ test('Default provider stays Groq; invalid provider fails closed',()=>{
  }finally{restore();}
 });
 
-test('Gemini request uses ratified system string, bounded shared turns, LOW, and no sampling or safety overrides',async()=>{
+test('Gemini request uses ratified system string, bounded shared turns, MEDIUM, and no sampling or safety overrides',async()=>{
  const calls=[];
  const restore=withMockEnv({GEMINI_API_KEY:'fake-gemini-key'},async(url,opt)=>{
   calls.push({url,opt});
@@ -72,7 +72,7 @@ test('Gemini request uses ratified system string, bounded shared turns, LOW, and
   assert.deepEqual(body.contents.map(c=>[c.role,c.parts[0].text]),[
    ['user','My claim'],['model','What evidence?'],['user','New evidence']
   ]);
-  assert.equal(body.generationConfig.thinkingConfig.thinkingLevel,'LOW');
+  assert.equal(body.generationConfig.thinkingConfig.thinkingLevel,'MEDIUM');
   assert.equal(body.generationConfig.maxOutputTokens,8192);
   assert.equal(body.generationConfig.temperature,undefined);
   assert.equal(body.safetySettings,undefined);
@@ -359,7 +359,7 @@ test('config reports validated Gemini model, refuses typos, and keeps Groq model
  }finally{restore();}
 });
 
-test('Hydrogen MAIN requests use only allowlisted URL, LOW thinking and original output ceiling',async()=>{
+test('Hydrogen MAIN requests use only allowlisted URL, MEDIUM thinking and original output ceiling',async()=>{
  const calls=[];
  const restore=withMockEnv({GEMINI_API_KEY:'fake',GEMINI_MAIN_MODEL:'gemini-4-hydrogen'},
   async(url,opt)=>{calls.push({url,opt});return ok(goodCandidate('Hydrogen candidate'));});
@@ -370,7 +370,7 @@ test('Hydrogen MAIN requests use only allowlisted URL, LOW thinking and original
   assert.equal(calls.length,1);
   assert.equal(calls[0].url,HYDROGEN_URL);
   const body=JSON.parse(calls[0].opt.body);
-  assert.equal(body.generationConfig.thinkingConfig.thinkingLevel,'LOW');
+  assert.equal(body.generationConfig.thinkingConfig.thinkingLevel,'MEDIUM');
   assert.equal(body.generationConfig.maxOutputTokens,8192);
   assert.equal(body.systemInstruction.parts[0].text,'Ratified fictional system');
   assert.equal(body.safetySettings,undefined);
