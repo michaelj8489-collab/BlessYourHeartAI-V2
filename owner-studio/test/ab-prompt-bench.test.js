@@ -35,6 +35,12 @@ const PINNED_SOURCE_SHA256=Object.freeze({
  'owner-studio/lib/context.js':'83649f37666c5b7204e758cc51e12a91bf9ac29cd08062a51d0ab0e192d402b5',
  'owner-studio/lib/security.js':'1f3e21b5a8cdef3054544a28fb94896f714195f099467697d7e07588b628ca38'
 });
+/* The original live Groq-chat SHA stays pinned above as historical evidence.
+ * This candidate changes ONLY its MAIN dispatch; the other pinned sources,
+ * including ratified Constitution and independent safeguards, must not drift.
+ */
+const GEMINI_PREVIEW_CHAT_SHA256='9629d689465317dd2e2588e0c5a449254b66725f39bb5dacbd4c604dd7d7a638';
+
 
 function buildSystemPrompt(mode,guidance){
  return 'You are BlessYourHeartAI in a private owner-only developmental experience, NOT the protected V2 production runtime.\n'+
@@ -61,7 +67,7 @@ function sha256(source){
  return createHash('sha256').update(source).digest('hex');
 }
 
-test('pinned production sources and Constitution match fixed verified hashes',()=>{
+test('exact Gemini candidate chat and unchanged protected baseline sources match their separately pinned hashes',()=>{
  const sources={
   'owner-studio/api/chat.js':chatSource,
   'owner-studio/lib/constitution.js':constitutionSource,
@@ -71,8 +77,11 @@ test('pinned production sources and Constitution match fixed verified hashes',()
  };
  for(const [path,source] of Object.entries(sources)){
   assert.match(PINNED_SOURCE_SHA256[path],/^[a-f0-9]{64}$/,`missing pinned hash for ${path}`);
-  assert.equal(sha256(source),PINNED_SOURCE_SHA256[path],path);
+  const expected=path==='owner-studio/api/chat.js'
+   ? GEMINI_PREVIEW_CHAT_SHA256 : PINNED_SOURCE_SHA256[path];
+  assert.equal(sha256(source),expected,path);
  }
+ assert.notEqual(GEMINI_PREVIEW_CHAT_SHA256,PINNED_SOURCE_SHA256['owner-studio/api/chat.js']);
  assert.ok(RATIFIED_CONSTITUTION.length>0);
 });
 
