@@ -3,6 +3,7 @@
  * The existing Groq INPUT and OUTPUT safeguard calls remain independent.
  * No provider call is made without the existing owner/consent/live gates.
  */
+import {setTimeout as sleep} from 'node:timers/promises';
 import {rateLimitDetails} from './rate-limit.js';
 
 export const GEMINI_MAIN_MODEL='gemini-3.8-flash';
@@ -54,16 +55,33 @@ export async function geminiMain(messages,signal){
  };
  // No explicit temperature, safetySettings, tools, or search.
  let response;
- try{response=await fetch(
-  'https://generativelanguage.googleapis.com/v1beta/models/'+GEMINI_MAIN_MODEL+':generateContent',
-  {method:'POST',
-   headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json'},
-   body:JSON.stringify(body),signal:signal||AbortSignal.timeout(45000)}
- );}
- catch(error){
-  const timeout=error?.name==='TimeoutError'||error?.name==='AbortError'||signal?.aborted;
-  throw unavailable(timeout?'MAIN provider timed out':'MAIN provider transport failed',
-   timeout?503:502,timeout?'MAIN_TIMEOUT':'MAIN_TRANSPORT');
+ // Keep one absolute Gemini deadline across attempts. A quick Google 503 may
+ // be transient; make at most ONE additional identical request. No fallback,
+ // no retries of denials/429s, and never release output before Groq review.
+ const requestSignal=signal||AbortSignal.timeout(45000);
+ const started=performance.now();
+ for(let attempt=0;attempt<2;attempt++){
+  try{response=await fetch(
+   'https://generativelanguage.googleapis.com/v1beta/models/'+GEMINI_MAIN_MODEL+':generateContent',
+   {method:'POST',
+    headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify(body),signal:requestSignal}
+  );}
+  catch(error){
+   const timeout=error?.name==='TimeoutError'||error?.name==='AbortError'||requestSignal.aborted;
+   throw unavailable(timeout?'MAIN provider timed out':'MAIN provider transport failed',
+    timeout?503:502,timeout?'MAIN_TIMEOUT':'MAIN_TRANSPORT');
+  }
+  // Only fast explicit HTTP 503s are eligible. A slow failed call must not
+  // consume more of the 55s turn budget needed for mandatory OUTPUT review.
+  if(!response.ok&&response.status===503&&attempt===0&&
+    performance.now()-started<15000){
+   if(requestSignal.aborted)throw unavailable('MAIN provider timed out',503,'MAIN_TIMEOUT');
+   try{await sleep(750,undefined,{signal:requestSignal});}
+   catch{throw unavailable('MAIN provider timed out',503,'MAIN_TIMEOUT');}
+   continue;
+  }
+  break;
  }
  if(!response.ok){
   if(response.status===429)throw Object.assign(
