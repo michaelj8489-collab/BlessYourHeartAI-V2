@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import chat,{classifyChatFailure} from '../api/chat.js';
-import {geminiMain,selectedMainProvider,GEMINI_MAIN_MODEL} from '../lib/gemini-main.js';
+import config from '../api/config.js';
+import {geminiMain,selectedMainProvider,selectedGeminiMainModel,GEMINI_MAIN_MODEL} from '../lib/gemini-main.js';
 
 const GEMINI_URL='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
+const HYDROGEN_URL='https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent';
 const GROQ_URL='https://api.groq.com/openai/v1/chat/completions';
-const envKeys=['GEMINI_API_KEY','MAIN_PROVIDER','OWNER_LIVE_ENABLED','OWNER_EMAIL',
+const envKeys=['GEMINI_API_KEY','GEMINI_MAIN_MODEL','MAIN_PROVIDER','OWNER_LIVE_ENABLED','OWNER_EMAIL',
  'SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','GROQ_API_KEY','SPEECH_SIGNING_SECRET',
  'HIGH_TONES_ENABLED','HIGH_TONES_REVIEW_APPROVED','AGE_ASSURANCE_VERIFIED'];
 const goodCandidate=(text='Gemini test reply.')=>({
@@ -14,7 +16,7 @@ const goodCandidate=(text='Gemini test reply.')=>({
 function withMockEnv(vars,fetchMock){
  const saved=Object.fromEntries(envKeys.map(k=>[k,process.env[k]]));
  const originalFetch=global.fetch;
- for(const [key,value] of Object.entries(vars))
+ for(const [key,value] of Object.entries({GEMINI_MAIN_MODEL:undefined,...vars}))
   value===undefined?delete process.env[key]:process.env[key]=value;
  if(fetchMock)global.fetch=fetchMock;
  return ()=>{for(const k of envKeys)
@@ -315,4 +317,78 @@ test('repeated HTTP 503 stops after one retry, fails closed, and issues no speec
   assert.deepEqual(m.calls.map(c=>c.stage),['INPUT']);
   assert.ok(logs.some(line=>line.includes('"upstreamStatus":503')));
  }finally{console.warn=priorWarn;restore();}
+});
+
+test('Gemini MAIN model is allowlisted, defaults to 3.8 Flash, and rejects arbitrary values',()=>{
+ const restore=withMockEnv({GEMINI_MAIN_MODEL:undefined});
+ try{
+  assert.equal(selectedGeminiMainModel(),'gemini-3.8-flash');
+  process.env.GEMINI_MAIN_MODEL='gemini-4-hydrogen';
+  assert.equal(selectedGeminiMainModel(),'gemini-4-hydrogen');
+  process.env.GEMINI_MAIN_MODEL='gemini-3.8-flash';
+  assert.equal(selectedGeminiMainModel(),'gemini-3.8-flash');
+  for(const invalid of ['', 'gemini-4-carbon', ' gemini-4-hydrogen',
+    'gemini-4-hydrogen/../../injected', 'https://example.test/evil']){
+   process.env.GEMINI_MAIN_MODEL=invalid;
+   assert.throws(()=>selectedGeminiMainModel(),e=>
+    e.status===503&&/configuration is invalid/.test(e.message));
+  }
+ }finally{restore();}
+});
+
+test('config reports validated Gemini model, refuses typos, and keeps Groq model independent',()=>{
+ const input={method:'GET'};
+ let restore=withMockEnv({MAIN_PROVIDER:'gemini',GEMINI_MAIN_MODEL:undefined});
+ try{const out=response();config(input,out);assert.equal(out.statusCode,200);
+  assert.equal(out.body.model,'gemini-3.8-flash');
+  assert.equal(out.body.mainProvider,'gemini');
+ }finally{restore();}
+ restore=withMockEnv({MAIN_PROVIDER:'gemini',GEMINI_MAIN_MODEL:'gemini-4-hydrogen'});
+ try{const out=response();config(input,out);assert.equal(out.statusCode,200);
+  assert.equal(out.body.model,'gemini-4-hydrogen');
+ }finally{restore();}
+ restore=withMockEnv({MAIN_PROVIDER:'gemini',GEMINI_MAIN_MODEL:'invalid-secret-value'});
+ try{const out=response();config(input,out);assert.equal(out.statusCode,503);
+  assert.equal(out.body.model,undefined);
+  assert.doesNotMatch(JSON.stringify(out.body),/invalid-secret-value/);
+ }finally{restore();}
+ restore=withMockEnv({MAIN_PROVIDER:'groq',GEMINI_MAIN_MODEL:'invalid-secret-value'});
+ try{const out=response();config(input,out);assert.equal(out.statusCode,200);
+  assert.equal(out.body.model,process.env.GROQ_MODEL||'openai/gpt-oss-120b');
+  assert.equal(out.body.mainProvider,'groq');
+ }finally{restore();}
+});
+
+test('Hydrogen MAIN requests use only allowlisted URL, LOW thinking and original output ceiling',async()=>{
+ const calls=[];
+ const restore=withMockEnv({GEMINI_API_KEY:'fake',GEMINI_MAIN_MODEL:'gemini-4-hydrogen'},
+  async(url,opt)=>{calls.push({url,opt});return ok(goodCandidate('Hydrogen candidate'));});
+ try{
+  const text=await geminiMain([{role:'system',content:'Ratified fictional system'},
+    {role:'user',content:'Synthetic prompt'}],AbortSignal.timeout(10000));
+  assert.equal(text,'Hydrogen candidate');
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url,HYDROGEN_URL);
+  const body=JSON.parse(calls[0].opt.body);
+  assert.equal(body.generationConfig.thinkingConfig.thinkingLevel,'LOW');
+  assert.equal(body.generationConfig.maxOutputTokens,8192);
+  assert.equal(body.systemInstruction.parts[0].text,'Ratified fictional system');
+  assert.equal(body.safetySettings,undefined);
+  assert.equal(body.tools,undefined);
+ }finally{restore();}
+});
+
+test('invalid configured Gemini model is denied at CONFIG before Groq or Gemini provider calls',async()=>{
+ const m=integratedFetch();
+ const restore=withMockEnv({...ownerEnv,GEMINI_MAIN_MODEL:'not-an-approved-model'},m.fetchMock);
+ const before=console.warn,logs=[];console.warn=(...x)=>logs.push(x.join(' '));
+ try{
+  const out=response();await chat(request(),out);
+  assert.equal(out.statusCode,503);
+  assert.equal(out.body.stage,'CONFIG');
+  assert.equal(out.body.text,undefined);
+  assert.equal(out.body.speechTicket,undefined);
+  assert.deepEqual(m.calls,[]);
+  assert.doesNotMatch(JSON.stringify({out:out.body,logs}),/not-an-approved-model/);
+ }finally{console.warn=before;restore();}
 });
