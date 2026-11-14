@@ -53,6 +53,8 @@ export const SOURCE_ALLOWLIST = Object.freeze([
   'owner-studio/lib/context.js',
   'owner-studio/lib/rate-limit.js',
   'owner-studio/lib/voice-delivery.mjs',
+  'owner-studio/lib/gemini-main.js',
+  'owner-studio/test/gemini-main.test.js',
   'owner-studio/src/reply-format.js',
   'owner-studio/test/ab-prompt-bench.test.js',
   'owner-studio/test/fixtures/ab-prompt-fixtures.js',
