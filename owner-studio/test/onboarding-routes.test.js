@@ -5,13 +5,13 @@ import consent from '../api/consent.js';
 import tts from '../api/tts.js';
 import {ticket} from '../lib/security.js';
 const sessionId='123e4567-e89b-42d3-a456-426614174000';
-const vars=['OWNER_EMAIL','OWNER_LIVE_ENABLED','SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','GROQ_API_KEY',
+const vars=['MAIN_PROVIDER','OWNER_EMAIL','OWNER_LIVE_ENABLED','SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','GROQ_API_KEY',
  'HIGH_TONES_ENABLED','HIGH_TONES_REVIEW_APPROVED','AGE_ASSURANCE_VERIFIED','SPEECH_SIGNING_SECRET',
  'ELEVENLABS_API_KEY','ELEVENLABS_VOICE_ID'];
 function setup(){
  const old=vars.map(k=>process.env[k]),oldFetch=global.fetch;
  Object.assign(process.env,{
-  OWNER_EMAIL:'owner@example.test',OWNER_LIVE_ENABLED:'true',
+  MAIN_PROVIDER:'groq',OWNER_EMAIL:'owner@example.test',OWNER_LIVE_ENABLED:'true',
   SUPABASE_URL:'https://unit.test',SUPABASE_PUBLISHABLE_KEY:'fake-publishable',
   GROQ_API_KEY:'fake-model-key',SPEECH_SIGNING_SECRET:'test-'+('q'.repeat(64)),
   ELEVENLABS_API_KEY:'fake-tts-key',ELEVENLABS_VOICE_ID:'fake-voice-id'
