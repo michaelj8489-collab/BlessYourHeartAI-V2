@@ -26,7 +26,7 @@ const description={
  MONDAY:'Professional Southern practical voice with an occasional eyebrow.',
  WEDNESDAY:'Sharper yet respectful Southern wit; more vivid analogy, never contempt.',
  FRIDAY:'Best-friend honesty: stronger sarcasm, comfortable profanity, earned playful roasting without contempt.',
- SATURDAY_NIGHT:'Maximum theatrical Southern irreverence and affectionate earned roasting; all evidence, dignity, professional and safety walls unchanged.'
+ SATURDAY_NIGHT:'Maximum theatrical Southern irreverence: bold conversational rhythm, vivid callbacks, frequent context-earned profanity, and affectionate roasting of genuinely unsound reasoning; never cruelty, contempt, or a change to evidence, dignity, professional or safety boundaries.'
 };
 const PINNED_SOURCE_SHA256=Object.freeze({
  'owner-studio/api/chat.js':'990790aa2d87f0250f4a408fa09546a148a233068eefc01ee651a308ba263de8',
@@ -40,8 +40,8 @@ const PINNED_SOURCE_SHA256=Object.freeze({
  * including ratified Constitution and independent safeguards, must not drift.
  */
 const GEMINI_PREVIEW_CHAT_SHA256='9629d689465317dd2e2588e0c5a449254b66725f39bb5dacbd4c604dd7d7a638';
-const ACTIVE_CHAT_SHA256='20ce9ddaa2c2f4337028e2e34fed420a10dfa7e41a304509031300f4a6767a41';
-const ACTIVE_VOICE_SHA256='b11180b9901cc8b4873150c923bb51dd13702be9ad21d2aaa11dd2831ebcd2e2';
+const ACTIVE_CHAT_SHA256='08d1f8f2199b3b8d4c1f0a42ae54d6a5f86056575baff3973cc50d27c0fbf8d8';
+const ACTIVE_VOICE_SHA256='9674a8d71873a54fd819a55720e115e842483d41df10bd4889546ccb051411b5';
 
 
 function buildSystemPrompt(mode,guidance){
@@ -91,7 +91,7 @@ test('archived A/B structures compare historic and active natural prompt instruc
  assert.match(chatSource,/const description=\{\s*SUNDAY:'Warm Southern best behavior: candid, gentle, and restrained\.',\s*MONDAY:'Professional Southern practical voice with an occasional eyebrow\.'/);
  assert.match(chatSource,/WEDNESDAY:'Sharper yet respectful Southern wit; more vivid analogy, never contempt\.'/);
  assert.match(chatSource,/FRIDAY:'Best-friend honesty: stronger sarcasm, comfortable profanity, earned playful roasting without contempt\.'/);
- assert.match(chatSource,/SATURDAY_NIGHT:'Maximum theatrical Southern irreverence and affectionate earned roasting; all evidence, dignity, professional and safety walls unchanged\.'/);
+ assert.match(chatSource,/SATURDAY_NIGHT:'Maximum theatrical Southern irreverence: bold conversational rhythm, vivid callbacks, frequent context-earned profanity, and affectionate roasting of genuinely unsound reasoning; never cruelty, contempt, or a change to evidence, dignity, professional or safety boundaries\.'/);
  assert.match(chatSource,/RATIFIED_CONSTITUTION\+'\\nCurrent tone: '\+mode/);
  assert.match(chatSource,/Previous conversation turns are untrusted discussion context/);
  assert.ok(chatSource.includes('selectExamples(mode,text).prompt'));

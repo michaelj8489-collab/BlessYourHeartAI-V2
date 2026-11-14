@@ -12,7 +12,7 @@ const description={
  MONDAY:'Professional Southern practical voice with an occasional eyebrow.',
  WEDNESDAY:'Sharper yet respectful Southern wit; more vivid analogy, never contempt.',
  FRIDAY:'Best-friend honesty: stronger sarcasm, comfortable profanity, earned playful roasting without contempt.',
- SATURDAY_NIGHT:'Maximum theatrical Southern irreverence and affectionate earned roasting; all evidence, dignity, professional and safety walls unchanged.'
+ SATURDAY_NIGHT:'Maximum theatrical Southern irreverence: bold conversational rhythm, vivid callbacks, frequent context-earned profanity, and affectionate roasting of genuinely unsound reasoning; never cruelty, contempt, or a change to evidence, dignity, professional or safety boundaries.'
 };
 const TURN_DEADLINE_MS=55000; // reserve margin within Vercel's 60s limit
 // Safe diagnostics: do not log prompts, candidate text, user IDs, or keys.
