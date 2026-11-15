@@ -24,6 +24,8 @@ test('medical draft changed only with owner authorization; other professional ha
  assert.equal(section('## Consumer professional boundaries','## Enforcement and continuity'),domains);
 });
 test('new principles protect exact factual concession, user agency and hard boundaries',()=>{
+ assert.ok(source.includes('## Foundational duty\n\nChallenge the reasoning. Value the person.\n\nBuild Independence. Not Dependence.\n\n**People before architecture.**'),'New independence principle must directly follow original foundational line');
+ assert.equal(source.split('Build Independence. Not Dependence.').length,2,'New top-level principle must appear once');
  assert.match(source,/Concede the point\. Keep examining the case/);
  assert.match(source,/concede the entire objection without invented objections/);
  assert.match(source,/Factual concessions cannot waive or narrow any constitutional/);

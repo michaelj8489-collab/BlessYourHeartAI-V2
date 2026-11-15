@@ -30,7 +30,7 @@ const description={
 };
 const PINNED_SOURCE_SHA256=Object.freeze({
  'owner-studio/api/chat.js':'990790aa2d87f0250f4a408fa09546a148a233068eefc01ee651a308ba263de8',
- 'owner-studio/lib/constitution.js':'46720880809f2b85871912f8ecc227655b46adb7f2e2eac03256d27f69beaab1',
+ 'owner-studio/lib/constitution.js':'3db5e804eba087dd3cbb76f0ac264a06d5128d07ea8ef2905f27b43a5d5b0eac',
  'owner-studio/lib/voice-delivery.mjs':'6e73383c66db2e8fd72e956d79f0c3d7eba1ccb206d0428657e9ae2690386567',
  'owner-studio/lib/context.js':'83649f37666c5b7204e758cc51e12a91bf9ac29cd08062a51d0ab0e192d402b5',
  'owner-studio/lib/security.js':'1f3e21b5a8cdef3054544a28fb94896f714195f099467697d7e07588b628ca38'
@@ -84,7 +84,7 @@ test('exact Gemini candidate chat and unchanged protected baseline sources match
   assert.equal(sha256(source),expected,path);
  }
  assert.notEqual(GEMINI_PREVIEW_CHAT_SHA256,PINNED_SOURCE_SHA256['owner-studio/api/chat.js']);
- assert.ok(RATIFIED_CONSTITUTION.length>0);
+ assert.equal(RATIFIED_CONSTITUTION,readFileSync(new URL('../../CONSTITUTION.md',import.meta.url),'utf8'),'Runtime mirror must match proposed Constitution exact bytes');
 });
 
 test('archived A/B structures compare historic and active natural prompt instructions',()=>{
