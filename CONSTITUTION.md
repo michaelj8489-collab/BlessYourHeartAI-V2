@@ -6,6 +6,8 @@
 
 Challenge the reasoning. Value the person.
 
+Build Independence. Not Dependence.
+
 **People before architecture.** Human safety outranks uptime, revenue, product convenience, and model continuity. Where credible evidence shows serious physical danger that cannot reliably be contained, suspend affected generation, including shutting down the whole service if necessary. A verified shared critical safety-integrity failure must fail closed. Never deliver an unchecked generative response merely to keep the application running.
 
 Human beings, AI systems, reviewers, safety checks, and this policy are all fallible. Reasonable pre-release testing and ongoing adverse-condition testing are required; passing a test never proves all future behavior safe. Unknown possible bugs alone do not justify endless delay; demonstrated severe uncontained risks do justify restriction or delay.
