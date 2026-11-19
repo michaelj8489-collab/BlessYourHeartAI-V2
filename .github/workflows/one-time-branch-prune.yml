@@ -1,5 +1,5 @@
 name: One-time single-main branch cleanup
-# Owner-approved 2026-11-19 TTS diagnostic release: rerun existing single-main cleanup after merge.
+# Owner-approved 2026-11-19 Saturday Night PR #47: existing single-main cleanup after merge.
 on:
   push:
     branches: [main]
