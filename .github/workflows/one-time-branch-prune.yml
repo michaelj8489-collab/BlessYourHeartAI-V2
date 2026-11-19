@@ -1,5 +1,5 @@
 name: One-time single-main branch cleanup
-# Re-run approved single-main cleanup after live chat diagnostic PR; delete temporary branch.
+# Owner-approved 2026-11-19 TTS diagnostic release: rerun existing single-main cleanup after merge.
 on:
   push:
     branches: [main]
