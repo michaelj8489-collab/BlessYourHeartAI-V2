@@ -1,11 +1,12 @@
-## Draft one-identity migration — November 19, 2026 (NOT ACTIVE)
+## Current owner-studio architecture: ONE Bless, NO Constitution or weekdays
 
-**Review branch only.** The owner rejected all Southern Week selection and requested a single comedy-first Bless. This draft removes weekday selection from the website UI and new chat requests, stops sending day-mode receipts to ElevenLabs, blocks the issuance of new weekday grants, and retains legacy consent revocation. It keeps Gemini MAIN, Groq INPUT/OUTPUT safeguards, Supabase owner authentication, speech signing and ElevenLabs TTS.
+The old entire constitutional prompt and five-day personality system are retired from the active owner-studio product. Gemini chat receives the single COMEDY_IDENTITY from api/chat.js, and does not import any Constitution. The prior constitutional mirror is deleted from the owner-studio source inventory.
 
-The existing **ratified** Constitution still specifies five modes. A proposed exact section replacement and release risks are recorded in `docs/DECISION_TRACE.md`. That amendment is NOT yet ratified; the active Constitution, digest pin, protected V2 HALT_ALL, and production website remain unchanged. Do not merge/release this branch until independent review, express ratification of final constitutional words, age/consent applicability decisions, and separate owner release authorization. Historical five-mode docs below explain the prior implementation, not the proposed new flow.
+The existing independent Groq INPUT/OUTPUT review, Supabase owner login, ElevenLabs signed reviewed-text speech, STOP controls, and optional local conversation storage stay in place. No day selector, mode fields, or new mode grants. Old mode-bearing speech tickets are rejected.
+
+Root CONSTITUTION.md belongs to a separate historical offline V2 artifact, not the website execution path. That isolated artifact remains fail-closed.
 
 ---
-
 # Bless Owner Studio — deployment-shaped private application
 
 This is **one real product-integration milestone**, independent of the strictly offline BlessYourHeartAI-V2 runtime. It preserves the V2 ratified Constitution as-is (included at the exact protected-main baseline), and does not modify src/output-gate.mjs. A passing app build is not authorization to deploy unreviewed generative output or invite external beta users.
