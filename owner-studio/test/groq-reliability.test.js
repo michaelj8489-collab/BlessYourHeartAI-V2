@@ -7,7 +7,7 @@ import {rateLimitDetails,outputRetryDecision} from '../lib/rate-limit.js';
 function res(){return {statusCode:200,headers:{},setHeader(k,v){this.headers[k]=v;},
  end(s){this.body=s?JSON.parse(s):null;}};}
 function req(history=[]){return {method:'POST',headers:{authorization:'Bearer test-token'},
- body:{text:'What happened?',mode:'WEDNESDAY',history}};}
+ body:{text:'What happened?',history}};}
 const keys=['MAIN_PROVIDER','OWNER_EMAIL','OWNER_LIVE_ENABLED','SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','GROQ_API_KEY','SPEECH_SIGNING_SECRET',
  'HIGH_TONES_ENABLED','HIGH_TONES_REVIEW_APPROVED','AGE_ASSURANCE_VERIFIED'];
 function mock({rateStage=null,rateTimes=0,finish='stop',allowOutput=true}={}){
