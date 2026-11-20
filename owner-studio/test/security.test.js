@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {selectedMode,needLive,ticket,verifyTicket,errorResponse} from '../lib/security.js';
-test('three low styles allowed; high styles fail closed without independently approved gates',()=>{
+test('all retired weekday styles fail closed, no hidden Wednesday default',()=>{
  const keys=['HIGH_TONES_ENABLED','HIGH_TONES_REVIEW_APPROVED','AGE_ASSURANCE_VERIFIED'];
  const original=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
  try{
   for(const key of keys)process.env[key]='false';
-  assert.equal(selectedMode('SUNDAY'),'SUNDAY');
-  assert.equal(selectedMode('MONDAY'),'MONDAY');
-  assert.equal(selectedMode('WEDNESDAY'),'WEDNESDAY');
+  assert.equal(selectedMode('SUNDAY'),null);
+  assert.equal(selectedMode('MONDAY'),null);
+  assert.equal(selectedMode('WEDNESDAY'),null);
   assert.equal(selectedMode('SATURDAY_NIGHT'),null);
   assert.equal(selectedMode('FRIDAY'),null);
   assert.equal(selectedMode('ROOT'),null);
