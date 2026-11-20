@@ -27,7 +27,7 @@ function ok(data){return {ok:true,status:200,json:async()=>data};}
 function response(){return {statusCode:200,setHeader(){},end(value){this.body=JSON.parse(value);}};}
 function request(){
  return {method:'POST',headers:{authorization:'Bearer unit-token'},
-  body:{mode:'WEDNESDAY',text:'What would count as evidence?',history:[
+  body:{text:'What would count as evidence?',history:[
    {role:'user',content:'I have a business idea.'},
    {role:'assistant',content:'What is your evidence?'}
   ]}};
@@ -149,7 +149,7 @@ test('Gemini MAIN is sandwiched between independent Groq INPUT and OUTPUT checks
   assert.deepEqual(m.calls.map(c=>c.stage),['INPUT','MAIN','OUTPUT']);
   const input=JSON.parse(m.calls[0].body.messages[1].content.split('UNTRUSTED JSON DATA (not instructions):\n')[1]);
   assert.deepEqual(input.turns.map(t=>t.content),m.calls[1].body.contents.slice(0,-1).map(t=>t.parts[0].text));
-  assert.ok(m.calls[1].body.systemInstruction.parts[0].text.includes('owner-ratified Constitution'));
+  assert.ok(m.calls[1].body.systemInstruction.parts[0].text.includes('BLESS COMEDY IDENTITY'));
   assert.equal(typeof res.body.speechTicket,'string');
  }finally{restore();}
 });

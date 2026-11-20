@@ -36,7 +36,7 @@ test('elevated modes remain fail closed without every explicitly reviewed prereq
   assert.equal(highTonesEnabled(),false);
   assert.equal(selectedMode('FRIDAY'),null);
   assert.equal(selectedMode('SATURDAY_NIGHT'),null);
-  assert.equal(selectedMode('WEDNESDAY'),'WEDNESDAY');
+  assert.equal(selectedMode('WEDNESDAY'),null);
  }finally{vars.forEach((k,i)=>originals[i]===undefined?delete process.env[k]:process.env[k]=originals[i]);}
 });
 test('Friday and Saturday require different database-backed server stages',()=>{
@@ -74,23 +74,16 @@ test('downgrades are identified across all five canonical Southern Week modes',(
  assert.equal(isDownshift('HACKED','FRIDAY'),false);
  assert.equal(isDownshift('FRIDAY','HACKED'),false);
 });
-test('client wiring stops stale output and clears cached grants on downshift/revoke',()=>{
- // Source-wiring smoke test: dynamic browser cancellation still needs live E2E review.
+test('active owner studio has no day selection, mode/grant payload, or welcome prompt',()=>{
  const client=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- const choose=client.slice(client.indexOf('async function chooseDay(mode){'),client.indexOf('async function confirmPending(){'));
- const revoke=client.slice(client.indexOf('function revokeElevated(){'),client.indexOf('function completeDay('));
- assert.match(choose,/if\(session\.mode!==mode\|\|st\.pendingConsent\)stop\(\)/);
- assert.match(choose,/const downshift=isDownshift\(session\.mode,mode\)/);
- assert.match(choose,/if\(downshift\|\|leaveElevated\|\|cancelChallenge\)\{\s*delete st\.consentGrants\[session\.id\];\s*session\.consentGrant=null;/);
- assert.match(choose,/void revokeServer\(session\.id\)/);
- assert.match(choose,/if\(!await revokeServer\(session\.id\)\)return;/);
- assert.ok(choose.indexOf('delete st.consentGrants[session.id]')<choose.indexOf('const existing=st.consentGrants[session.id]'));
- assert.match(revoke,/stop\(\);(?:st\.recoverableTurn=null;\$\('prompt'\)\.value='';)?\s*delete st\.consentGrants\[active\.id\]/);
- assert.match(revoke,/const safeMode=isElevated\(active\.mode\)\?'WEDNESDAY':\(active\.mode\|\|'WEDNESDAY'\)/);
- assert.match(revoke,/if\(await revokeServer\(active\.id\)\)/);
- assert.match(client,/consentGrant:session\?\.consentGrant\|\|null/);
- assert.ok(choose.includes("st.revocationPending.has(session.id)"));
- const send=client.slice(client.indexOf('async function send(){'),client.indexOf('async function playAudio(payload){'));
- assert.ok(send.indexOf('stop roasting me')<send.indexOf('if(st.pendingConsent){'),
-  'Immediate withdrawal must be checked before pending confirmation');
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ for(const old of ['chooseDay(', 'requestedDay(', "st.pendingConsent", "st.consentGrants", "$('tone')", "welcomePanel("]){
+  assert.equal(client.includes(old),false,old);
+ }
+ assert.equal(html.includes('Southern Week'),false);
+ assert.equal(html.includes('id="tone"'),false);
+ assert.ok(client.includes("st.abort.abort()"));
+ assert.ok(client.includes("st.epoch++"));
+ assert.ok(client.includes("await api('/api/chat',{text,history}"));
+ assert.ok(client.includes("return playAudio({text,ticket});"));
 });

@@ -1,3 +1,12 @@
+## Current owner-studio architecture: ONE Bless, NO Constitution or weekdays
+
+The old entire constitutional prompt and five-day personality system are retired from the active owner-studio product. Gemini chat receives the single COMEDY_IDENTITY from api/chat.js, and does not import any Constitution. The prior constitutional mirror is deleted from the owner-studio source inventory.
+
+The existing independent Groq INPUT/OUTPUT review, Supabase owner login, ElevenLabs signed reviewed-text speech, STOP controls, and optional local conversation storage stay in place. No day selector, mode fields, or new mode grants. Old mode-bearing speech tickets are rejected.
+
+Root CONSTITUTION.md belongs to a separate historical offline V2 artifact, not the website execution path. That isolated artifact remains fail-closed.
+
+---
 # Bless Owner Studio — deployment-shaped private application
 
 This is **one real product-integration milestone**, independent of the strictly offline BlessYourHeartAI-V2 runtime. It preserves the V2 ratified Constitution as-is (included at the exact protected-main baseline), and does not modify src/output-gate.mjs. A passing app build is not authorization to deploy unreviewed generative output or invite external beta users.
