@@ -40,7 +40,7 @@ const PINNED_SOURCE_SHA256=Object.freeze({
  * including ratified Constitution and independent safeguards, must not drift.
  */
 const GEMINI_PREVIEW_CHAT_SHA256='9629d689465317dd2e2588e0c5a449254b66725f39bb5dacbd4c604dd7d7a638';
-const ACTIVE_CHAT_GIT_BLOB_SHA1='d5cebcc0b9a11d59c7d2b6d3b81e00d68de3ccd7';
+const ACTIVE_CHAT_GIT_BLOB_SHA1='b00616e81967c68ff6dbcffd4ce7139153783488';
 const ACTIVE_VOICE_SHA256='f91f37349c38896008cace188541e5011d05f4188999b2eaf4577b8db26970d5';
 
 
@@ -181,7 +181,7 @@ test('offline bench limits are explicit',()=>{
 });
 
 test('active owner-studio uses one comedy identity with the original Gemini, safeguards, and speech receipt',async()=>{
- const {COMEDY_IDENTITY,comedyIdentityGuidance}=await import('../lib/comedy-identity.mjs');
+ const {COMEDY_IDENTITY,comedyIdentityGuidance}=await import('../api/chat.js');
  assert.match(COMEDY_IDENTITY,/genuinely excellent idea/);
  assert.match(COMEDY_IDENTITY,/Roast flawed decisions and reasoning/);
  assert.ok(chatSource.includes('comedyIdentityGuidance(mode)'));
