@@ -73,7 +73,6 @@ export const SOURCE_ALLOWLIST = Object.freeze([
   'owner-studio/index.html',
   'owner-studio/src/main.js',
   'owner-studio/src/style.css',
-  'owner-studio/lib/constitution.js',
   'owner-studio/lib/security.js',
   'owner-studio/api/config.js',
   'owner-studio/api/me.js',
