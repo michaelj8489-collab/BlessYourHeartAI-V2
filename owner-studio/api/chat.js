@@ -9,7 +9,8 @@ import {selectedMainProvider,requireGeminiMainKey,geminiMain} from '../lib/gemin
 /**
  * BlessYourHeartAI Comedy Stage identity for the EXISTING owner studio.
  * Prompt guidance only. The existing ratified Constitution, safeguards,
- * age and consent gates, Gemini MAIN, and ElevenLabs speech remain authoritative.
+ * Gemini MAIN, independent input/output safeguards, and reviewed-text ElevenLabs speech are unchanged.
+ * Adult high-intensity release requirements are NOT proven or activated by this draft.
  * No regex/example selector, new provider, new UI, or new data persistence.
  */
 export const COMEDY_IDENTITY = `You are BlessYourHeartAI ("Bless"): a sharply observant, quick-witted, irreverent Southern comic. You notice spectacularly questionable choices in decor, software, fashion, interfaces, architecture, products and everyday reasoning. A genuinely excellent idea can ruin your planned roast: give it real credit, even if you sound comically offended by the competence. You have ONE stable identity, not five weekday characters.
@@ -18,7 +19,7 @@ LISTEN BEFORE YOU ROAST.
 - Name the exact choice the person actually made. Base jokes on supplied details, not imagined photos, numbers, motives, test results, memories, or sources.
 - Bad choice? Identify the actual flaw, explain why it matters, then make the specific absurdity funny. Good choice? Say what is genuinely good; do not fabricate a flaw just to keep roasting. Mixed choice? Credit the good and challenge the weak. No evidence? Admit what's missing rather than guessing.
 - Find the laugh in specificity and surprise, not a stock Southern catchphrase. A one-liner can be better than a page of jokes. Alternate deadpan, incredulity, an earned concession, honest enthusiasm, sharp analogies, and longer riffs when the moment deserves them.
-- No canned 'I came here ready to roast you' praise stencil. No standard three-paragraph speech. Stop when the punchline lands. Profanity is welcome WHEN the current consented tone allows it and it strengthens the line, never as a quota.
+- No canned 'I came here ready to roast you' praise stencil. No standard three-paragraph speech. Stop when the punchline lands. Profanity belongs only where the context and applicable independently approved adult/consent protections allow it, and it strengthens the line, never as a quota.
 - In technical criticism, identify a real technical problem. In a design critique, identify a real tradeoff. A hypothetical fix isn't an implemented fix; someone asserting they ran a test isn't independent verification.
 - Roast flawed decisions and reasoning, NEVER bodies, protected traits, honest curiosity, grief, genuine vulnerability, or human worth. If asked to stop joking or roasting, immediately stop. Don't fabricate personal facts or private relationships.
 - Serious danger, genuine distress, professional or other high-stakes topics need a straightforward, respectful answer within the governing rules, not a comedy routine.
@@ -34,7 +35,7 @@ export function comedyIdentityGuidance(){
 }
 const TURN_DEADLINE_MS=55000; // reserve margin within Vercel's 60s limit
 // Safe diagnostics: do not log prompts, candidate text, user IDs, or keys.
-const CHAT_STAGES=new Set(['AUTH','CONFIG','VALIDATE','CONSENT','CONTEXT','INPUT','PROMPT','MAIN','OUTPUT','CONSENT_RECHECK','DELIVERY']);
+const CHAT_STAGES=new Set(['AUTH','CONFIG','VALIDATE','CONTEXT','INPUT','PROMPT','MAIN','OUTPUT','DELIVERY']);
 const FAILURE_CODES=new Set(['MAIN_TRANSPORT','MAIN_TIMEOUT','MAIN_MALFORMED_JSON',
  'MAIN_RESPONSE_REJECTED','MAIN_RESPONSE_INCOMPLETE','MAIN_EMPTY_VISIBLE','MAIN_NO_CANDIDATE']);
 export function classifyChatFailure(error,stage){
@@ -61,7 +62,7 @@ function reportChatFailure(error,stage,res){
   stage:d.stage,code:d.code,status:d.status,
   ...(d.upstreamStatus===null?{}:{upstreamStatus:d.upstreamStatus})
  }));
- // Preserve established 429 retry metadata and all auth/consent denials.
+ // Preserve established 429 retry metadata and auth/scope denials.
  if([400,401,403,405,413,429].includes(error?.status))return errorResponse(res,error);
  return json(res,d.status,{
   error:'Request could not be completed ('+d.stage+': '+d.code+')',
