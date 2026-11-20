@@ -40,7 +40,7 @@ const PINNED_SOURCE_SHA256=Object.freeze({
  * including ratified Constitution and independent safeguards, must not drift.
  */
 const GEMINI_PREVIEW_CHAT_SHA256='9629d689465317dd2e2588e0c5a449254b66725f39bb5dacbd4c604dd7d7a638';
-const ACTIVE_CHAT_GIT_BLOB_SHA1='b85abcee82fe079dec12cc74d0d9b2fe712de4bc';
+const ACTIVE_CHAT_GIT_BLOB_SHA1='7c8043b28d98b4ddcff7fa8e11179aa453db7eb7';
 const ACTIVE_VOICE_SHA256='f91f37349c38896008cace188541e5011d05f4188999b2eaf4577b8db26970d5';
 
 
