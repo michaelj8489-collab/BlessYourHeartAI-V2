@@ -33,7 +33,7 @@ const PINNED_SOURCE_SHA256=Object.freeze({
  'owner-studio/lib/constitution.js':'e8de34500d998f97e5efb1a65b4bcae327c0361b30f14b301da6e0e3edfbba97',
  'owner-studio/lib/voice-delivery.mjs':'6e73383c66db2e8fd72e956d79f0c3d7eba1ccb206d0428657e9ae2690386567',
  'owner-studio/lib/context.js':'83649f37666c5b7204e758cc51e12a91bf9ac29cd08062a51d0ab0e192d402b5',
- 'owner-studio/lib/security.js':'1f3e21b5a8cdef3054544a28fb94896f714195f099467697d7e07588b628ca38'
+ 'owner-studio/lib/security.js':'6c6661a047a09001525242bbce0e9a04480d68151e0793532000d7914fec53ad'
 });
 /* The original live Groq-chat SHA stays pinned above as historical evidence.
  * This candidate changes ONLY its MAIN dispatch; the other pinned sources,
@@ -69,7 +69,7 @@ function sha256(source){
  return createHash('sha256').update(source).digest('hex');
 }
 
-test('exact Gemini candidate chat and unchanged protected baseline sources match their separately pinned hashes',()=>{
+test('one-identity candidate chat and deliberately updated speech-signing code match exact pinned bytes',()=>{
  const sources={
   'owner-studio/api/chat.js':chatSource,
   'owner-studio/lib/constitution.js':constitutionSource,
