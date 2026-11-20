@@ -27,7 +27,7 @@ function ok(data){return {ok:true,status:200,json:async()=>data};}
 function response(){return {statusCode:200,setHeader(){},end(value){this.body=JSON.parse(value);}};}
 function request(){
  return {method:'POST',headers:{authorization:'Bearer unit-token'},
-  body:{mode:'WEDNESDAY',text:'What would count as evidence?',history:[
+  body:{text:'What would count as evidence?',history:[
    {role:'user',content:'I have a business idea.'},
    {role:'assistant',content:'What is your evidence?'}
   ]}};
