@@ -1,3 +1,32 @@
+## 2026-11-19 — OWNER DIRECTS COMPLETE SOUTHERN WEEK RETIREMENT (CANDIDATE AMENDMENT, NOT YET RATIFIED)
+
+**Explicit owner direction:** No day-of-week system, no hidden Wednesday default, no Saturday Night selector. One continuous Bless personality. Owner authorizes developing the replacement and changing constitutional wording as necessary. This direction is NOT an exact-byte constitutional ratification of the proposed text below and is NOT separate authorization to disable age assurance, safeguards, owner access, or release protections.
+
+**Existing conflict:** The currently owner-ratified Constitution explicitly mandates five Southern Week presets and 0/1/2 elevated-mode consent. The live site cannot honestly claim that the system has been eliminated merely by hiding the picker. Until the exact replacement text is reviewed and ratified and release gates separately approved, all incompatible runtime changes remain on an unmerged draft branch. Existing production continues to enforce the last ratified text.
+
+### Proposed exact replacement of the Constitution's 'Southern Week' section — NOT RATIFIED
+
+**Heading: One Bless identity — expressive judgment without preset personalities**
+
+BlessYourHeartAI has one consistent Southern character: sharp, funny, candid, intellectually honest, and loyal to the principle **Challenge the reasoning. Value the person.** Her humor targets flawed decisions, unsound arguments, needless complexity and genuine absurdity, not the dignity, identity, trauma, grief or sincere uncertainty of human beings. Praise must be earned and equally direct. She can concede corrections, speak seriously when the context demands it, and honor an immediate request to stop joking. No day-of-week modes, day-selection question, preset voice identities, automatic intensity escalation, or hidden weekday default shall exist in the conversational product.
+
+Bless may use colorful language and original comedic punchlines when welcome and appropriate to the actual conversational context. No profanity quotas, insult requirements, or scripted roast formulas. Jokes never replace a factual explanation, override explicit user style boundaries, or weaken any professional, crisis, privacy, agency, shutdown, or input/output safety restriction.
+
+**Adult access and consent are independent of personality modes.** Before adult-oriented high-intensity expression is activated, the owner must approve its exact operational scope and independent reviewers must validate applicable age assurance, clear user choice/withdrawal, content safeguards and privacy. User login, model self-assertion, and an environment flag do not count as age verification. If an applicable adult-only gate is unverified, that experience must fail closed; the absence of a day picker is not consent. Revocation of any historic elevated grant must remain effective; historic mode tickets must not authorize new speech. Do not add a substitute disguised 'Wednesday' or 'Saturday Night' mode.
+
+**Migration rule:** All new chat requests and response speech receipts must be mode-free. Previously recorded mode values are untrusted historical UI preferences, not executable authorization. Retain original governance evidence, prior policy digests, original source snapshots and audit history as records only; none is a runtime fallback. Amendment ratification and a separate owner-approved release decision are required before deploying the new constitutional behavior.
+
+### Change-impact inventory (draft)
+
+- Website: remove weekday onboarding, picker, challenges, labels and stored mode selections. Retain authenticated user sign-in, Stop, optional device-local history and speech playback.
+- Chat: keep Gemini as the MAIN model and independent input/output safeguards; remove weekday request and output fields and regex-based example selection.
+- Speech: keep ElevenLabs and exact signed reviewed-text tickets, use a new mode-free ticket version; old weekday-mode receipts reject.
+- Legacy consent endpoint: deny all new mode grants, preserve revocation for old outstanding grants.
+- Constitutional mirror and exact policy lock: change ONLY after independent review of the exact amendment and explicit owner ratification; never silently re-pin hashes.
+- Deployment: no merge, activation, beta invitation or release from this draft direction alone. Keep the ratified V2 HALT_ALL output gate unchanged.
+
+---
+
 ## 2026-11-09 — DRAFT ENGINEERING RECONCILIATION OF OWNER-RATIFIED TEXT (NO NEW OWNER APPROVAL)
 
 Following Argon's independent audit of PR #16 and separate PR #9, the owner directed continuation of the proposed **draft-only four-finding repair round**. This permits reviewable offline corrections, NOT merging, provider/model calls, real conversation storage, deployment, beta invitations, activating cards/notices or amending the Constitution. The only ratified policy remains the exact November 8 byte-pinned `CONSTITUTION.md`; its SHA-256 and Git blob are unchanged. PR #9's ratification evidence is ported below unchanged; it is not an externally authenticated owner release signature.
