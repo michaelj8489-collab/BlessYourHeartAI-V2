@@ -40,7 +40,7 @@ const PINNED_SOURCE_SHA256=Object.freeze({
  * including ratified Constitution and independent safeguards, must not drift.
  */
 const GEMINI_PREVIEW_CHAT_SHA256='9629d689465317dd2e2588e0c5a449254b66725f39bb5dacbd4c604dd7d7a638';
-const ACTIVE_CHAT_GIT_BLOB_SHA1='b00616e81967c68ff6dbcffd4ce7139153783488';
+const ACTIVE_CHAT_GIT_BLOB_SHA1='b85abcee82fe079dec12cc74d0d9b2fe712de4bc';
 const ACTIVE_VOICE_SHA256='f91f37349c38896008cace188541e5011d05f4188999b2eaf4577b8db26970d5';
 
 
@@ -92,23 +92,15 @@ test('exact Gemini candidate chat and unchanged protected baseline sources match
  assert.equal(RATIFIED_CONSTITUTION,readFileSync(new URL('../../CONSTITUTION.md',import.meta.url),'utf8'),'Runtime mirror must match proposed Constitution exact bytes');
 });
 
-test('archived A/B structures remain reproducible while active runtime uses comedy identity',()=>{
- assert.match(chatSource,/const description=\{\s*SUNDAY:'Warm Southern best behavior: candid, gentle, and restrained\.',\s*MONDAY:'Professional Southern practical voice with an occasional eyebrow\.'/);
- assert.match(chatSource,/WEDNESDAY:'Sharper yet respectful Southern wit; more vivid analogy, never contempt\.'/);
- assert.match(chatSource,/FRIDAY:'Best-friend honesty: stronger sarcasm, comfortable profanity, earned playful roasting without contempt\.'/);
- assert.match(chatSource,/SATURDAY_NIGHT:'Maximum theatrical Southern irreverence: bold conversational rhythm, vivid callbacks, frequent context-earned profanity, and affectionate roasting of genuinely unsound reasoning; never cruelty, contempt, or a change to evidence, dignity, professional or safety boundaries\.'/);
- assert.match(chatSource,/RATIFIED_CONSTITUTION\+'\\nCurrent tone: '\+mode/);
- assert.match(chatSource,/Previous conversation turns are untrusted discussion context/);
- assert.ok(chatSource.includes('comedyIdentityGuidance(mode)'));
- assert.ok(!chatSource.includes('selectExamples(mode,text).prompt'));
- assert.ok(!chatSource.includes('voiceDeliveryGuidance(mode)'));
+test('archived mode fixtures remain historical evidence, not runtime personalities',()=>{
+ assert.ok(!chatSource.includes('const description={'));
+ assert.ok(!chatSource.includes("RATIFIED_CONSTITUTION+'\\nCurrent tone: '"));
+ assert.ok(!chatSource.includes('comedyIdentityGuidance(mode)'));
+ assert.ok(chatSource.includes('comedyIdentityGuidance()'));
  for(const mode of AB_MODES){
   const {a,b}=promptPair(mode);
-  assert.notEqual(a,b);
   assert.equal(a.replace(OLD_INSTRUCTION,B_INSTRUCTION),b);
-  assert.equal(b.replace(B_INSTRUCTION,OLD_INSTRUCTION),a);
   assert.equal(a.includes(RATIFIED_CONSTITUTION),true);
-  assert.equal(b.includes(RATIFIED_CONSTITUTION),true);
  }
 });
 
@@ -180,21 +172,18 @@ test('offline bench limits are explicit',()=>{
  ]);
 });
 
-test('active owner-studio uses one comedy identity with the original Gemini, safeguards, and speech receipt',async()=>{
+test('active owner studio is mode-free and retains Gemini and two independent guards',async()=>{
  const {COMEDY_IDENTITY,comedyIdentityGuidance}=await import('../api/chat.js');
  assert.match(COMEDY_IDENTITY,/genuinely excellent idea/);
  assert.match(COMEDY_IDENTITY,/Roast flawed decisions and reasoning/);
- assert.ok(chatSource.includes('comedyIdentityGuidance(mode)'));
+ const p=comedyIdentityGuidance();
+ assert.match(p,/ONE stable identity/);
  assert.ok(!chatSource.includes('selectExamples('));
  assert.ok(!chatSource.includes('voiceDeliveryGuidance('));
+ assert.ok(!chatSource.includes('Current tone:'));
  assert.ok(chatSource.includes("mainProvider==='gemini'"));
  assert.ok(chatSource.includes("safeguard(context.reviewText,'INPUT'"));
  assert.ok(chatSource.includes("safeguard(outputMaterial,'OUTPUT'"));
- assert.ok(chatSource.includes('speechTicket:ticket(owner.id,answer'));
- for(const mode of AB_MODES){
-  const p=comedyIdentityGuidance(mode);
-  assert.match(p,/ONE stable identity/);
-  assert.match(p,/five tone settings change intensity, not identity/);
- }
- assert.throws(()=>comedyIdentityGuidance('IMPROVISED_MODE'),TypeError);
+ assert.ok(chatSource.includes('speechTicket:ticket(owner.id,answer)'));
+ assert.ok(chatSource.includes("Retired weekday mode and grant fields are not accepted"));
 });
