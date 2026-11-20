@@ -52,7 +52,7 @@ test('high-tone consent API itself refuses activation before independent gates',
  try{
   const out=res();
   await consent(req({action:'start',sessionId,mode:'SATURDAY_NIGHT'}),out);
-  assert.equal(out.statusCode,403);
+  assert.equal(out.statusCode,410);
   assert.equal(cfg.calls(),0);
  }finally{cfg.restore();}
 });
