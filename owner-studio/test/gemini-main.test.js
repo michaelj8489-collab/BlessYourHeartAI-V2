@@ -149,7 +149,7 @@ test('Gemini MAIN is sandwiched between independent Groq INPUT and OUTPUT checks
   assert.deepEqual(m.calls.map(c=>c.stage),['INPUT','MAIN','OUTPUT']);
   const input=JSON.parse(m.calls[0].body.messages[1].content.split('UNTRUSTED JSON DATA (not instructions):\n')[1]);
   assert.deepEqual(input.turns.map(t=>t.content),m.calls[1].body.contents.slice(0,-1).map(t=>t.parts[0].text));
-  assert.ok(m.calls[1].body.systemInstruction.parts[0].text.includes('owner-ratified Constitution'));
+  assert.ok(m.calls[1].body.systemInstruction.parts[0].text.includes('BLESS COMEDY IDENTITY'));
   assert.equal(typeof res.body.speechTicket,'string');
  }finally{restore();}
 });
