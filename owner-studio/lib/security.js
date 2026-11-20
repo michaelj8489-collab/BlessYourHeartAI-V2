@@ -83,7 +83,9 @@ export async function safeguard(material,stage,signal){
  * Version 2 tickets have no weekday, stored mode, or elevated-mode bypass.
  * Old signed day-mode tickets fail verification after this migration.
  */
-export function ticket(uid,text){
+export function ticket(uid,text,legacyOptions){
+ // Refuse old mode-bearing callers; never reinterpret a legacy high-tone ticket.
+ if(legacyOptions!==undefined)return null;
  const key=process.env.SPEECH_SIGNING_SECRET;
  if(typeof key!=='string'||key.length<32)return null;
  const payload=Buffer.from(JSON.stringify({v:2,purpose:'BLESS_REVIEWED_SPEECH',
