@@ -86,6 +86,8 @@ export default async function handler(req,res){
   stage='VALIDATE';
   const input=typeof req.body==='string'?JSON.parse(req.body):req.body;
   if(!input||Array.isArray(input)||typeof input!=='object')return fail(res,400,'Bad input');
+  if(Object.hasOwn(input,'mode')||Object.hasOwn(input,'consentGrant'))
+   return fail(res,400,'Retired weekday mode and grant fields are not accepted');
   const text=input.text,history=input.history||[];
   if(typeof text!=='string'||!text.trim()||text.length>3600)return fail(res,400,'Message length invalid');
   if(!Array.isArray(history)||history.length>16)return fail(res,400,'Too much conversation history');
