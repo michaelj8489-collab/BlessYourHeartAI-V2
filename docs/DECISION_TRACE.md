@@ -1,3 +1,16 @@
+## 2026-11-19 — OWNER REJECTS ENTIRE CONSTITUTION FOR NEW BLESS WEBSITE
+
+**Explicit later owner direction:** The owner says to replace and remove the entire Constitution; it is not part of the new system. This supersedes the proposal to amend one section in the older entry below. There is no replacement Constitution and no new constitutional-ratification exercise in the comedy-first website runtime.
+
+**Implementation:** Active Gemini chat no longer imports, embeds, hashes, or invokes any Constitution. The previous owner-studio/lib/constitution.js mirror is deleted. One COMEDY_IDENTITY is supplied directly. Day-selection UI and request fields are removed, new weekday grants are rejected and historical mode-bearing speech tickets cannot authorize audio.
+
+**Separate operational protections:** Supabase owner authentication, independent Groq INPUT/OUTPUT checks, bounded history, strict reviewed-text HMAC speech tickets, STOP and the age-verification test interface remain. They are software protections, not a renamed Constitution.
+
+**Historical distinction:** Root CONSTITUTION.md and src/constitution-lock.mjs belong to a separate isolated offline V2 proof. That proof is not the website and remains fail-closed. History is retained as audit evidence, not fallback website authority. This is not deletion of Git history.
+
+**Release authority:** The owner explicitly requested the change and previously requested deployment to the existing website. Required protected-branch CI applies. No public signup, unauthenticated release, new provider, or independent safety waiver is authorized.
+
+---
 ## 2026-11-19 — OWNER DIRECTS COMPLETE SOUTHERN WEEK RETIREMENT (CANDIDATE AMENDMENT, NOT YET RATIFIED)
 
 **Explicit owner direction:** No day-of-week system, no hidden Wednesday default, no Saturday Night selector. One continuous Bless personality. Owner authorizes developing the replacement and changing constitutional wording as necessary. This direction is NOT an exact-byte constitutional ratification of the proposed text below and is NOT separate authorization to disable age assurance, safeguards, owner access, or release protections.
