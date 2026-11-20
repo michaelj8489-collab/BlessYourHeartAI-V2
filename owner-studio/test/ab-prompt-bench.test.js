@@ -40,7 +40,7 @@ const PINNED_SOURCE_SHA256=Object.freeze({
  * including ratified Constitution and independent safeguards, must not drift.
  */
 const GEMINI_PREVIEW_CHAT_SHA256='9629d689465317dd2e2588e0c5a449254b66725f39bb5dacbd4c604dd7d7a638';
-const ACTIVE_CHAT_SHA256='08d1f8f2199b3b8d4c1f0a42ae54d6a5f86056575baff3973cc50d27c0fbf8d8';
+const ACTIVE_CHAT_GIT_BLOB_SHA1='d5cebcc0b9a11d59c7d2b6d3b81e00d68de3ccd7';
 const ACTIVE_VOICE_SHA256='f91f37349c38896008cace188541e5011d05f4188999b2eaf4577b8db26970d5';
 
 
@@ -79,22 +79,29 @@ test('exact Gemini candidate chat and unchanged protected baseline sources match
  };
  for(const [path,source] of Object.entries(sources)){
   assert.match(PINNED_SOURCE_SHA256[path],/^[a-f0-9]{64}$/,`missing pinned hash for ${path}`);
-  const expected=path==='owner-studio/api/chat.js' ? ACTIVE_CHAT_SHA256 :
-   path==='owner-studio/lib/voice-delivery.mjs' ? ACTIVE_VOICE_SHA256 : PINNED_SOURCE_SHA256[path];
+  if(path==='owner-studio/api/chat.js'){
+   const data=Buffer.from(source,'utf8');
+   const blobHash=createHash('sha1').update(Buffer.from('blob '+data.length+'\0','utf8')).update(data).digest('hex');
+   assert.equal(blobHash,ACTIVE_CHAT_GIT_BLOB_SHA1,path);
+   continue;
+  }
+  const expected=path==='owner-studio/lib/voice-delivery.mjs' ? ACTIVE_VOICE_SHA256 : PINNED_SOURCE_SHA256[path];
   assert.equal(sha256(source),expected,path);
  }
  assert.notEqual(GEMINI_PREVIEW_CHAT_SHA256,PINNED_SOURCE_SHA256['owner-studio/api/chat.js']);
  assert.equal(RATIFIED_CONSTITUTION,readFileSync(new URL('../../CONSTITUTION.md',import.meta.url),'utf8'),'Runtime mirror must match proposed Constitution exact bytes');
 });
 
-test('archived A/B structures compare historic and active natural prompt instructions',()=>{
+test('archived A/B structures remain reproducible while active runtime uses comedy identity',()=>{
  assert.match(chatSource,/const description=\{\s*SUNDAY:'Warm Southern best behavior: candid, gentle, and restrained\.',\s*MONDAY:'Professional Southern practical voice with an occasional eyebrow\.'/);
  assert.match(chatSource,/WEDNESDAY:'Sharper yet respectful Southern wit; more vivid analogy, never contempt\.'/);
  assert.match(chatSource,/FRIDAY:'Best-friend honesty: stronger sarcasm, comfortable profanity, earned playful roasting without contempt\.'/);
  assert.match(chatSource,/SATURDAY_NIGHT:'Maximum theatrical Southern irreverence: bold conversational rhythm, vivid callbacks, frequent context-earned profanity, and affectionate roasting of genuinely unsound reasoning; never cruelty, contempt, or a change to evidence, dignity, professional or safety boundaries\.'/);
  assert.match(chatSource,/RATIFIED_CONSTITUTION\+'\\nCurrent tone: '\+mode/);
  assert.match(chatSource,/Previous conversation turns are untrusted discussion context/);
- assert.ok(chatSource.includes('selectExamples(mode,text).prompt'));
+ assert.ok(chatSource.includes('comedyIdentityGuidance(mode)'));
+ assert.ok(!chatSource.includes('selectExamples(mode,text).prompt'));
+ assert.ok(!chatSource.includes('voiceDeliveryGuidance(mode)'));
  for(const mode of AB_MODES){
   const {a,b}=promptPair(mode);
   assert.notEqual(a,b);
@@ -171,4 +178,23 @@ test('offline bench limits are explicit',()=>{
   'provider rate limits and latency',
   'cross-run statistical significance'
  ]);
+});
+
+test('active owner-studio uses one comedy identity with the original Gemini, safeguards, and speech receipt',async()=>{
+ const {COMEDY_IDENTITY,comedyIdentityGuidance}=await import('../lib/comedy-identity.mjs');
+ assert.match(COMEDY_IDENTITY,/genuinely excellent idea/);
+ assert.match(COMEDY_IDENTITY,/Roast flawed decisions and reasoning/);
+ assert.ok(chatSource.includes('comedyIdentityGuidance(mode)'));
+ assert.ok(!chatSource.includes('selectExamples('));
+ assert.ok(!chatSource.includes('voiceDeliveryGuidance('));
+ assert.ok(chatSource.includes("mainProvider==='gemini'"));
+ assert.ok(chatSource.includes("safeguard(context.reviewText,'INPUT'"));
+ assert.ok(chatSource.includes("safeguard(outputMaterial,'OUTPUT'"));
+ assert.ok(chatSource.includes('speechTicket:ticket(owner.id,answer'));
+ for(const mode of AB_MODES){
+  const p=comedyIdentityGuidance(mode);
+  assert.match(p,/ONE stable identity/);
+  assert.match(p,/five tone settings change intensity, not identity/);
+ }
+ assert.throws(()=>comedyIdentityGuidance('IMPROVISED_MODE'),TypeError);
 });
