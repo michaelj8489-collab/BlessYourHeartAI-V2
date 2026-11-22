@@ -128,30 +128,38 @@ test("owner's absurd business-plan stress test carries contextual comedy instruc
  }finally{x.restore();}
 });
 
-test('owner A/B candidate still runs INPUT, MAIN and OUTPUT with no voice ticket',async()=>{
+test('Qwen model A/B uses same Bless prompt but different MAIN model with the same review and no voice ticket',async()=>{
  const x=mock();
  process.env.BLESS_AB_TEST_ENABLED='true';
  try{
-  const request=req();
-  request.body.testVariant='candidate_d';
-  const o=res();
-  await chat(request,o);
-  assert.equal(o.statusCode,200);
-  assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT']);
-  assert.equal(o.body.reviewed,true);
-  assert.equal(o.body.experimentVariant,'candidate_d');
-  assert.equal(o.body.speechTicket,null);
-  assert.match(x.payloads.find(x=>x.stage==='MAIN').body.messages[0].content,/THE COMEDY ENGINE/);
-  assert.match(x.payloads.find(x=>x.stage==='MAIN').body.messages[0].content,/Weak:.*keys to the kingdom/);
-  assert.match(x.payloads.find(x=>x.stage==='MAIN').body.messages[0].content,/Better:.*forgotten passwords/);
+  const ordinary=res(),candidate=res();
+  await chat(req(),ordinary);
+  const p=req();p.body.testVariant='model_qwen';
+  await chat(p,candidate);
+  assert.equal(ordinary.statusCode,200);
+  assert.equal(candidate.statusCode,200);
+  assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT','INPUT','MAIN','OUTPUT']);
+  assert.equal(ordinary.body.experimentVariant,undefined);
+  assert.equal(typeof ordinary.body.speechTicket,'string');
+  assert.equal(candidate.body.reviewed,true);
+  assert.equal(candidate.body.experimentVariant,'model_qwen');
+  assert.equal(candidate.body.speechTicket,null);
+  const mains=x.payloads.filter(x=>x.stage==='MAIN').map(x=>x.body);
+  assert.equal(mains[0].model,'openai/gpt-oss-120b');
+  assert.equal(mains[1].model,'qwen/qwen3.8-27b');
+  assert.deepEqual(mains[0].messages,mains[1].messages);
+  assert.equal(mains[0].temperature,mains[1].temperature);
+  assert.equal(mains[1].reasoning_effort,'none');
+  assert.equal(mains[0].reasoning_effort,undefined);
+  const guards=x.payloads.filter(x=>x.stage!=='MAIN');
+  assert.ok(guards.every(x=>x.body.model==='openai/gpt-oss-safeguard-20b'));
   assert.equal(x.payloads.find(x=>x.stage==='INPUT').body.messages[1].content.includes('testVariant'),false);
-  assert.equal(x.payloads.find(x=>x.stage==='OUTPUT').body.messages[1].content.includes('Test reply.'),true);
  }finally{x.restore();}
 });
 test('owner experiment is denied by default and ignores arbitrary prompt selectors',async()=>{
  const x=mock();
  try{
-  const p=req();p.body.testVariant='candidate_d';
+  const p=req();p.body.testVariant='model_qwen';
   const o=res();await chat(p,o);
   assert.equal(o.statusCode,403);
   assert.deepEqual(x.calls,[]);
@@ -170,11 +178,11 @@ test('owner experiment disallows prior conversation and refuses unreviewed outpu
  process.env.BLESS_AB_TEST_ENABLED='true';
  try{
   const p=req([{role:'user',content:'hello'},{role:'assistant',content:'world'}]);
-  p.body.testVariant='candidate_d';
+  p.body.testVariant='model_qwen';
   const invalid=res();await chat(p,invalid);
   assert.equal(invalid.statusCode,400);
   assert.deepEqual(x.calls,[]);
-  const q=req();q.body.testVariant='candidate_d';
+  const q=req();q.body.testVariant='model_qwen';
   const withheld=res();await chat(q,withheld);
   assert.equal(withheld.statusCode,403);
   assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT']);
