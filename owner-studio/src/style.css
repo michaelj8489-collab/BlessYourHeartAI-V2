@@ -227,3 +227,6 @@ header b{font:500 10px 'DM Sans',sans-serif;letter-spacing:.13em}
 .ab-results .reply-copy p{font:inherit;color:#f8e8f4;white-space:pre-wrap;margin:0 0 .65em}
 .ab-results .reply-copy :is(ul,ol){padding-left:1.2em;margin:0 0 .7em}
 @media(max-width:760px){.ab-lab{max-height:48vh}.ab-results{grid-template-columns:1fr}.ab-lab>summary span{display:block;padding-top:4px}}
+
+/* Clearly tie every A/B result to the exact scenario and submitted prompt. */
+.ab-lab .ab-prompt-echo{font:500 12px/1.55 'DM Sans',sans-serif;color:#e7d0e9;border-left:3px solid #f3bf6c;padding:8px 10px;margin:6px 0 13px;max-height:100px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#291335ab;border-radius:5px}

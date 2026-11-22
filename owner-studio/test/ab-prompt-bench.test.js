@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {COMEDY_IDENTITY,EXPERIMENTAL_MAIN_MODEL,comedyIdentityGuidance} from '../api/chat.js';
+import {COMEDY_IDENTITY,EXPERIMENTAL_MAIN_MODEL,AB_FIXED_CASES,comedyIdentityGuidance} from '../api/chat.js';
 import {buildReviewContext} from '../lib/context.js';
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
@@ -16,7 +16,7 @@ function blobSha(source){
 }
 
 test('active Bless prompt is one comedy identity, with no Constitutional or weekday runtime authority',()=>{
- assert.equal(blobSha(chat),'31f06e4c62f91f7b216d0270c6d7e081a1e75d2a');
+ assert.equal(blobSha(chat),'f79044214a6a65fae876562c2a25d921b902cb67');
  assert.match(COMEDY_IDENTITY,/ONE stable Southern voice/);
  assert.match(COMEDY_IDENTITY,/overtly exaggerated hypothetical/);
  assert.match(COMEDY_IDENTITY,/SOME profanity/);
@@ -34,7 +34,7 @@ test('main model and independent INPUT/OUTPUT gate still protect reviewed speech
  assert.match(chat,/mainProvider==='gemini'/);
  assert.match(chat,/safeguard\(context\.reviewText,'INPUT'/);
  assert.match(chat,/safeguard\(outputMaterial,'OUTPUT'/);
- assert.match(chat,/speechTicket:abRequested\?null:ticket\(owner\.id,answer\)/);
+ assert.match(chat,/speechTicket:benchRequested\?null:ticket\(owner\.id,answer\)/);
  assert.match(chat,/Retired weekday mode and grant fields are not accepted/);
  assert.match(security,/openai\/gpt-oss-safeguard-20b/);
  assert.match(security,/purpose:'BLESS_REVIEWED_SPEECH'/);
@@ -67,6 +67,24 @@ test('owner lab compares a different model with exactly the same Bless system id
  assert.match(ui,/answer\?\.reviewed!==true/);
  assert.match(ui,/renderReplyText\(target,answer\.text\)/);
  assert.match(ui,/testVariant:'model_qwen'/);
+ assert.match(ui,/testCase:selected/);
+ assert.match(ui,/answer\.experimentCase!==selected/);
+ assert.match(ui,/id='abPromptEcho'|abPromptEcho/);
+ assert.match(page,/id="abPromptEcho"/);
+ assert.match(chat,/Fixed A\/B prompt does not match the selected case/);
+ assert.match(chat,/experimentCase:benchCase/);
+ assert.match(chat,/\[bless-ab-reviewed\]/);
+ assert.match(ui,/delete \$\('abBaselineResult'\)\.dataset\.testCase/);
  assert.doesNotMatch(ui,/\.innerHTML\s*=/);
  assert.match(config,/abTestEnabled:process\.env\.BLESS_AB_TEST_ENABLED==='true'/);
+});
+
+test('fixed lab prompts in browser match exact server canonical prompt bytes',()=>{
+ const browser=main.match(/const AB_CASES=Object\.freeze\((\{[\s\S]*?\})\);/);
+ const server=chat.match(/export const AB_FIXED_CASES=Object\.freeze\((\{[\s\S]*?\})\);/);
+ assert.ok(browser?.[1]&&server?.[1]);
+ assert.equal(browser[1],server[1], 'front-end and server fixed prompts must remain identical');
+ assert.deepEqual(Object.keys(AB_FIXED_CASES),['P1','P2','P3','P4']);
+ assert.match(AB_FIXED_CASES.P3,/mobile dog-grooming business/);
+ assert.match(AB_FIXED_CASES.P4,/exactly two sentences/);
 });
