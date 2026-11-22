@@ -178,6 +178,9 @@ export default async function handler(req,res){
    post=await safeguard(outputMaterial,'OUTPUT',deadlineSignal(started,20000));
   }
   if(!post)return fail(res,403,'Candidate response withheld after independent review');
+  // Only fixed synthetic case ID + model arm; no user text, tokens, or chat history.
+  if(benchRequested&&benchCase!=='custom')
+   console.info('[bless-ab-reviewed]',JSON.stringify({caseId:benchCase,arm:abRequested?'qwen':'baseline'}));
   stage='DELIVERY';
   return json(res,200,{
     text:answer,reviewed:true,productionRelease:false,
