@@ -132,7 +132,7 @@ test('blind review hides model identities while collecting human scores, and onl
   assert.match(page,new RegExp('id="blind'+side+name+'"'));
  assert.match(main,/crypto\.getRandomValues\(new Uint32Array\(1\)\)/);
  assert.match(main,/reply\.experimentCase!==caseId/);
- assert.match(main,/reply\.reviewed!==true/);
+ assert.match(main,/reply\?\.reviewed!==true/);
  assert.match(main,/reply\.speechTicket!==null/);
  assert.match(main,/trial\.completedUtc=new Date\(\)\.toISOString\(\)/);
  assert.match(main,/st\.blindTrial\.answers\[arm\.arm\]=reply\.text/);
