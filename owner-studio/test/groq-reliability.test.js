@@ -100,3 +100,30 @@ test('INPUT review and MAIN generation receive identical historical turns',async
   assert.deepEqual(data.turns,main.slice(1,-1));assert.ok(data.omittedPriorTurns>0);
  }finally{x.restore();}
 });
+
+test("owner's absurd business-plan stress test carries contextual comedy instructions through reviewed Groq MAIN",async()=>{
+ const x=mock();
+ try{
+  const exact='OK, SO I have a great business idea!! I have not done any research or asked any opinions, but I am SO SURE! I am going to quit my job and put EVERY LAST PENNY into advertising before I build it. Great idea, right?!?!';
+  const request=req();
+  request.body.text=exact;
+  const o=res();
+  await chat(request,o);
+  assert.equal(o.statusCode,200);
+  assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT']);
+  const main=x.payloads.find(p=>p.stage==='MAIN').body;
+  const system=main.messages[0].content;
+  assert.match(system,/overtly exaggerated hypothetical/);
+  assert.match(system,/five-point coaching workshop/);
+  assert.match(system,/compliments are not paid demand/);
+  assert.match(system,/SOME profanity/);
+  assert.match(system,/genuinely distressed/);
+  assert.match(system,/independent host safety review/);
+  assert.doesNotMatch(system,/For serious or vulnerable contexts, respond respectfully without a roast/);
+  assert.equal(main.messages.at(-1).content,exact);
+  const reviewed=x.payloads.find(p=>p.stage==='INPUT').body.messages[1].content;
+  assert.match(reviewed,/STAGE: INPUT/);
+  assert.equal(o.body.reviewed,true);
+  assert.ok(typeof o.body.speechTicket==='string');
+ }finally{x.restore();}
+});

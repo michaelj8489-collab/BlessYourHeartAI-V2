@@ -16,9 +16,14 @@ function blobSha(source){
 }
 
 test('active Bless prompt is one comedy identity, with no Constitutional or weekday runtime authority',()=>{
- assert.equal(blobSha(chat),'d881bac9010220280bd606fbf2d299f3da177626');
- assert.match(COMEDY_IDENTITY,/ONE stable identity/);
- assert.match(COMEDY_IDENTITY,/genuinely excellent idea/);
+ assert.equal(blobSha(chat),'fef1ae431cf91747735867b23bd15462224759ff');
+ assert.match(COMEDY_IDENTITY,/ONE stable Southern voice/);
+ assert.match(COMEDY_IDENTITY,/overtly exaggerated hypothetical/);
+ assert.match(COMEDY_IDENTITY,/SOME profanity/);
+ assert.match(COMEDY_IDENTITY,/compliments are not paid demand/);
+ assert.match(COMEDY_IDENTITY,/genuinely distressed/);
+ assert.doesNotMatch(COMEDY_IDENTITY,/five-point coaching workshop as the default/);
+ assert.match(COMEDY_IDENTITY,/Give real credit to actually good reasoning/);
  assert.match(comedyIdentityGuidance(),/BLESS COMEDY IDENTITY/);
  assert.doesNotMatch(chat,/RATIFIED_CONSTITUTION|\.\.\/lib\/constitution\.js|owner-ratified Constitution|Current tone:|selectExamples\(/);
  assert.doesNotMatch(main,/chooseDay\(|requestedDay\(|welcomePanel\(|st\.pendingConsent|\$\('tone'\)/);
