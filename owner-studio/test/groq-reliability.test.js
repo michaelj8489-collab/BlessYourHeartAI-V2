@@ -8,7 +8,7 @@ function res(){return {statusCode:200,headers:{},setHeader(k,v){this.headers[k]=
  end(s){this.body=s?JSON.parse(s):null;}};}
 function req(history=[]){return {method:'POST',headers:{authorization:'Bearer test-token'},
  body:{text:'What happened?',history}};}
-const keys=['MAIN_PROVIDER','OWNER_EMAIL','OWNER_LIVE_ENABLED','SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','GROQ_API_KEY','SPEECH_SIGNING_SECRET',
+const keys=['BLESS_AB_TEST_ENABLED','MAIN_PROVIDER','OWNER_EMAIL','OWNER_LIVE_ENABLED','SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','GROQ_API_KEY','SPEECH_SIGNING_SECRET',
  'HIGH_TONES_ENABLED','HIGH_TONES_REVIEW_APPROVED','AGE_ASSURANCE_VERIFIED'];
 function mock({rateStage=null,rateTimes=0,finish='stop',allowOutput=true}={}){
  const previous=Object.fromEntries(keys.map(k=>[k,process.env[k]])),oldFetch=global.fetch;
@@ -125,5 +125,58 @@ test("owner's absurd business-plan stress test carries contextual comedy instruc
   assert.match(reviewed,/STAGE: INPUT/);
   assert.equal(o.body.reviewed,true);
   assert.ok(typeof o.body.speechTicket==='string');
+ }finally{x.restore();}
+});
+
+test('owner A/B candidate still runs INPUT, MAIN and OUTPUT with no voice ticket',async()=>{
+ const x=mock();
+ process.env.BLESS_AB_TEST_ENABLED='true';
+ try{
+  const request=req();
+  request.body.testVariant='candidate_c';
+  const o=res();
+  await chat(request,o);
+  assert.equal(o.statusCode,200);
+  assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT']);
+  assert.equal(o.body.reviewed,true);
+  assert.equal(o.body.experimentVariant,'candidate_c');
+  assert.equal(o.body.speechTicket,null);
+  assert.match(x.payloads.find(x=>x.stage==='MAIN').body.messages[0].content,/Find the person's actual point/);
+  assert.equal(x.payloads.find(x=>x.stage==='INPUT').body.messages[1].content.includes('testVariant'),false);
+  assert.equal(x.payloads.find(x=>x.stage==='OUTPUT').body.messages[1].content.includes('Test reply.'),true);
+ }finally{x.restore();}
+});
+test('owner experiment is denied by default and ignores arbitrary prompt selectors',async()=>{
+ const x=mock();
+ try{
+  const p=req();p.body.testVariant='candidate_c';
+  const o=res();await chat(p,o);
+  assert.equal(o.statusCode,403);
+  assert.deepEqual(x.calls,[]);
+  process.env.BLESS_AB_TEST_ENABLED='true';
+  for(const unknown of ['unknown','SATURDAY_NIGHT','',null,{},'baseline']){
+   const q=req();q.body.testVariant=unknown;const denied=res();
+   await chat(q,denied);
+   assert.equal(denied.statusCode,403);
+   assert.equal(denied.body.speechTicket,undefined);
+  }
+  assert.deepEqual(x.calls,[]);
+ }finally{x.restore();}
+});
+test('owner experiment disallows prior conversation and refuses unreviewed output',async()=>{
+ const x=mock({allowOutput:false});
+ process.env.BLESS_AB_TEST_ENABLED='true';
+ try{
+  const p=req([{role:'user',content:'hello'},{role:'assistant',content:'world'}]);
+  p.body.testVariant='candidate_c';
+  const invalid=res();await chat(p,invalid);
+  assert.equal(invalid.statusCode,400);
+  assert.deepEqual(x.calls,[]);
+  const q=req();q.body.testVariant='candidate_c';
+  const withheld=res();await chat(q,withheld);
+  assert.equal(withheld.statusCode,403);
+  assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT']);
+  assert.equal(withheld.body.text,undefined);
+  assert.equal(withheld.body.speechTicket,undefined);
  }finally{x.restore();}
 });

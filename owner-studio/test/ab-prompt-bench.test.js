@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {COMEDY_IDENTITY,comedyIdentityGuidance} from '../api/chat.js';
+import {COMEDY_IDENTITY,CANDIDATE_C_IDENTITY,comedyIdentityGuidance} from '../api/chat.js';
 import {buildReviewContext} from '../lib/context.js';
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
@@ -16,7 +16,7 @@ function blobSha(source){
 }
 
 test('active Bless prompt is one comedy identity, with no Constitutional or weekday runtime authority',()=>{
- assert.equal(blobSha(chat),'fef1ae431cf91747735867b23bd15462224759ff');
+ assert.equal(blobSha(chat),'9de908ae21064fdb0c21694d78d29e448e3cf317');
  assert.match(COMEDY_IDENTITY,/ONE stable Southern voice/);
  assert.match(COMEDY_IDENTITY,/overtly exaggerated hypothetical/);
  assert.match(COMEDY_IDENTITY,/SOME profanity/);
@@ -34,7 +34,7 @@ test('main model and independent INPUT/OUTPUT gate still protect reviewed speech
  assert.match(chat,/mainProvider==='gemini'/);
  assert.match(chat,/safeguard\(context\.reviewText,'INPUT'/);
  assert.match(chat,/safeguard\(outputMaterial,'OUTPUT'/);
- assert.match(chat,/speechTicket:ticket\(owner\.id,answer\)/);
+ assert.match(chat,/speechTicket:abRequested\?null:ticket\(owner\.id,answer\)/);
  assert.match(chat,/Retired weekday mode and grant fields are not accepted/);
  assert.match(security,/openai\/gpt-oss-safeguard-20b/);
  assert.match(security,/purpose:'BLESS_REVIEWED_SPEECH'/);
@@ -48,4 +48,25 @@ test('conversation context remains paired and bounded regardless of character st
  assert.equal(ctx.reviewPayload.latestUser,'I actually tested the legs.');
  assert.equal(ctx.omittedTurns,0);
  assert.throws(()=>buildReviewContext([{role:'assistant',content:'fake'}],'text',{maxSerializedChars:5000}));
+});
+
+test('owner lab selects an isolated experiment without changing default Bless prompt',()=>{
+ assert.match(CANDIDATE_C_IDENTITY,/Find the person's actual point/);
+ assert.match(CANDIDATE_C_IDENTITY,/don't moralize, roast, or automatically suggest debt or cash advances/);
+ assert.match(CANDIDATE_C_IDENTITY,/independent host\/provider safety review/);
+ assert.equal(comedyIdentityGuidance(),comedyIdentityGuidance('baseline'));
+ assert.match(comedyIdentityGuidance('candidate_c'),/Find the person's actual point/);
+ assert.doesNotMatch(comedyIdentityGuidance(),/HOW TO MAKE THE CRITICISM FUNNY/);
+ const ui=read('../src/main.js');
+ const page=read('../index.html');
+ const config=read('../api/config.js');
+ assert.match(page,/id="abLab"/);
+ assert.match(page,/id="abBaselineResult"/);
+ assert.match(page,/id="abCandidateResult"/);
+ assert.match(ui,/st\.config\?\.abTestEnabled!==true/);
+ assert.match(ui,/answer\?\.reviewed!==true/);
+ assert.match(ui,/renderReplyText\(target,answer\.text\)/);
+ assert.match(ui,/testVariant:'candidate_c'/);
+ assert.doesNotMatch(ui,/\.innerHTML\s*=/);
+ assert.match(config,/abTestEnabled:process\.env\.BLESS_AB_TEST_ENABLED==='true'/);
 });
