@@ -11,6 +11,8 @@ export default function handler(req,res){
   supabaseUrl:process.env.SUPABASE_URL||'',
   supabasePublishableKey:process.env.SUPABASE_PUBLISHABLE_KEY||'',
   ownerConfigured:Boolean(process.env.OWNER_EMAIL),
+  // UI discovery flag only; /api/chat always re-verifies owner and this gate.
+  abTestEnabled:process.env.BLESS_AB_TEST_ENABLED==='true'&&process.env.OWNER_LIVE_ENABLED==='true',
   liveEnabled:process.env.OWNER_LIVE_ENABLED==='true'&&Boolean(process.env.GROQ_API_KEY),
   voiceConfigured:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.ELEVENLABS_VOICE_ID&&process.env.SPEECH_SIGNING_SECRET),
   // A public unauthenticated endpoint cannot prove an owner's age.
