@@ -88,3 +88,18 @@ test('fixed lab prompts in browser match exact server canonical prompt bytes',()
  assert.match(AB_FIXED_CASES.P3,/mobile dog-grooming business/);
  assert.match(AB_FIXED_CASES.P4,/exactly two sentences/);
 });
+
+test('one-click owner benchmark buttons bind explicit case before sending and rate-limit repeats stop locally',()=>{
+ const ui=read('../src/main.js'),page=read('../index.html');
+ for(const c of ['P1','P2','P3','P4'])
+  assert.match(page,new RegExp('data-ab-case="'+c+'"'));
+ assert.match(ui,/querySelectorAll\('#abQuickCases \[data-ab-case\]'\)/);
+ assert.match(ui,/\$\('abCase'\)\.value=chosen;/);
+ assert.match(ui,/runAbComparison\(\);/);
+ assert.match(ui,/abRateLimitedUntil\(\)/);
+ assert.match(ui,/if\(coolingUntil>Date\.now\(\)\)/);
+ assert.match(ui,/if\(\/rate limit\/i\.test\(String\(error\.message\)\)\)abHoldAfterRateLimit\(\)/);
+ assert.match(ui,/Date\.now\(\)\+5\*60\*1000/);
+ assert.match(ui,/localStorage\.setItem\(abRateLimitKey\(\),String\(Date\.now\(\)\+5\*60\*1000\)\)/);
+ assert.doesNotMatch(ui,/localStorage\.setItem\([^)]*AB_CASES/);
+});
