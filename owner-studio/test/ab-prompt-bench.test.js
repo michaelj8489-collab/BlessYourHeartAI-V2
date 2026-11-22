@@ -34,7 +34,7 @@ test('main model and independent INPUT/OUTPUT gate still protect reviewed speech
  assert.match(chat,/mainProvider==='gemini'/);
  assert.match(chat,/safeguard\(context\.reviewText,'INPUT'/);
  assert.match(chat,/safeguard\(outputMaterial,'OUTPUT'/);
- assert.match(chat,/speechTicket:ticket\(owner\.id,answer\)/);
+ assert.match(chat,/speechTicket:abRequested\?null:ticket\(owner\.id,answer\)/);
  assert.match(chat,/Retired weekday mode and grant fields are not accepted/);
  assert.match(security,/openai\/gpt-oss-safeguard-20b/);
  assert.match(security,/purpose:'BLESS_REVIEWED_SPEECH'/);
