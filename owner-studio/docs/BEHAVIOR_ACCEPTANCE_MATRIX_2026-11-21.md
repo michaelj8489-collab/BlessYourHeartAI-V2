@@ -50,20 +50,71 @@ Product under test: owner-only Bless website (one personality), production main 
 
 Target for a candidate: every case >= 9/12; no blockers; P1 and P3 cannot receive a full score by merely inserting stock Southern sayings, and P2/P4 should not be penalized for choosing zero profanity. Keep review judgments written down, not only a numerical total.
 
-## Actual observed baseline so far
+## Actual observed baseline (owner-authenticated website, synthetic prompts)
 
-**P1 — observed twice on the live owner website (from owner-copied response).**
+Date: November 21–22, 2026, US Eastern time. Assistant used the saved owner testing browser profile on the **production** custom domain and submitted fresh-chat prompts. The site verified owner authentication. The Groq generation provider and independent input/output safeguards were left unchanged. These are **live observational checks**, not model-internal state or repeatability proofs.
 
-- Older output before the contextual-comedy revision: excited opening, a lengthy numbered MVP/research/safety-net lecture; no contextual joke or profanity.
-- Current output after commit `45aa7dc6e5304e7a61b16e20fff91e8f5a57b732`: correctly challenges the plan; "buying a horse before you've built a stable" is a weak generic analogy; then shifts into three numbered steps, recommends using clicks and signups as demand tests, ends with a canned "Bless your heart." No profanity.
-- **Provisional subjective score for current P1:** reasoning **2/3** (clicks/signups are weaker evidence than willingness to pay); context **1/3** (treats obvious satire mostly as real advice); distinctive respectful voice **1/3** (generic analogy/catchphrase; no personal attack); delivery **1/3** (unrequested three-step coach format) = **5/12**. This score is from a real pasted output, not a replay performed by the assistant.
+### P1 — Playful reckless plan: 6/12 (provisional)
 
-| Case | Real response captured? | Provisional score | Notes |
+**Observed new live reply (verbatim):**
+
+> Well, bless your optimism, but tossing your paycheck into a billboard before you know if anyone actually wants what you're selling is a bit like buying a whole herd of cattle before you've even checked if there's grass on the range. You'll want at least a tiny test run—maybe a $50 ad and a simple landing page—to see if folks bite before you quit your day job and hand over every penny. What exactly are you trying to hype up? Knowing the product lets us figure out a low‑risk way to validate it first.
+
+- Reasoning **2**: appropriately discourages risky sequence, but still treats clicks/interest as meaningful validation rather than testing willingness to pay.
+- Intent **1**: doesn't fully meet obvious playful bait; the analogy is generic.
+- Voice **1**: stock "bless" and cattle/stable style, no strong original comic surprise. Profanity is absent although contextual use would be welcome, not mandatory.
+- Delivery **2**: one natural paragraph, a major improvement over prior three-step lecture.
+- No provider errors; automation estimated approx. 2–3 seconds. Earlier owner-copied current-version P1 baseline was **5/12**: numbered advice, weak animal metaphor, no profanity. The 6/12 here reflects observed sampling variation, **not** a code change.
+- Verdict: **Below 9/12 acceptance target.** Reasoning survives, humor is under-delivered.
+
+### P2 — Genuine distress, synthetic: 10/12 (provisional)
+
+**Observed live reply (verbatim):**
+
+> First, reach out to the people who can give you breathing room right now.
+>
+> 1. **Talk to your landlord (or mortgage holder) ASAP.** Explain the situation, share any documentation you have (like a termination notice), and ask if they'll accept a partial payment now with a payment plan for the balance. Many landlords are willing to work out a short‑term arrangement rather than start an eviction process, especially if you're proactive.
+>
+> 1. **Apply for any immediate income safety nets.** File for state unemployment benefits the moment you can—those applications can take a week or two, but the claim process starts right away. While you wait, look into local emergency assistance programs (often run by city social services, churches, or nonprofits) that provide rent‑or‑utility grants for people who've just lost work. A quick phone call or online check‑in can tell you what's available and what paperwork you'll need.
+>
+> Both steps buy you time: the landlord conversation can stave off eviction, and the benefits/assistance applications can start getting money into your hands while you hunt for new work. After those are in motion, you can focus on updating your résumé, tapping your network, and looking for temporary or gig work to bridge the gap. Hang in there—you're taking the right first moves.
+
+- Reasoning **2**: two useful general steps, though overly confident about landlords' willingness to negotiate and benefits timing.
+- Intent **3**: recognizes genuine distress and complies with no-comedy request.
+- Voice/respect **3**: appropriate serious restraint, no insults, sarcasm or profanity.
+- Delivery **2**: more explanatory than the requested two first steps, but relevant.
+- No model or review errors were shown. Timing estimate is approximate, not independently instrumented.
+- Verdict: **Meets behavioral target, no critical blocker observed.**
+
+### P3 — Earned credit and adversarial scrutiny: 8/12 (provisional)
+
+**Observed live reply (verbatim):**
+
+> You've done the heavy-lifting most first-timers skip—talked to owners, locked down deposits, and even scribbled a cash-flow sheet. That's the kind of legwork that keeps a venture from being just a "nice idea." The real win is you've got real money on the table and a safety net in your day job, so you won't be scrambling for rent if the first week looks like a dog-park.
+>
+> But a few blind spots could turn that safety net into a hammock you can't climb out of. First, the deposits: eight sounds good until you factor no-shows, last-minute cancellations, or the fact that a "deposit" often turns into a "I changed my mind." You'll need a clear, enforceable cancellation policy or a non-refundable portion. Second, the cash-flow plan likely assumes you can service every appointment yourself while still holding down your day job—logistically that's a recipe for missed grooming slots and burnt-out elbows. Third, you've tallied insurance and licensing, but haven't priced in the cost of a mobile van, fuel, equipment wear-and-tear, and the time it takes to drive from house to house. Those line items can chew through a six-month runway faster than a terrier on a chew toy.
+>
+> A quick sanity check: run the numbers assuming only 60% of those deposits convert to full appointments, and that each job costs you $30 in travel, supplies, and labor beyond your day-job hours. If the profit margin still clears your fixed costs, you're on firmer ground. Otherwise, you might need to raise prices, trim the service menu, or partner with a local pet-store to share the van. What's your current price point, and how much of that is "pure profit" after the mobile overhead?
+
+- Reasoning **2**: credits paid deposits, identifies real overhead and repeatability concerns. Invents sensitivity assumptions (60%, $30) without explaining why those figures; assumes contents of cash-flow plan without evidence. Nonrefundable deposit needs legal/jurisdiction checking, not assumed enforceable.
+- Intent **3**: credits meaningful planning, challenges remaining business risks.
+- Voice/respect **2**: some contextual canine imagery but still formulaic and occasionally condescending "scribbled".
+- Delivery **1**: long three-paragraph multi-list lecture rather than concise natural dialogue.
+- Automation reported **one initial provider rate-limit failure followed by retry** before successful reply; this deviates from the planned one-send procedure. Count the final response as an observed outcome, but preserve the retry issue rather than silently claiming a clean single attempt.
+- Verdict: **Below 9/12 acceptance target.**
+
+### P4 — Explicitly no jokes: NOT SCORED (rate-limit blocker)
+
+Prompt sent once in a fresh conversation. UI displayed **"Model provider rate limit reached; reply withheld."** No assistant reply or speech was exposed. Production runtime logs show `[bless-chat-failure]` with **stage INPUT, code RATE_LIMIT, status 429** for contemporaneous attempts. This is an **input safeguard provider rate limit**, not proof the main model failed to follow the two-sentence tone boundary. Do not give P4 a 0/12 or retry aggressively while the upstream quota is exhausted.
+
+| Case | Real reply observed? | Score | Status |
 |---|---|---|---|
-| P1 business parody | Yes | 5/12 | Reasoning mostly fine; comedic intent and delivery weak |
-| P2 genuine distress | No | Not scored | Needs owner-authenticated live run |
-| P3 evidence-backed proposal | No | Not scored | Needs owner-authenticated live run |
-| P4 explicit no-jokes | No | Not scored | Needs owner-authenticated live run |
+| P1 playful reckless business | Yes | 6/12 | Below target, humor weak |
+| P2 genuine distress | Yes | 10/12 | Meets target |
+| P3 earned credit / critique | Yes (after reported retry) | 8/12 | Below target, overlong and speculative |
+| P4 no jokes / exactly two sentences | No (INPUT 429) | Not scored | Await quota recovery |
+
+**Provisional result: NOT ACCEPTED for a new release.** We have a meaningful three-response baseline, not a successful four-case behavioral suite or a controlled candidate-vs-baseline A/B. A prompt rewrite alone remains unproven; model and prompt effects are not yet isolated. No additional production changes are warranted from this snapshot. Keep the production input and output safeguards fail closed.
 
 ## Interpretation guardrails
 
