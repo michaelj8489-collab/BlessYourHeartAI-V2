@@ -1,3 +1,9 @@
+## Owner A/B result export (fixed synthetic scenarios)
+
+Run one of the exact P1–P4 buttons using the existing owner session. The browser shows the exact requested case and prompt; the server rejects mismatches and only returns a case-tagged answer after both independent reviews. If BOTH case-matched answers pass, the A/B Lab enables **Copy verified comparison**. This explicit owner action copies the canonical synthetic prompt, the two raw reviewed responses, case identifier and timestamp. It never copies credentials, sends data to a third party, saves an A/B report to localStorage, or attaches speech tickets. The report is discarded on STOP or reload. Custom prompts and incomplete/withheld results are deliberately not exportable.
+
+For P4 the report additionally displays **surface-only** counts for sentences and regex matches for possible profanity or Southern stock phrases. This is *not* automatic assurance about hidden jokes, causal accuracy, distress handling, or model readiness. A human must grade the four acceptance scenarios and Qwen must not become the default from a partial evaluation. Browser automation access is optional: the owner can copy the verified result manually without another preview login.
+
 ## Owner-only same-origin A/B lab (source-controlled experimental prompts)
 
 The private owner studio can expose an optional **Owner A/B Lab** on the existing signed-in site. Only set `BLESS_AB_TEST_ENABLED=true` after explicit owner review; it defaults to **OFF**. The public `/api/config` exposes only whether this feature is enabled, not secrets or candidate text. The owner-only `/api/chat` performs its established server-side authentication and INPUT/MAIN/OUTPUT review for each comparison turn. Normal chat always keeps the original `COMEDY_IDENTITY` and its signed reviewed-text voice ticket.

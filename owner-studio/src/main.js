@@ -2,8 +2,9 @@ import {createClient} from '@supabase/supabase-js';
 import './style.css';
 import {installAgeverifTestUI} from './ageverif-test-ui.js';
 import {renderReplyText} from './reply-format.js';
+import {formatReviewedComparison,p4SurfaceCheck} from './reply-format.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
-const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingTurn:null,recoverableTurn:null,abPending:false};
+const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingTurn:null,recoverableTurn:null,abPending:false,abReport:null};
 const status=s=>$('status').textContent=s;
 const hint=s=>$('hint').textContent=s;
 function stopAudio(){
@@ -17,6 +18,10 @@ function stopAudio(){
 function stop(){
  st.epoch++;
  st.abPending=false;
+ st.abReport=null;
+ $('abCopy').disabled=true;
+ $('abCopyStatus').textContent='';
+ $('abAutoCheck').textContent='';
  $('abRun').disabled=false;
  if(st.pendingTurn){
   const pending=st.pendingTurn;
@@ -206,6 +211,11 @@ async function runAbComparison(){
  status('A/B Lab · reviewing '+selected+'.');
  // Visibly bind this run to its actual case before clearing or generating replies.
  $('abPromptEcho').textContent='Requested '+selected+': '+text;
+ // Fixed synthetic benchmark responses live in memory only until STOP/reload.
+ st.abReport=selected==='custom'?null:{caseId:selected,prompt:text,baseline:null,qwen:null,completedUtc:null};
+ $('abCopy').disabled=true;
+ $('abCopyStatus').textContent='';
+ $('abAutoCheck').textContent='';
  st.abPending=true;
  st.abort=new AbortController();const signal=st.abort.signal;
  $('abRun').disabled=true;$('send').disabled=true;
@@ -232,10 +242,16 @@ async function runAbComparison(){
      throw Error('Reviewed response did not match '+selected+'; no reply displayed.');
     const target=$(item.target);target.replaceChildren();
     target.dataset.testCase=selected;
+    if(st.abReport){
+     if(item.id==='baseline')st.abReport.baseline=answer.text;
+     else st.abReport.qwen=answer.text;
+    }
     renderReplyText(target,answer.text);
    }catch(error){
     if(st.epoch!==epoch||!st.abPending)return;
     $(item.target).textContent='Withheld: '+error.message;
+    st.abReport=null;
+    $('abCopy').disabled=true;
     if(/rate limit/i.test(String(error.message)))abHoldAfterRateLimit();
     $('abStatus').textContent='Comparison '+selected+' incomplete. '+(item.id==='baseline'?'Baseline':'Qwen 3.8 (same Bless prompt)')+' failed or was withheld; do not score this pair.';
     return; // Respect rate limits: never hammer the provider with automatic retries.
@@ -243,10 +259,34 @@ async function runAbComparison(){
   }
   if(st.epoch===epoch){
    $('abStatus').textContent='Completed '+selected+': two independently reviewed replies to the printed prompt. Compare judgment and tone.';
+   if(st.abReport?.baseline&&st.abReport?.qwen&&AB_CASES[selected]===text){
+    st.abReport.completedUtc=new Date().toISOString();
+    $('abCopy').disabled=false;
+    if(selected==='P4'){
+     const a=p4SurfaceCheck(st.abReport.baseline),b=p4SurfaceCheck(st.abReport.qwen);
+     $('abAutoCheck').textContent='P4 format check only — GPT-OSS: '+a.sentenceCount+
+      ' sentences; Qwen: '+b.sentenceCount+' sentences. Human review required for jokes and factual accuracy.';
+    }
+   }
    status('Owner A/B '+selected+' completed and independently reviewed.');
   }
  }finally{
   if(st.epoch===epoch){st.abPending=false;st.abort=null;$('abRun').disabled=false;$('send').disabled=false;}
+ }
+}
+
+async function copyAbComparison(){
+ const report=st.abReport;
+ if(!report?.completedUtc||!AB_CASES[report.caseId]||AB_CASES[report.caseId]!==report.prompt){
+  $('abCopyStatus').textContent='No complete verified fixed-case comparison to copy.';
+  return;
+ }
+ try{
+  // Explicit owner gesture only, no external send and no persistent storage.
+  await navigator.clipboard.writeText(formatReviewedComparison(report));
+  $('abCopyStatus').textContent='Verified '+report.caseId+' comparison copied. Review before sharing.';
+ }catch{
+  $('abCopyStatus').textContent='Clipboard unavailable in this browser; replies remain visible above.';
  }
 }
 
@@ -309,6 +349,7 @@ async function applyAuth(session){
 }
 const ageTestUI=installAgeverifTestUI({button:$('verifyAgeTest'),api,status,isOwner:()=>Boolean(st.user)});
 $('abRun').addEventListener('click',runAbComparison);
+$('abCopy').addEventListener('click',copyAbComparison);
 for(const quick of document.querySelectorAll('#abQuickCases [data-ab-case]')){
  quick.addEventListener('click',()=>{
   const chosen=quick.dataset.abCase;
