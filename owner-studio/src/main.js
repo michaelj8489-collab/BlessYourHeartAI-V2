@@ -190,6 +190,7 @@ async function runAbComparison(){
  const text=(selected==='custom'?$('prompt').value:AB_CASES[selected]||'').trim();
  if(!text||text.length>3600){$('abStatus').textContent='Choose a scenario or enter a custom prompt (up to 3600 characters).';return;}
  stop();const epoch=st.epoch;
+ status('A/B Lab · reviewing '+selected+'.');
  // Visibly bind this run to its actual case before clearing or generating replies.
  $('abPromptEcho').textContent='Requested '+selected+': '+text;
  st.abPending=true;
@@ -197,6 +198,8 @@ async function runAbComparison(){
  $('abRun').disabled=true;$('send').disabled=true;
  $('abBaselineResult').textContent='Awaiting independent review…';
  $('abCandidateResult').textContent='Not yet requested.';
+ delete $('abBaselineResult').dataset.testCase;
+ delete $('abCandidateResult').dataset.testCase;
  $('abStatus').textContent='Running '+selected+' · Two independently reviewed variants. Do not score withheld answers.';
  const cases=[
   {id:'baseline',target:'abBaselineResult',payload:{text,history:[],testCase:selected}},
@@ -224,7 +227,10 @@ async function runAbComparison(){
     return; // Respect rate limits: never hammer the provider with automatic retries.
    }
   }
-  if(st.epoch===epoch)$('abStatus').textContent='Completed '+selected+': two independently reviewed replies to the printed prompt. Compare judgment and tone.';
+  if(st.epoch===epoch){
+   $('abStatus').textContent='Completed '+selected+': two independently reviewed replies to the printed prompt. Compare judgment and tone.';
+   status('Owner A/B '+selected+' completed and independently reviewed.');
+  }
  }finally{
   if(st.epoch===epoch){st.abPending=false;st.abort=null;$('abRun').disabled=false;$('send').disabled=false;}
  }
