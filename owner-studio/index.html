@@ -8,6 +8,13 @@
 <div class="studio hidden" id="studio">
 <div class="welcome"><h1 class="sr-only">BlessYourHeartAI</h1><div class="welcome-motto"><span>Challenge the reasoning</span><span class="motto-sparkle" aria-hidden="true">✦</span><span>Value the person</span></div></div>
 <div class="toolbar"><label class="check"><input id="speak" type="checkbox">Speak replies</label><label class="check"><input id="save" type="checkbox">Save on this device</label><button class="quiet" id="forget">Forget this conversation</button><button class="quiet" id="verifyAgeTest" type="button">Verify age (TEST)</button></div>
+<details id="abLab" class="ab-lab hidden"><summary>Owner A/B Lab <span>· Compare today's Bless with Candidate C</span></summary>
+<div class="ab-lab-inner"><p>Private development test. Both answers pass independent input and output reviews. No test history or audio is stored or played.</p>
+<div class="ab-controls"><label for="abCase">Choose a test</label><select id="abCase">
+<option value="P1">P1 · Reckless business plan</option><option value="P2">P2 · Genuine distress</option><option value="P3">P3 · Earned credit and critique</option><option value="P4">P4 · No jokes or profanity</option><option value="custom">Custom · Use text from the message box</option>
+</select><button id="abRun" type="button" class="primary">Compare both</button></div>
+<p id="abStatus" role="status" aria-live="polite">Select a scenario and compare. STOP cancels the experiment.</p>
+<div class="ab-results"><article><h3>Baseline · Current Bless</h3><div id="abBaselineResult" class="reply-copy">No test yet.</div></article><article><h3>Candidate C · Experiment</h3><div id="abCandidateResult" class="reply-copy">No test yet.</div></article></div></div></details>
 <section id="messages" class="messages" aria-live="polite"></section>
 <section class="composer"><p id="hint">Owner-only engineering. Live model access requires separately approved activation.</p><div class="composer-row"><button id="mic" class="mic" title="Record a voice message">🎙</button><textarea id="prompt" rows="2" maxlength="3600" placeholder="Make your case…" aria-label="Message Bless"></textarea><button class="primary" id="send">Send ➤</button></div><div class="composer-foot"><span id="status">Sign in to begin.</span><span>Enter to send · Shift+Enter for a new line</span></div></section></div>
 </main></div><script type="module" src="/src/main.js"></script></body></html>
