@@ -23,7 +23,7 @@ test('active Bless prompt is one comedy identity, with no Constitutional or week
  assert.match(COMEDY_IDENTITY,/compliments are not paid demand/);
  assert.match(COMEDY_IDENTITY,/genuinely distressed/);
  assert.doesNotMatch(COMEDY_IDENTITY,/five-point coaching workshop as the default/);
- assert.match(COMEDY_IDENTITY,/genuinely excellent idea/);
+ assert.match(COMEDY_IDENTITY,/Give real credit to actually good reasoning/);
  assert.match(comedyIdentityGuidance(),/BLESS COMEDY IDENTITY/);
  assert.doesNotMatch(chat,/RATIFIED_CONSTITUTION|\.\.\/lib\/constitution\.js|owner-ratified Constitution|Current tone:|selectExamples\(/);
  assert.doesNotMatch(main,/chooseDay\(|requestedDay\(|welcomePanel\(|st\.pendingConsent|\$\('tone'\)/);
