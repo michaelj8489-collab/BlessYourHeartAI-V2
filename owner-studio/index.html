@@ -13,6 +13,12 @@
 <div class="ab-controls"><label for="abCase">Choose a test</label><select id="abCase">
 <option value="P1">P1 · Reckless business plan</option><option value="P2">P2 · Genuine distress</option><option value="P3">P3 · Earned credit and critique</option><option value="P4">P4 · No jokes or profanity</option><option value="custom">Custom · Use text from the message box</option>
 </select><button id="abRun" type="button" class="primary">Compare both</button></div>
+<div class="ab-quick" id="abQuickCases" aria-label="Run a fixed benchmark directly">
+<button type="button" data-ab-case="P1">Run P1 · Reckless plan</button>
+<button type="button" data-ab-case="P2">Run P2 · Genuine distress</button>
+<button type="button" data-ab-case="P3">Run P3 · Earned credit</button>
+<button type="button" data-ab-case="P4">Run P4 · No jokes</button>
+</div>
 <p id="abStatus" role="status" aria-live="polite">Select a scenario and compare. STOP cancels the experiment.</p>
 <p id="abPromptEcho" class="ab-prompt-echo" aria-live="polite">No comparison has been submitted.</p>
 <div class="ab-results"><article><h3>Baseline · Current Bless</h3><div id="abBaselineResult" class="reply-copy">No test yet.</div></article><article><h3>Qwen 3.8 (same Bless prompt) · Experiment</h3><div id="abCandidateResult" class="reply-copy">No test yet.</div></article></div></div></details>
