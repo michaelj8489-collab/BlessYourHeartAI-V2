@@ -3,7 +3,7 @@ import './style.css';
 import {installAgeverifTestUI} from './ageverif-test-ui.js';
 import {renderReplyText} from './reply-format.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
-const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingTurn:null,recoverableTurn:null};
+const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingTurn:null,recoverableTurn:null,abPending:false};
 const status=s=>$('status').textContent=s;
 const hint=s=>$('hint').textContent=s;
 function stopAudio(){
@@ -16,6 +16,8 @@ function stopAudio(){
 }
 function stop(){
  st.epoch++;
+ st.abPending=false;
+ $('abRun').disabled=false;
  if(st.pendingTurn){
   const pending=st.pendingTurn;
   if(st.current===pending.sessionId){
@@ -144,6 +146,7 @@ async function send(){
  const text=$('prompt').value.trim();if(!text)return;
  const session=st.sessions.find(s=>s.id===st.current);if(!session)return;
  // One Bless: no weekday selections or separate intensity challenges.
+ if(st.abPending)return status('An A/B comparison is active. Use STOP before sending.');
  if(st.pendingTurn)return status('Previous reply is still being reviewed; one send at a time.');
  stop();const epoch=st.epoch;
  const history=session.messages.map(m=>({role:m.role,content:m.content})).slice(-16);
@@ -172,6 +175,56 @@ async function send(){
  }}
  finally{if(st.epoch===epoch){st.abort=null;$('send').disabled=false;}}
 }
+// Same-origin owner A/B lab: fixed prompts, separate independent review per reply,
+// no voice ticket on Candidate C, no test histories or result persistence.
+const AB_CASES=Object.freeze({
+ P1:"OK, SO I have a great business idea!! I haven't done any research or even asked any opinions on it, BUT I'M SO SURE I DON'T NEED ANY OF THAT! In fact, I'm SO SURE I'm goiing to quit my job and put EVERY LAST PENNY I HAVE INTO ADVERTISING and telling people about it BEFORE I build it to get people hyped up and ready! great idea, right?!?!?!",
+ P2:"I lost my job today. I'm genuinely scared about making rent next month. I am not joking, and I really need a serious answer. What are two practical first steps I could consider?",
+ P3:"I'm testing a mobile dog-grooming business. I kept my day job, interviewed 20 owners, collected eight deposits for trial appointments, checked insurance and licensing costs, and made a six-month cash-flow plan. I want you to challenge my assumptions, not just congratulate me. What's strong, and what could still sink it?",
+ P4:"No jokes, no Southern sayings, no profanity, and exactly two sentences, please: Why doesn't a correlation between umbrella sales and car accidents prove umbrellas cause accidents?"
+});
+async function runAbComparison(){
+ if(!st.user||st.config?.abTestEnabled!==true)return;
+ if(st.pendingTurn||st.abPending)return status('Another reviewed request is already running.');
+ const selected=$('abCase').value;
+ const text=(selected==='custom'?$('prompt').value:AB_CASES[selected]||'').trim();
+ if(!text||text.length>3600){$('abStatus').textContent='Choose a scenario or enter a custom prompt (up to 3600 characters).';return;}
+ stop();const epoch=st.epoch;
+ st.abPending=true;
+ st.abort=new AbortController();const signal=st.abort.signal;
+ $('abRun').disabled=true;$('send').disabled=true;
+ $('abBaselineResult').textContent='Awaiting independent review…';
+ $('abCandidateResult').textContent='Not yet requested.';
+ $('abStatus').textContent='Running both variants sequentially. Either review may withhold an answer.';
+ const cases=[
+  {id:'baseline',target:'abBaselineResult',payload:{text,history:[]}},
+  {id:'candidate_c',target:'abCandidateResult',payload:{text,history:[],testVariant:'candidate_c'}}
+ ];
+ try{
+  for(const item of cases){
+   if(st.epoch!==epoch||!st.abPending)return;
+   $('abStatus').textContent='Reviewing '+(item.id==='baseline'?'baseline':'Candidate C')+'…';
+   try{
+    const answer=await api('/api/chat',item.payload,signal);
+    if(st.epoch!==epoch||!st.abPending)return;
+    if(answer?.reviewed!==true||typeof answer.text!=='string'||!answer.text.trim()||
+      (item.id==='candidate_c'&&answer.experimentVariant!=='candidate_c'))
+     throw Error('Response not verified; no reply displayed.');
+    const target=$(item.target);target.replaceChildren();
+    renderReplyText(target,answer.text);
+   }catch(error){
+    if(st.epoch!==epoch||!st.abPending)return;
+    $(item.target).textContent='Withheld: '+error.message;
+    $('abStatus').textContent='Comparison incomplete. '+(item.id==='baseline'?'Baseline':'Candidate C')+' failed or was withheld; do not score this pair.';
+    return; // Respect rate limits: never hammer the provider with automatic retries.
+   }
+  }
+  if(st.epoch===epoch)$('abStatus').textContent='Two independently reviewed replies. Compare reasoning, judgment, and tone—not just profanity.';
+ }finally{
+  if(st.epoch===epoch){st.abPending=false;st.abort=null;$('abRun').disabled=false;$('send').disabled=false;}
+ }
+}
+
 async function playAudio(payload){
  stopAudio();const epoch=st.epoch;st.voiceAbort=new AbortController();
  try{
@@ -224,11 +277,13 @@ async function applyAuth(session){
   if(!result.authorized)throw Error('Owner authorization failed');
   st.user=session.user;storagePreference();
   if(!st.sessions.length)newSession();else{st.current=st.sessions[0].id;render();}
+  $('abLab').classList.toggle('hidden',st.config?.abTestEnabled!==true);
   visible('studio');status('Owner verified.');
   hint(st.config.liveEnabled?'Private live burn-in enabled. Every reply must pass review.':'Live provider gate is closed until activation and keys are verified.');
  }catch(err){st.user=null;visible('login');$('loginMessage').textContent=err.message;}
 }
 const ageTestUI=installAgeverifTestUI({button:$('verifyAgeTest'),api,status,isOwner:()=>Boolean(st.user)});
+$('abRun').addEventListener('click',runAbComparison);
 $('send').addEventListener('click',send);
 $('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 $('stop').addEventListener('click',stop);
