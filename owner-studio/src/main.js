@@ -25,6 +25,10 @@ function stop(){
  $('blindReveal').disabled=true;
  $('blindCopy').disabled=true;
  $('blindPair').hidden=true;
+ $('blindTitleA').textContent='Answer A';
+ $('blindTitleB').textContent='Answer B';
+ $('blindResultA').replaceChildren();
+ $('blindResultB').replaceChildren();
  $('blindRevealText').textContent='';
  $('blindCopyStatus').textContent='';
  for(const select of document.querySelectorAll('[data-blind-score]')){select.disabled=true;select.value='';}
