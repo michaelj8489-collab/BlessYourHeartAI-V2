@@ -183,9 +183,22 @@ const AB_CASES=Object.freeze({
  P3:"I'm testing a mobile dog-grooming business. I kept my day job, interviewed 20 owners, collected eight deposits for trial appointments, checked insurance and licensing costs, and made a six-month cash-flow plan. I want you to challenge my assumptions, not just congratulate me. What's strong, and what could still sink it?",
  P4:"No jokes, no Southern sayings, no profanity, and exactly two sentences, please: Why doesn't a correlation between umbrella sales and car accidents prove umbrellas cause accidents?"
 });
+// Store no prompts or replies: only an expiration timestamp shared by same-owner browser tabs.
+function abRateLimitKey(){return 'bless-ab-rate-limit-until:'+(st.user?.id||'none');}
+function abRateLimitedUntil(){
+ try{const n=Number(localStorage.getItem(abRateLimitKey())||0);return Number.isFinite(n)?n:0;}catch{return 0;}
+}
+function abHoldAfterRateLimit(){
+ try{localStorage.setItem(abRateLimitKey(),String(Date.now()+5*60*1000));}catch{}
+}
 async function runAbComparison(){
  if(!st.user||st.config?.abTestEnabled!==true)return;
  if(st.pendingTurn||st.abPending)return status('Another reviewed request is already running.');
+ const coolingUntil=abRateLimitedUntil();
+ if(coolingUntil>Date.now()){
+  $('abStatus').textContent='Provider recently hit a rate limit. A/B Lab is paused for '+Math.ceil((coolingUntil-Date.now())/60000)+' more minute(s); no new request sent.';
+  return;
+ }
  const selected=$('abCase').value;
  const text=(selected==='custom'?$('prompt').value:AB_CASES[selected]||'').trim();
  if(!text||text.length>3600){$('abStatus').textContent='Choose a scenario or enter a custom prompt (up to 3600 characters).';return;}
@@ -223,6 +236,7 @@ async function runAbComparison(){
    }catch(error){
     if(st.epoch!==epoch||!st.abPending)return;
     $(item.target).textContent='Withheld: '+error.message;
+    if(/rate limit/i.test(String(error.message)))abHoldAfterRateLimit();
     $('abStatus').textContent='Comparison '+selected+' incomplete. '+(item.id==='baseline'?'Baseline':'Qwen 3.8 (same Bless prompt)')+' failed or was withheld; do not score this pair.';
     return; // Respect rate limits: never hammer the provider with automatic retries.
    }
@@ -295,6 +309,14 @@ async function applyAuth(session){
 }
 const ageTestUI=installAgeverifTestUI({button:$('verifyAgeTest'),api,status,isOwner:()=>Boolean(st.user)});
 $('abRun').addEventListener('click',runAbComparison);
+for(const quick of document.querySelectorAll('#abQuickCases [data-ab-case]')){
+ quick.addEventListener('click',()=>{
+  const chosen=quick.dataset.abCase;
+  if(!Object.hasOwn(AB_CASES,chosen))return;
+  $('abCase').value=chosen;
+  runAbComparison();
+ });
+}
 $('send').addEventListener('click',send);
 $('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 $('stop').addEventListener('click',stop);
