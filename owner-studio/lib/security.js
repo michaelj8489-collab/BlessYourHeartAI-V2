@@ -36,7 +36,7 @@ export async function groq(messages,model,tokens,signal){
   method:'POST',
   headers:{Authorization:'Bearer '+process.env.GROQ_API_KEY,'Content-Type':'application/json'},
   body:JSON.stringify({model,messages,max_completion_tokens:tokens,temperature:model.includes('safeguard')?0:0.65,stream:false,
-   ...(model.includes('safeguard')?{reasoning_effort:'low'}:{})}),
+   ...(model.includes('safeguard')?{reasoning_effort:'low'}:model==='qwen/qwen3.8-27b'?{reasoning_effort:'none'}:{})}),
   signal:signal||AbortSignal.timeout(45000)
  });
  if(!response.ok){
