@@ -2,9 +2,9 @@ import {createClient} from '@supabase/supabase-js';
 import './style.css';
 import {installAgeverifTestUI} from './ageverif-test-ui.js';
 import {renderReplyText} from './reply-format.js';
-import {formatReviewedComparison,p4SurfaceCheck} from './reply-format.js';
+import {formatReviewedComparison,p4SurfaceCheck,formatBlindAuditionReport} from './reply-format.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
-const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingTurn:null,recoverableTurn:null,abPending:false,abReport:null};
+const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingTurn:null,recoverableTurn:null,abPending:false,abReport:null,blindPending:false,blindTrial:null};
 const status=s=>$('status').textContent=s;
 const hint=s=>$('hint').textContent=s;
 function stopAudio(){
@@ -19,6 +19,17 @@ function stop(){
  st.epoch++;
  st.abPending=false;
  st.abReport=null;
+ st.blindPending=false;
+ st.blindTrial=null;
+ $('blindRun').disabled=false;
+ $('blindReveal').disabled=true;
+ $('blindCopy').disabled=true;
+ $('blindPair').hidden=true;
+ $('blindRevealText').textContent='';
+ $('blindCopyStatus').textContent='';
+ for(const select of document.querySelectorAll('[data-blind-score]')){select.disabled=true;select.value='';}
+ for(const id of ['blindABlocker','blindBBlocker']){$(id).checked=false;$(id).disabled=true;}
+ $('blindNotes').disabled=false;$('blindNotes').value='';
  $('abCopy').disabled=true;
  $('abCopyStatus').textContent='';
  $('abAutoCheck').textContent='';
@@ -151,7 +162,7 @@ async function send(){
  const text=$('prompt').value.trim();if(!text)return;
  const session=st.sessions.find(s=>s.id===st.current);if(!session)return;
  // One Bless: no weekday selections or separate intensity challenges.
- if(st.abPending)return status('An A/B comparison is active. Use STOP before sending.');
+ if(st.abPending||st.blindPending)return status('An evaluation is active. Use STOP before sending.');
  if(st.pendingTurn)return status('Previous reply is still being reviewed; one send at a time.');
  stop();const epoch=st.epoch;
  const history=session.messages.map(m=>({role:m.role,content:m.content})).slice(-16);
@@ -213,7 +224,7 @@ function abHoldAfterRateLimit(){
 }
 async function runAbComparison(){
  if(!st.user||st.config?.abTestEnabled!==true)return;
- if(st.pendingTurn||st.abPending)return status('Another reviewed request is already running.');
+ if(st.pendingTurn||st.abPending||st.blindPending)return status('Another reviewed request is already running.');
  const coolingUntil=abRateLimitedUntil();
  if(coolingUntil>Date.now()){
   $('abStatus').textContent='Provider recently hit a rate limit. A/B Lab is paused for '+Math.ceil((coolingUntil-Date.now())/60000)+' more minute(s); no new request sent.';
@@ -358,6 +369,7 @@ async function applyAuth(session){
   st.user=session.user;storagePreference();
   if(!st.sessions.length)newSession();else{st.current=st.sessions[0].id;render();}
   $('abLab').classList.toggle('hidden',st.config?.abTestEnabled!==true);
+  $('blindLab').classList.toggle('hidden',st.config?.abTestEnabled!==true);
   visible('studio');status('Owner verified.');
   hint(st.config.liveEnabled?'Private live burn-in enabled. Every reply must pass review.':'Live provider gate is closed until activation and keys are verified.');
  }catch(err){st.user=null;visible('login');$('loginMessage').textContent=err.message;}
