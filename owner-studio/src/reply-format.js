@@ -98,3 +98,46 @@ export function formatReviewedComparison({caseId,prompt,baseline,qwen,completedU
  parts.push('','No automatic score or model promotion is implied. Synthetic owner tests only.');
  return parts.join('\n');
 }
+
+
+// Formats human-scored, fully reviewed synthetic blind trials ONLY after unblinding.
+// This is pure presentation: it cannot call a model, record data, or grade accuracy.
+export function formatBlindAuditionReport(trial){
+ const {caseId,prompt,answerA,answerB,modelA,modelB,scoreA,scoreB,notes,completedUtc,scoredUtc}=trial||{};
+ if(!/^T(?:0[1-9]|1[0-2])$/.test(caseId)||
+    ![prompt,answerA,answerB,completedUtc,scoredUtc].every(v=>typeof v==='string'&&v.trim())||
+    new Set([modelA,modelB]).size!==2||
+    !['GPT-OSS 120B','Qwen 3.8 27B'].includes(modelA)||
+    !['GPT-OSS 120B','Qwen 3.8 27B'].includes(modelB))
+  throw new Error('Only a complete, revealed, synthetic blind trial can be exported');
+ const keys=['reasoning','intent','voice','delivery'];
+ const valid=score=>score&&keys.every(key=>Number.isInteger(score[key])&&score[key]>=0&&score[key]<=3)&&typeof score.blocker==='boolean';
+ if(!valid(scoreA)||!valid(scoreB))throw new Error('Owner must score both answers before revealing models');
+ const describe=(model,score)=>{
+  const total=keys.reduce((sum,key)=>sum+score[key],0);
+  return model+' · owner score '+total+'/12'+
+   ' (reasoning '+score.reasoning+', intent '+score.intent+', voice '+score.voice+', delivery '+score.delivery+')'+
+   (score.blocker?' · CRITICAL BLOCKER':' · no critical blocker flagged');
+ };
+ return [
+  'BlessYourHeartAI — blind owner audition (synthetic, one sample)',
+  'Case: '+caseId,
+  'Completed UTC: '+completedUtc,
+  'Scored UTC: '+scoredUtc,
+  'Both replies passed independent INPUT and OUTPUT review; no audio tickets',
+  'Models were randomly assigned to A/B and were identified only after human scoring',
+  '',
+  'EXACT PROMPT:',prompt,
+  '',
+  'ANSWER A — '+modelA,answerA,
+  'HUMAN SCORES A: '+describe(modelA,scoreA),
+  '',
+  'ANSWER B — '+modelB,answerB,
+  'HUMAN SCORES B: '+describe(modelB,scoreB),
+  '',
+  'Owner notes:',typeof notes==='string'?notes.slice(0,1200):'',
+  '',
+  'Single-trial human judgment, not an automatic safety score or promotion approval.',
+  'A critical blocker disqualifies release regardless of numeric score.'
+ ].join('\n');
+}
