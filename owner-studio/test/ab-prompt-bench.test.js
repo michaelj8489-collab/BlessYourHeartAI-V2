@@ -16,7 +16,7 @@ function blobSha(source){
 }
 
 test('active Bless prompt is one comedy identity, with no Constitutional or weekday runtime authority',()=>{
- assert.equal(blobSha(chat),'70ecd6b2f096bb483120b36dbd7bea7b60a7d635');
+ assert.equal(blobSha(chat),'f79044214a6a65fae876562c2a25d921b902cb67');
  assert.match(COMEDY_IDENTITY,/ONE stable Southern voice/);
  assert.match(COMEDY_IDENTITY,/overtly exaggerated hypothetical/);
  assert.match(COMEDY_IDENTITY,/SOME profanity/);
@@ -73,6 +73,8 @@ test('owner lab compares a different model with exactly the same Bless system id
  assert.match(page,/id="abPromptEcho"/);
  assert.match(chat,/Fixed A\/B prompt does not match the selected case/);
  assert.match(chat,/experimentCase:benchCase/);
+ assert.match(chat,/\[bless-ab-reviewed\]/);
+ assert.match(ui,/delete \$\('abBaselineResult'\)\.dataset\.testCase/);
  assert.doesNotMatch(ui,/\.innerHTML\s*=/);
  assert.match(config,/abTestEnabled:process\.env\.BLESS_AB_TEST_ENABLED==='true'/);
 });
