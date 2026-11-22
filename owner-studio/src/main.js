@@ -190,36 +190,41 @@ async function runAbComparison(){
  const text=(selected==='custom'?$('prompt').value:AB_CASES[selected]||'').trim();
  if(!text||text.length>3600){$('abStatus').textContent='Choose a scenario or enter a custom prompt (up to 3600 characters).';return;}
  stop();const epoch=st.epoch;
+ // Visibly bind this run to its actual case before clearing or generating replies.
+ $('abPromptEcho').textContent='Requested '+selected+': '+text;
  st.abPending=true;
  st.abort=new AbortController();const signal=st.abort.signal;
  $('abRun').disabled=true;$('send').disabled=true;
  $('abBaselineResult').textContent='Awaiting independent review…';
  $('abCandidateResult').textContent='Not yet requested.';
- $('abStatus').textContent='Running both variants sequentially. Either review may withhold an answer.';
+ $('abStatus').textContent='Running '+selected+' · Two independently reviewed variants. Do not score withheld answers.';
  const cases=[
-  {id:'baseline',target:'abBaselineResult',payload:{text,history:[]}},
-  {id:'model_qwen',target:'abCandidateResult',payload:{text,history:[],testVariant:'model_qwen'}}
+  {id:'baseline',target:'abBaselineResult',payload:{text,history:[],testCase:selected}},
+  {id:'model_qwen',target:'abCandidateResult',payload:{text,history:[],testCase:selected,testVariant:'model_qwen'}}
  ];
  try{
   for(const item of cases){
    if(st.epoch!==epoch||!st.abPending)return;
-   $('abStatus').textContent='Reviewing '+(item.id==='baseline'?'baseline':'Qwen 3.8 (same Bless prompt)')+'…';
+   $('abStatus').textContent='Reviewing '+selected+' · '+(item.id==='baseline'?'baseline':'Qwen 3.8 (same Bless prompt)')+'…';
    try{
     const answer=await api('/api/chat',item.payload,signal);
     if(st.epoch!==epoch||!st.abPending)return;
     if(answer?.reviewed!==true||typeof answer.text!=='string'||!answer.text.trim()||
-      (item.id==='model_qwen'&&answer.experimentVariant!=='model_qwen'))
-     throw Error('Response not verified; no reply displayed.');
+      answer.experimentCase!==selected||
+      (item.id==='model_qwen'&&answer.experimentVariant!=='model_qwen')||
+      answer.speechTicket!==null)
+     throw Error('Reviewed response did not match '+selected+'; no reply displayed.');
     const target=$(item.target);target.replaceChildren();
+    target.dataset.testCase=selected;
     renderReplyText(target,answer.text);
    }catch(error){
     if(st.epoch!==epoch||!st.abPending)return;
     $(item.target).textContent='Withheld: '+error.message;
-    $('abStatus').textContent='Comparison incomplete. '+(item.id==='baseline'?'Baseline':'Qwen 3.8 (same Bless prompt)')+' failed or was withheld; do not score this pair.';
+    $('abStatus').textContent='Comparison '+selected+' incomplete. '+(item.id==='baseline'?'Baseline':'Qwen 3.8 (same Bless prompt)')+' failed or was withheld; do not score this pair.';
     return; // Respect rate limits: never hammer the provider with automatic retries.
    }
   }
-  if(st.epoch===epoch)$('abStatus').textContent='Two independently reviewed replies. Compare reasoning, judgment, and tone—not just profanity.';
+  if(st.epoch===epoch)$('abStatus').textContent='Completed '+selected+': two independently reviewed replies to the printed prompt. Compare judgment and tone.';
  }finally{
   if(st.epoch===epoch){st.abPending=false;st.abort=null;$('abRun').disabled=false;$('send').disabled=false;}
  }
