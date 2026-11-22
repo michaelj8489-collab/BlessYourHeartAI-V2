@@ -230,3 +230,8 @@ header b{font:500 10px 'DM Sans',sans-serif;letter-spacing:.13em}
 
 /* Clearly tie every A/B result to the exact scenario and submitted prompt. */
 .ab-lab .ab-prompt-echo{font:500 12px/1.55 'DM Sans',sans-serif;color:#e7d0e9;border-left:3px solid #f3bf6c;padding:8px 10px;margin:6px 0 13px;max-height:100px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#291335ab;border-radius:5px}
+
+/* One-click fixed benchmark choices: accessible, explicit test case per action. */
+.ab-quick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.ab-quick button{background:#30203e;color:#ffe0ac;border:1px solid #8f6ba0;border-radius:9px;padding:8px 10px;font:600 12px 'DM Sans',sans-serif}
+.ab-quick button:focus-visible,.ab-quick button:hover{outline:2px solid #f3bf6c;outline-offset:2px}
