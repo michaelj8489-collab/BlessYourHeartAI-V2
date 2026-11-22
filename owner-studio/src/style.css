@@ -242,3 +242,19 @@ header b{font:500 10px 'DM Sans',sans-serif;letter-spacing:.13em}
 .ab-export button:disabled{opacity:.42;cursor:not-allowed}
 .ab-export button:not(:disabled):focus-visible{outline:2px solid #f3bf6c;outline-offset:2px}
 .ab-export span,.ab-lab .ab-auto-check{font:400 12px/1.5 'DM Sans',sans-serif;color:#e5d5e8}
+
+/* Owner-only blinded model audition. Reveal mapping only after ratings are committed. */
+.blind-lab [hidden]{display:none!important}
+.blind-lab .blind-score{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:9px 10px;padding:12px 0 2px;border:0;border-top:1px solid #9662a851;margin:16px 0 0}
+.blind-lab .blind-score legend{font:600 15px 'Cormorant Garamond',Georgia,serif;color:#f1d6a6;padding:0 4px}
+.blind-lab .blind-score>label:not(.blind-critical){font:500 12px 'DM Sans',sans-serif;color:#ead6f0;align-self:center}
+.blind-lab .blind-score select{padding:7px 6px;border:1px solid #8959a1;border-radius:7px;color:#f6e8e2;background:#281333}
+.blind-lab .blind-score select:disabled{opacity:.5}
+.blind-lab .blind-critical{grid-column:1/-1;display:flex;align-items:center;gap:8px;font:400 12px/1.4 'DM Sans',sans-serif;color:#ecc7b9;padding:7px 0}
+.blind-lab .blind-rubric{font:400 12px/1.6 'DM Sans',sans-serif;color:#d5bde2;margin:12px 0}
+.blind-lab label[for=blindNotes]{display:block;font:600 12px 'DM Sans',sans-serif;margin-bottom:5px;color:#edd5e4}
+.blind-lab #blindNotes{width:100%;background:#23122e;color:#f6e8e2;border:1px solid #8959a1;border-radius:9px;padding:9px;font:400 13px 'DM Sans',sans-serif}
+.blind-lab #blindReveal,.blind-lab #blindCopy{background:#30203e;color:#ffe0ac;border:1px solid #8f6ba0;border-radius:9px;padding:9px 11px;font:600 12px 'DM Sans',sans-serif}
+.blind-lab #blindReveal:disabled,.blind-lab #blindCopy:disabled{opacity:.42;cursor:not-allowed}
+.blind-lab #blindReveal:focus-visible,.blind-lab #blindCopy:focus-visible{outline:2px solid #f3bf6c;outline-offset:2px}
+@media(max-width:760px){.blind-lab .blind-score{grid-template-columns:minmax(0,1fr) 76px}}

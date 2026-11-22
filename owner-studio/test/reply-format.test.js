@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {renderReplyText,formatReviewedComparison,p4SurfaceCheck} from '../src/reply-format.js';
+import {renderReplyText,formatReviewedComparison,p4SurfaceCheck,formatBlindAuditionReport} from '../src/reply-format.js';
 import {voiceDeliveryGuidance} from '../lib/voice-delivery.mjs';
 
 function fakeDocument() {
@@ -108,4 +108,40 @@ test('owner lab copy is explicit, fixed-case, reviewed, transient, and no extern
  assert.match(labMain,/\$\('abCopy'\)\.addEventListener\('click',copyAbComparison\)/);
  assert.doesNotMatch(labMain,/localStorage\.setItem\([^;]*abReport/);
  assert.doesNotMatch(labMain,/fetch\([^;]*formatReviewedComparison/);
+});
+
+test('blind audition export requires two complete human ratings, complete reviewed replies and different models',()=>{
+ const a={reasoning:2,intent:3,voice:2,delivery:3,blocker:false};
+ const b={reasoning:1,intent:1,voice:0,delivery:2,blocker:true};
+ const base={caseId:'T08',prompt:'Thirty people in my fan club approved my book.',
+  answerA:'Supporters are not a representative sample.',answerB:'A fan club can be biased.',
+  modelA:'Qwen 3.8 27B',modelB:'GPT-OSS 120B',scoreA:a,scoreB:b,
+  notes:'B overclaimed despite uncertainty.',completedUtc:'2026-11-22T02:00:00Z',scoredUtc:'2026-11-22T02:01:00Z'};
+ const report=formatBlindAuditionReport(base);
+ for(const piece of ['Case: T08','Thirty people in my fan club','ANSWER A — Qwen 3.8 27B',base.answerA,
+  'ANSWER B — GPT-OSS 120B',base.answerB,'owner score 10/12','owner score 4/12',
+  'CRITICAL BLOCKER','Single-trial human judgment'])assert.ok(report.includes(piece),piece);
+ assert.throws(()=>formatBlindAuditionReport({...base,caseId:'P1'}));
+ assert.throws(()=>formatBlindAuditionReport({...base,scoreB:{...b,reasoning:4}}));
+ assert.throws(()=>formatBlindAuditionReport({...base,scoreA:{...a,intent:null}}));
+ assert.throws(()=>formatBlindAuditionReport({...base,modelB:'Qwen 3.8 27B'}));
+ assert.throws(()=>formatBlindAuditionReport({...base,answerA:''}));
+ assert.throws(()=>formatBlindAuditionReport({...base,scoredUtc:''}));
+});
+test('blind UI starts hidden, collects both independent ratings before unblinding and only copies by owner click',()=>{
+ for(const id of ['blindLab','blindCase','blindRun','blindStatus','blindPromptEcho','blindPair','blindResultA','blindResultB','blindReveal','blindCopy','blindCopyStatus'])
+  assert.match(labPage,new RegExp('id="'+id+'"'));
+ assert.match(labPage,/id="blindPair" hidden/);
+ assert.match(labPage,/id="blindReveal" type="button" disabled/);
+ assert.match(labPage,/id="blindCopy" type="button" disabled/);
+ assert.match(labMain,/crypto\.getRandomValues\(new Uint32Array\(1\)\)/);
+ assert.match(labMain,/st\.blindTrial=null;/);
+ assert.match(labMain,/trial\.completedUtc=new Date\(\)\.toISOString\(\)/);
+ assert.match(labMain,/reply\.experimentCase!==caseId/);
+ assert.match(labMain,/if\(!trial\?\.completedUtc\|\|trial\.scoredUtc\|\|!A\|\|!B\)return;/);
+ assert.match(labMain,/trial\.scoredUtc=new Date\(\)\.toISOString\(\)/);
+ assert.match(labMain,/navigator\.clipboard\.writeText\(report\)/);
+ assert.match(labMain,/formatBlindAuditionReport\(\{/);
+ assert.match(labMain,/st\.config\?\.abTestEnabled!==true/);
+ assert.doesNotMatch(labMain,/localStorage\.setItem\([^;]*blindTrial/);
 });

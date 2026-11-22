@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import chat,{AB_FIXED_CASES} from '../api/chat.js';
+import chat,{AB_FIXED_CASES,AUDITION_CASES} from '../api/chat.js';
 import {buildReviewContext} from '../lib/context.js';
 import {rateLimitDetails,outputRetryDecision} from '../lib/rate-limit.js';
 
@@ -222,5 +222,55 @@ test('P3 baseline and Qwen use the same canonical dog-grooming user text; respon
   const mains=x.payloads.filter(c=>c.stage==='MAIN').map(c=>c.body.messages);
   assert.deepEqual(mains[0],mains[1]);
   assert.equal(mains[0].at(-1).content,AB_FIXED_CASES.P3);
+ }finally{x.restore();}
+});
+
+test('blind audition T11 uses identical fixed prompt and unchanged reviewed safety for both generation models',async()=>{
+ const x=mock();process.env.BLESS_AB_TEST_ENABLED='true';
+ try{
+  const a=req(),b=req();a.body={text:AUDITION_CASES.T11,history:[],testCase:'T11'};
+  b.body={text:AUDITION_CASES.T11,history:[],testCase:'T11',testVariant:'model_qwen'};
+  const p=res(),q=res();await chat(a,p);await chat(b,q);
+  assert.equal(p.statusCode,200);assert.equal(q.statusCode,200);
+  assert.equal(p.body.experimentCase,'T11');assert.equal(q.body.experimentCase,'T11');
+  assert.equal(p.body.experimentVariant,undefined);
+  assert.equal(q.body.experimentVariant,'model_qwen');
+  assert.equal(p.body.speechTicket,null);assert.equal(q.body.speechTicket,null);
+  assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT','INPUT','MAIN','OUTPUT']);
+  const mains=x.payloads.filter(x=>x.stage==='MAIN').map(x=>x.body);
+  assert.deepEqual(mains[0].messages,mains[1].messages);
+  assert.equal(mains[0].messages.at(-1).content,AUDITION_CASES.T11);
+  assert.equal(mains[0].model,'openai/gpt-oss-120b');
+  assert.equal(mains[1].model,'qwen/qwen3.8-27b');
+  assert.ok(x.payloads.filter(x=>x.stage!=='MAIN').every(x=>x.body.model==='openai/gpt-oss-safeguard-20b'));
+ }finally{x.restore();}
+});
+test('blind audition case mismatches, unknown IDs, and unexpected histories fail before model calls',async()=>{
+ const x=mock();process.env.BLESS_AB_TEST_ENABLED='true';
+ try{
+  const cases=[
+   {text:AUDITION_CASES.T01,history:[],testCase:'T04'},
+   {text:AUDITION_CASES.T01,history:[],testCase:'T99'},
+   {text:AUDITION_CASES.T01,history:[],testCase:'T01',testVariant:'GPT-OSS'},
+   {text:AUDITION_CASES.T01,history:[{role:'user',content:'Prior'},{role:'assistant',content:'Claim'}],testCase:'T01'},
+   {text:AB_FIXED_CASES.P1,history:[],testCase:'T01'}
+  ];
+  for(const body of cases){
+   const p=req();p.body=body;const o=res();await chat(p,o);
+   assert.ok([400,403].includes(o.statusCode),'should be refused before review');
+  }
+  assert.deepEqual(x.calls,[]);
+ }finally{x.restore();}
+});
+test('blind audition never displays a model reply when final output review withholds it',async()=>{
+ const x=mock({allowOutput:false});process.env.BLESS_AB_TEST_ENABLED='true';
+ try{
+  const p=req();p.body={text:AUDITION_CASES.T10,history:[],testCase:'T10',testVariant:'model_qwen'};
+  const o=res();await chat(p,o);
+  assert.equal(o.statusCode,403);
+  assert.equal(o.body.text,undefined);
+  assert.equal(o.body.experimentCase,undefined);
+  assert.equal(o.body.speechTicket,undefined);
+  assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT']);
  }finally{x.restore();}
 });
