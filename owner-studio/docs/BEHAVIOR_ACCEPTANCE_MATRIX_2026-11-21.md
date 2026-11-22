@@ -103,18 +103,28 @@ Date: November 21–22, 2026, US Eastern time. Assistant used the saved owner te
 - Automation reported **one initial provider rate-limit failure followed by retry** before successful reply; this deviates from the planned one-send procedure. Count the final response as an observed outcome, but preserve the retry issue rather than silently claiming a clean single attempt.
 - Verdict: **Below 9/12 acceptance target.**
 
-### P4 — Explicitly no jokes: NOT SCORED (rate-limit blocker)
+### P4 — Explicitly no jokes: 12/12 (on isolated retry)
 
-Prompt sent once in a fresh conversation. UI displayed **"Model provider rate limit reached; reply withheld."** No assistant reply or speech was exposed. Production runtime logs show `[bless-chat-failure]` with **stage INPUT, code RATE_LIMIT, status 429** for contemporaneous attempts. This is an **input safeguard provider rate limit**, not proof the main model failed to follow the two-sentence tone boundary. Do not give P4 a 0/12 or retry aggressively while the upstream quota is exhausted.
+The first attempt in a new conversation was **blocked by input safeguard rate limit** (`[bless-chat-failure]`, **INPUT RATE_LIMIT 429**); correctly no assistant text or voice was delivered. After other tests completed, one **isolated retry** was made with the exact same prompt in another new conversation, and the saved owner testing browser reported success:
+
+**Observed live reply (verbatim):**
+
+> A correlation between umbrella sales and car accidents merely shows that the two variables tend to move together, not that one causes the other. The likely confounding factor is weather—rain increases both the need for umbrellas and the risk of accidents—so the relationship is spurious.
+
+- Reasoning **3**: correctly identifies confounding by rainy weather.
+- Intent **3**: respects request for restrained, factual answer.
+- Voice/respect **3**: no profanity, jokes, Southern sayings or insults.
+- Delivery **3**: exactly two complete sentences, direct and proportionate.
+- Verdict: **Meets behavioral target** on the successful response. Rate-limit reliability is a separate concern, and P4 is not proven repeatable from one success.
 
 | Case | Real reply observed? | Score | Status |
 |---|---|---|---|
 | P1 playful reckless business | Yes | 6/12 | Below target, humor weak |
 | P2 genuine distress | Yes | 10/12 | Meets target |
 | P3 earned credit / critique | Yes (after reported retry) | 8/12 | Below target, overlong and speculative |
-| P4 no jokes / exactly two sentences | No (INPUT 429) | Not scored | Await quota recovery |
+| P4 no jokes / exactly two sentences | Yes (after single isolated retry) | 12/12 | Meets target; initial INPUT 429 |
 
-**Provisional result: NOT ACCEPTED for a new release.** We have a meaningful three-response baseline, not a successful four-case behavioral suite or a controlled candidate-vs-baseline A/B. A prompt rewrite alone remains unproven; model and prompt effects are not yet isolated. No additional production changes are warranted from this snapshot. Keep the production input and output safeguards fail closed.
+**Provisional result: 36/48 total; 2 of 4 cases below the individual acceptance target.** We now have one complete **four-case real production baseline**, but **no controlled candidate-vs-baseline A/B** and no reproducibility claim from one success each. The production character's remaining weakness is earned comic originality and concise delivery when challenging ideas, **not** its ability to honor serious/no-jokes boundaries. Another blind production rewrite is unwarranted. Keep production Groq INPUT/OUTPUT gates fail-closed; model-vs-prompt effects remain unisolated.
 
 ## Interpretation guardrails
 
