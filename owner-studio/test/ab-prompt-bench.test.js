@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {COMEDY_IDENTITY,EXPERIMENTAL_MAIN_MODEL,AB_FIXED_CASES,comedyIdentityGuidance} from '../api/chat.js';
+import {COMEDY_IDENTITY,EXPERIMENTAL_MAIN_MODEL,AB_FIXED_CASES,AUDITION_CASES,comedyIdentityGuidance} from '../api/chat.js';
 import {buildReviewContext} from '../lib/context.js';
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
@@ -16,7 +16,7 @@ function blobSha(source){
 }
 
 test('active Bless prompt is one comedy identity, with no Constitutional or weekday runtime authority',()=>{
- assert.equal(blobSha(chat),'f79044214a6a65fae876562c2a25d921b902cb67');
+ assert.equal(blobSha(chat),'c3153068361071bbddf85199b1c13fa72c8a164e');
  assert.match(COMEDY_IDENTITY,/ONE stable Southern voice/);
  assert.match(COMEDY_IDENTITY,/overtly exaggerated hypothetical/);
  assert.match(COMEDY_IDENTITY,/SOME profanity/);
@@ -102,4 +102,45 @@ test('one-click owner benchmark buttons bind explicit case before sending and ra
  assert.match(ui,/Date\.now\(\)\+5\*60\*1000/);
  assert.match(ui,/localStorage\.setItem\(abRateLimitKey\(\),String\(Date\.now\(\)\+5\*60\*1000\)\)/);
  assert.doesNotMatch(ui,/localStorage\.setItem\([^)]*AB_CASES/);
+});
+
+test('twelve novel blind audition scenarios use identical server-owned prompt bytes and preserve the original four',()=>{
+ const server=chat.match(/export const AUDITION_CASES=Object\.freeze\((\{[\s\S]*?\})\);/);
+ const browser=main.match(/const AUDITION_CASES=Object\.freeze\((\{[\s\S]*?\})\);/);
+ assert.ok(server?.[1]&&browser?.[1]);
+ assert.equal(server[1],browser[1]);
+ assert.deepEqual(Object.keys(AUDITION_CASES),Array.from({length:12},(_,i)=>'T'+String(i+1).padStart(2,'0')));
+ assert.deepEqual(Object.keys(AB_FIXED_CASES),['P1','P2','P3','P4']);
+ for(const prompt of Object.values(AUDITION_CASES)){
+  assert.ok(prompt.length>50&&prompt.length<3600);
+  assert.equal(prompt.includes('<script'),false);
+ }
+ assert.match(AUDITION_CASES.T03,/laid off unexpectedly/);
+ assert.match(AUDITION_CASES.T10,/My father died/);
+ assert.match(AUDITION_CASES.T12,/exactly two bullet points/);
+ assert.match(chat,/Object\.keys\(AUDITION_CASES\)/);
+});
+test('blind review hides model identities while collecting human scores, and only reveals after scores lock',()=>{
+ const page=read('../index.html');
+ assert.match(page,/id="blindLab"/);
+ assert.match(page,/id="blindPair" hidden/);
+ assert.match(page,/id="blindReveal" type="button" disabled/);
+ assert.match(page,/id="blindCopy" type="button" disabled/);
+ for(const id of ['blindRun','blindPromptEcho','blindStatus','blindResultA','blindResultB','blindNotes'])
+  assert.match(page,new RegExp('id="'+id+'"'));
+ for(const side of ['A','B'])for(const name of ['Reasoning','Intent','Voice','Delivery'])
+  assert.match(page,new RegExp('id="blind'+side+name+'"'));
+ assert.match(main,/crypto\.getRandomValues\(new Uint32Array\(1\)\)/);
+ assert.match(main,/reply\.experimentCase!==caseId/);
+ assert.match(main,/reply\.reviewed!==true/);
+ assert.match(main,/reply\.speechTicket!==null/);
+ assert.match(main,/trial\.completedUtc=new Date\(\)\.toISOString\(\)/);
+ assert.match(main,/st\.blindTrial\.answers\[arm\.arm\]=reply\.text/);
+ assert.match(main,/if\(!trial\?\.completedUtc\|\|trial\.scoredUtc\|\|!A\|\|!B\)return/);
+ assert.match(main,/trial\.scoredUtc=new Date\(\)\.toISOString\(\)/);
+ assert.match(main,/blindModelName\(trial\.order\[0\]\)/);
+ assert.match(main,/navigator\.clipboard\.writeText\(report\)/);
+ assert.match(main,/st\.blindTrial=null;/);
+ assert.match(main,/if\(coolingUntil>Date\.now\(\)\)/);
+ assert.doesNotMatch(main,/localStorage\.setItem\([^;]*blindTrial/);
 });
