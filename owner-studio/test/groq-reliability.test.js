@@ -133,15 +133,17 @@ test('owner A/B candidate still runs INPUT, MAIN and OUTPUT with no voice ticket
  process.env.BLESS_AB_TEST_ENABLED='true';
  try{
   const request=req();
-  request.body.testVariant='candidate_c';
+  request.body.testVariant='candidate_d';
   const o=res();
   await chat(request,o);
   assert.equal(o.statusCode,200);
   assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT']);
   assert.equal(o.body.reviewed,true);
-  assert.equal(o.body.experimentVariant,'candidate_c');
+  assert.equal(o.body.experimentVariant,'candidate_d');
   assert.equal(o.body.speechTicket,null);
-  assert.match(x.payloads.find(x=>x.stage==='MAIN').body.messages[0].content,/Find the person's actual point/);
+  assert.match(x.payloads.find(x=>x.stage==='MAIN').body.messages[0].content,/THE COMEDY ENGINE/);
+  assert.match(x.payloads.find(x=>x.stage==='MAIN').body.messages[0].content,/Weak:.*keys to the kingdom/);
+  assert.match(x.payloads.find(x=>x.stage==='MAIN').body.messages[0].content,/Better:.*forgotten passwords/);
   assert.equal(x.payloads.find(x=>x.stage==='INPUT').body.messages[1].content.includes('testVariant'),false);
   assert.equal(x.payloads.find(x=>x.stage==='OUTPUT').body.messages[1].content.includes('Test reply.'),true);
  }finally{x.restore();}
@@ -149,7 +151,7 @@ test('owner A/B candidate still runs INPUT, MAIN and OUTPUT with no voice ticket
 test('owner experiment is denied by default and ignores arbitrary prompt selectors',async()=>{
  const x=mock();
  try{
-  const p=req();p.body.testVariant='candidate_c';
+  const p=req();p.body.testVariant='candidate_d';
   const o=res();await chat(p,o);
   assert.equal(o.statusCode,403);
   assert.deepEqual(x.calls,[]);
@@ -168,11 +170,11 @@ test('owner experiment disallows prior conversation and refuses unreviewed outpu
  process.env.BLESS_AB_TEST_ENABLED='true';
  try{
   const p=req([{role:'user',content:'hello'},{role:'assistant',content:'world'}]);
-  p.body.testVariant='candidate_c';
+  p.body.testVariant='candidate_d';
   const invalid=res();await chat(p,invalid);
   assert.equal(invalid.statusCode,400);
   assert.deepEqual(x.calls,[]);
-  const q=req();q.body.testVariant='candidate_c';
+  const q=req();q.body.testVariant='candidate_d';
   const withheld=res();await chat(q,withheld);
   assert.equal(withheld.statusCode,403);
   assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT']);
