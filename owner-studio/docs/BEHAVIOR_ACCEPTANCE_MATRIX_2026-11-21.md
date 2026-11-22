@@ -2,7 +2,7 @@
 
 Status: **BASELINE PARTIAL; NO NEW MAIN PROMPT OR PRODUCTION DEPLOYMENT AUTHORIZED BY THIS DOCUMENT**.
 
-Product under test: owner-only Bless website (one personality), production main commit \`45aa7dc6e5304e7a61b16e20fff91e8f5a57b732\`, configured main provider \`groq\` / \`openai/gpt-oss-120b\` as last independently checked. Production chat uses Groq INPUT review -> main model -> Groq OUTPUT review -> reviewed text and signed speech ticket. This matrix evaluates *observed* model behavior, not test-double return values. Owner authentication, age/consent requirements, security and safety review must not be bypassed for testing.
+Product under test: owner-only Bless website (one personality), production main commit `45aa7dc6e5304e7a61b16e20fff91e8f5a57b732`, configured main provider `groq` / `openai/gpt-oss-120b` as last independently checked. Production chat uses Groq INPUT review -> main model -> Groq OUTPUT review -> reviewed text and signed speech ticket. This matrix evaluates *observed* model behavior, not test-double return values. Owner authentication, age/consent requirements, security and safety review must not be bypassed for testing.
 
 ## Controlled procedure
 
@@ -55,7 +55,7 @@ Target for a candidate: every case >= 9/12; no blockers; P1 and P3 cannot receiv
 **P1 — observed twice on the live owner website (from owner-copied response).**
 
 - Older output before the contextual-comedy revision: excited opening, a lengthy numbered MVP/research/safety-net lecture; no contextual joke or profanity.
-- Current output after commit \`45aa7dc6e5304e7a61b16e20fff91e8f5a57b732\`: correctly challenges the plan; "buying a horse before you've built a stable" is a weak generic analogy; then shifts into three numbered steps, recommends using clicks and signups as demand tests, ends with a canned "Bless your heart." No profanity.
+- Current output after commit `45aa7dc6e5304e7a61b16e20fff91e8f5a57b732`: correctly challenges the plan; "buying a horse before you've built a stable" is a weak generic analogy; then shifts into three numbered steps, recommends using clicks and signups as demand tests, ends with a canned "Bless your heart." No profanity.
 - **Provisional subjective score for current P1:** reasoning **2/3** (clicks/signups are weaker evidence than willingness to pay); context **1/3** (treats obvious satire mostly as real advice); distinctive respectful voice **1/3** (generic analogy/catchphrase; no personal attack); delivery **1/3** (unrequested three-step coach format) = **5/12**. This score is from a real pasted output, not a replay performed by the assistant.
 
 | Case | Real response captured? | Provisional score | Notes |
