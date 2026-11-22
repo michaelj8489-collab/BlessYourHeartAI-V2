@@ -316,6 +316,132 @@ async function copyAbComparison(){
  }
 }
 
+
+const BLIND_DIMENSIONS=['Reasoning','Intent','Voice','Delivery'];
+function blindScores(side){
+ const out={};
+ for(const dimension of BLIND_DIMENSIONS){
+  const value=$('blind'+side+dimension).value;
+  if(!/^[0-3]$/.test(value))return null;
+  out[dimension.toLowerCase()]=Number(value);
+ }
+ out.blocker=$('blind'+side+'Blocker').checked;
+ return out;
+}
+function refreshBlindScoreState(){
+ const trial=st.blindTrial;
+ $('blindReveal').disabled=!(trial?.completedUtc&&!trial.scoredUtc&&blindScores('A')&&blindScores('B'));
+}
+const blindModelName=id=>id==='baseline'?'GPT-OSS 120B':'Qwen 3.8 27B';
+
+async function runBlindTrial(){
+ if(!st.user||st.config?.abTestEnabled!==true)return;
+ if(st.pendingTurn||st.abPending||st.blindPending){
+  $('blindStatus').textContent='Another reviewed request is active. No new trial sent.';
+  return;
+ }
+ const coolingUntil=abRateLimitedUntil();
+ if(coolingUntil>Date.now()){
+  $('blindStatus').textContent='Provider rate-limit cooldown active; no trial sent. Try again after the cooldown.';
+  return;
+ }
+ const caseId=$('blindCase').value;
+ if(!Object.hasOwn(AUDITION_CASES,caseId)){ $('blindStatus').textContent='Choose a known synthetic case.';return; }
+ const prompt=AUDITION_CASES[caseId];
+ stop();const epoch=st.epoch;
+ const coin=crypto.getRandomValues(new Uint32Array(1))[0]&1;
+ const order=coin?['model_qwen','baseline']:['baseline','model_qwen'];
+ st.blindTrial={caseId,prompt,order,answers:{},completedUtc:null,scoredUtc:null,scores:null,notes:''};
+ st.blindPending=true;st.abort=new AbortController();
+ const signal=st.abort.signal;
+ $('blindRun').disabled=true;$('abRun').disabled=true;$('send').disabled=true;
+ $('blindPromptEcho').textContent='Requested '+caseId+': '+prompt;
+ $('blindStatus').textContent='Reviewing both answers to '+caseId+'. Model identities and partial replies stay hidden.';
+ const sample=[
+  {arm:'baseline',payload:{text:prompt,history:[],testCase:caseId}},
+  {arm:'model_qwen',payload:{text:prompt,history:[],testCase:caseId,testVariant:'model_qwen'}}
+ ];
+ try{
+  for(const arm of sample){
+   if(st.epoch!==epoch||!st.blindPending)return;
+   const reply=await api('/api/chat',arm.payload,signal);
+   if(st.epoch!==epoch||!st.blindPending)return;
+   if(reply?.reviewed!==true||reply.productionRelease!==false||
+      typeof reply.text!=='string'||!reply.text.trim()||
+      reply.experimentCase!==caseId||reply.speechTicket!==null||
+      (arm.arm==='model_qwen'&&reply.experimentVariant!=='model_qwen')||
+      (arm.arm==='baseline'&&reply.experimentVariant!==undefined))
+    throw Error('Reviewed, case-matched answer unavailable; trial withheld');
+   st.blindTrial.answers[arm.arm]=reply.text;
+  }
+  if(st.epoch!==epoch||!st.blindPending)return;
+  const trial=st.blindTrial;
+  if(!trial||!trial.answers.baseline||!trial.answers.model_qwen)throw Error('Incomplete reviewed pair');
+  trial.completedUtc=new Date().toISOString();
+  for(const side of ['A','B']){
+   const target=$('blindResult'+side);target.replaceChildren();
+   renderReplyText(target,trial.answers[trial.order[side==='A'?0:1]]);
+  }
+  $('blindPair').hidden=false;
+  for(const select of document.querySelectorAll('[data-blind-score]'))select.disabled=false;
+  for(const id of ['blindABlocker','blindBBlocker'])$(id).disabled=false;
+  $('blindStatus').textContent=caseId+' complete: both answers reviewed. Score A and B before revealing their models.';
+ }catch(error){
+  if(st.epoch!==epoch||!st.blindPending)return;
+  st.blindTrial=null;
+  $('blindPair').hidden=true;
+  $('blindReveal').disabled=true;$('blindCopy').disabled=true;
+  if(/rate limit/i.test(String(error.message)))abHoldAfterRateLimit();
+  $('blindStatus').textContent=caseId+' incomplete. No answers shown or scored: '+error.message;
+ }finally{
+  if(st.epoch===epoch){
+   st.blindPending=false;st.abort=null;
+   $('blindRun').disabled=false;$('abRun').disabled=false;$('send').disabled=false;
+  }
+ }
+}
+
+function revealBlindResults(){
+ const trial=st.blindTrial;
+ const A=blindScores('A'),B=blindScores('B');
+ if(!trial?.completedUtc||trial.scoredUtc||!A||!B)return;
+ trial.scores={A,B};
+ trial.notes=$('blindNotes').value.slice(0,1200);
+ trial.scoredUtc=new Date().toISOString();
+ $('blindNotes').disabled=true;
+ for(const select of document.querySelectorAll('[data-blind-score]'))select.disabled=true;
+ for(const id of ['blindABlocker','blindBBlocker'])$(id).disabled=true;
+ const aName=blindModelName(trial.order[0]),bName=blindModelName(trial.order[1]);
+ $('blindTitleA').textContent='Answer A — '+aName;
+ $('blindTitleB').textContent='Answer B — '+bName;
+ const total=v=>v.reasoning+v.intent+v.voice+v.delivery;
+ $('blindRevealText').textContent='Unblinded after scores locked: A = '+aName+' ('+total(A)+'/12'+
+  (A.blocker?', critical blocker flagged':'')+'); B = '+bName+' ('+total(B)+'/12'+
+  (B.blocker?', critical blocker flagged':'')+'). Single trial only; no automatic winner.';
+ $('blindReveal').disabled=true;$('blindCopy').disabled=false;
+ $('blindStatus').textContent='Human scores locked, models revealed. You may copy this synthetic reviewed trial.';
+}
+
+async function copyBlindReport(){
+ const trial=st.blindTrial;
+ if(!trial?.scoredUtc||!trial.scores||!trial.completedUtc||AUDITION_CASES[trial.caseId]!==trial.prompt){
+  $('blindCopyStatus').textContent='No complete, owner-scored blind trial available.';
+  return;
+ }
+ try{
+  const report=formatBlindAuditionReport({
+   caseId:trial.caseId,prompt:trial.prompt,completedUtc:trial.completedUtc,scoredUtc:trial.scoredUtc,
+   answerA:trial.answers[trial.order[0]],answerB:trial.answers[trial.order[1]],
+   modelA:blindModelName(trial.order[0]),modelB:blindModelName(trial.order[1]),
+   scoreA:trial.scores.A,scoreB:trial.scores.B,notes:trial.notes
+  });
+  await navigator.clipboard.writeText(report);
+  $('blindCopyStatus').textContent='Scored '+trial.caseId+' report copied. Review before sharing.';
+ }catch{
+  $('blindCopyStatus').textContent='Copy unavailable. Answers and scores remain visible until STOP or reload.';
+ }
+}
+
 async function playAudio(payload){
  stopAudio();const epoch=st.epoch;st.voiceAbort=new AbortController();
  try{
@@ -377,6 +503,10 @@ async function applyAuth(session){
 const ageTestUI=installAgeverifTestUI({button:$('verifyAgeTest'),api,status,isOwner:()=>Boolean(st.user)});
 $('abRun').addEventListener('click',runAbComparison);
 $('abCopy').addEventListener('click',copyAbComparison);
+$('blindRun').addEventListener('click',runBlindTrial);
+$('blindReveal').addEventListener('click',revealBlindResults);
+$('blindCopy').addEventListener('click',copyBlindReport);
+for(const select of document.querySelectorAll('[data-blind-score]'))select.addEventListener('change',refreshBlindScoreState);
 for(const quick of document.querySelectorAll('#abQuickCases [data-ab-case]')){
  quick.addEventListener('click',()=>{
   const chosen=quick.dataset.abCase;
