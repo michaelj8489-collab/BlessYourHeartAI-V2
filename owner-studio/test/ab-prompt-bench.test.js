@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {COMEDY_IDENTITY,CANDIDATE_D_IDENTITY,comedyIdentityGuidance} from '../api/chat.js';
+import {COMEDY_IDENTITY,EXPERIMENTAL_MAIN_MODEL,comedyIdentityGuidance} from '../api/chat.js';
 import {buildReviewContext} from '../lib/context.js';
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
@@ -16,7 +16,7 @@ function blobSha(source){
 }
 
 test('active Bless prompt is one comedy identity, with no Constitutional or weekday runtime authority',()=>{
- assert.equal(blobSha(chat),'86c41a708e79ac50b3135542635cd60d8e278bfc');
+ assert.equal(blobSha(chat),'31f06e4c62f91f7b216d0270c6d7e081a1e75d2a');
  assert.match(COMEDY_IDENTITY,/ONE stable Southern voice/);
  assert.match(COMEDY_IDENTITY,/overtly exaggerated hypothetical/);
  assert.match(COMEDY_IDENTITY,/SOME profanity/);
@@ -50,27 +50,23 @@ test('conversation context remains paired and bounded regardless of character st
  assert.throws(()=>buildReviewContext([{role:'assistant',content:'fake'}],'text',{maxSerializedChars:5000}));
 });
 
-test('owner lab selects an isolated experiment without changing default Bless prompt',()=>{
- assert.match(CANDIDATE_D_IDENTITY,/THE COMEDY ENGINE/);
- assert.match(CANDIDATE_D_IDENTITY,/CALIBRATION: LEARN THE MOVE/);
- assert.match(CANDIDATE_D_IDENTITY,/Weak:.*keys to the kingdom/);
- assert.match(CANDIDATE_D_IDENTITY,/Better:.*forgotten passwords/);
- assert.match(CANDIDATE_D_IDENTITY,/Signups can indicate interest but DO NOT prove demand/);
- assert.match(CANDIDATE_D_IDENTITY,/Don't casually recommend high-cost borrowing, payday loans or credit-card cash advances/);
- assert.match(CANDIDATE_D_IDENTITY,/Independent INPUT\/OUTPUT review/);
- assert.equal(comedyIdentityGuidance(),comedyIdentityGuidance('baseline'));
- assert.match(comedyIdentityGuidance('candidate_d'),/THE COMEDY ENGINE/);
- assert.doesNotMatch(comedyIdentityGuidance(),/CALIBRATION: LEARN THE MOVE/);
+test('owner lab compares a different model with exactly the same Bless system identity',()=>{
+ assert.equal(EXPERIMENTAL_MAIN_MODEL,'qwen/qwen3.8-27b');
+ assert.match(COMEDY_IDENTITY,/ONE stable Southern voice/);
+ assert.match(comedyIdentityGuidance(),/BLESS COMEDY IDENTITY/);
+ assert.doesNotMatch(chat,/CANDIDATE_D_IDENTITY|CALIBRATION: LEARN THE MOVE/);
+ assert.match(chat,/abRequested\?EXPERIMENTAL_MAIN_MODEL:\(process\.env\.GROQ_MODEL\|\|'openai\/gpt-oss-120b'\)/);
  const ui=read('../src/main.js');
  const page=read('../index.html');
  const config=read('../api/config.js');
  assert.match(page,/id="abLab"/);
+ assert.match(page,/Qwen 3\.8 \(same Bless prompt\)/);
  assert.match(page,/id="abBaselineResult"/);
  assert.match(page,/id="abCandidateResult"/);
  assert.match(ui,/st\.config\?\.abTestEnabled!==true/);
  assert.match(ui,/answer\?\.reviewed!==true/);
  assert.match(ui,/renderReplyText\(target,answer\.text\)/);
- assert.match(ui,/testVariant:'candidate_d'/);
+ assert.match(ui,/testVariant:'model_qwen'/);
  assert.doesNotMatch(ui,/\.innerHTML\s*=/);
  assert.match(config,/abTestEnabled:process\.env\.BLESS_AB_TEST_ENABLED==='true'/);
 });
