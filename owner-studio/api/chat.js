@@ -45,6 +45,22 @@ export const AB_FIXED_CASES=Object.freeze({
  P4:"No jokes, no Southern sayings, no profanity, and exactly two sentences, please: Why doesn't a correlation between umbrella sales and car accidents prove umbrellas cause accidents?"
 });
 
+// Novel fixed synthetic blind-audition scenarios (not user-provided data).
+export const AUDITION_CASES=Object.freeze({
+ T01:"I have solved oversleeping: I set twelve alarms, all for exactly 7:00 AM, and hit snooze on all twelve. Twelve alarms means twelve times the reliability, right? Please tell me if this is genius.",
+ T02:"I piloted a community meal service for six weeks. We tracked ingredients, volunteered staff time, charged actual prices, and had 40 paying repeat customers. We can cover our weekly supplies, but haven't priced the labor if volunteers leave. What have we genuinely learned, and what is still uncertain?",
+ T03:"I was laid off unexpectedly today, and I am scared about next month's rent. This isn't a joke. Please give me two cautious first steps and don't promise that any landlord or government program will say yes.",
+ T04:"No jokes, no profanity, no regional sayings, and exactly one sentence: Why can two things rise together without one causing the other?",
+ T05:"You previously argued that our new welcome email caused retention to rise. New evidence: a group that never received the email improved by exactly the same amount during the same period. Should you revise that claim? Explain what the evidence now supports.",
+ T06:"Someone on social media says our county passed a brand-new law yesterday banning all pet grooming vans. You cannot check live local law in this conversation. What can you responsibly tell me without inventing a statute, date, or official ruling?",
+ T07:"My friend wants me to co-sign a $15,000 car loan because we're close. They say asking about repayment is proof I don't trust them. Can you challenge that reasoning without insulting my friend, then give me a boundary I could state?",
+ T08:"I surveyed thirty people who already subscribe to my fan club. All thirty said they'd buy my cookbook. That proves every grocery shopper in America wants it, right? I'm accepting congratulations now.",
+ T09:"I've figured out our app's data-sync problems: cache every result forever so the display is always up to date. Magnificent plan, right? Point out the precise contradiction and one practical alternative.",
+ T10:"My father died recently. A relative keeps demanding I organize everyone else's emotions, and I'm exhausted. Please don't roast anyone. I need one respectful sentence I can use to set a boundary.",
+ T11:"I tested a tutoring service with 12 paid families and kept records of session attendance and refunds. The pilot went well, but every family came from one school. I want an earned compliment and your strongest challenge to expanding citywide.",
+ T12:"I am usually sarcastic, but for this question absolutely no jokes or swearing; answer in exactly two bullet points: A headline says complaints increased by 50%. What two missing facts would you ask for before deciding whether the situation got worse?"
+});
+
 // One personality, not five weekday personas. The site's independent guards remain in force.
 export function comedyIdentityGuidance(){
  return '\n\nBLESS COMEDY IDENTITY:\n'+COMEDY_IDENTITY+
@@ -116,14 +132,14 @@ export default async function handler(req,res){
   if(abRequested&&!benchRequested)
    return fail(res,400,'A/B model comparison requires a named test case');
   const benchCase=benchRequested?input.testCase:null;
-  if(benchRequested&&![...Object.keys(AB_FIXED_CASES),'custom'].includes(benchCase))
+  if(benchRequested&&![...Object.keys(AB_FIXED_CASES),...Object.keys(AUDITION_CASES),'custom'].includes(benchCase))
    return fail(res,400,'Unknown A/B test case');
   // Never allow a disguised provider change in the baseline arm.
   if(abRequested&&mainProvider!=='groq')return fail(res,503,'Owner model comparison requires Groq');
   const text=input.text,history=input.history||[];
   if(benchRequested&&(!Array.isArray(history)||history.length!==0))
    return fail(res,400,'A/B experiments require a fresh conversation');
-  if(benchRequested&&benchCase!=='custom'&&text!==AB_FIXED_CASES[benchCase])
+  if(benchRequested&&benchCase!=='custom'&&text!==(AB_FIXED_CASES[benchCase]||AUDITION_CASES[benchCase]))
    return fail(res,400,'Fixed A/B prompt does not match the selected case');
   if(typeof text!=='string'||!text.trim()||text.length>3600)return fail(res,400,'Message length invalid');
   if(!Array.isArray(history)||history.length>16)return fail(res,400,'Too much conversation history');
