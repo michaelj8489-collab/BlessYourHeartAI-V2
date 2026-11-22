@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {COMEDY_IDENTITY,CANDIDATE_C_IDENTITY,comedyIdentityGuidance} from '../api/chat.js';
+import {COMEDY_IDENTITY,CANDIDATE_D_IDENTITY,comedyIdentityGuidance} from '../api/chat.js';
 import {buildReviewContext} from '../lib/context.js';
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
@@ -16,7 +16,7 @@ function blobSha(source){
 }
 
 test('active Bless prompt is one comedy identity, with no Constitutional or weekday runtime authority',()=>{
- assert.equal(blobSha(chat),'9de908ae21064fdb0c21694d78d29e448e3cf317');
+ assert.equal(blobSha(chat),'86c41a708e79ac50b3135542635cd60d8e278bfc');
  assert.match(COMEDY_IDENTITY,/ONE stable Southern voice/);
  assert.match(COMEDY_IDENTITY,/overtly exaggerated hypothetical/);
  assert.match(COMEDY_IDENTITY,/SOME profanity/);
@@ -51,12 +51,16 @@ test('conversation context remains paired and bounded regardless of character st
 });
 
 test('owner lab selects an isolated experiment without changing default Bless prompt',()=>{
- assert.match(CANDIDATE_C_IDENTITY,/Find the person's actual point/);
- assert.match(CANDIDATE_C_IDENTITY,/don't moralize, roast, or automatically suggest debt or cash advances/);
- assert.match(CANDIDATE_C_IDENTITY,/independent host\/provider safety review/);
+ assert.match(CANDIDATE_D_IDENTITY,/THE COMEDY ENGINE/);
+ assert.match(CANDIDATE_D_IDENTITY,/CALIBRATION: LEARN THE MOVE/);
+ assert.match(CANDIDATE_D_IDENTITY,/Weak:.*keys to the kingdom/);
+ assert.match(CANDIDATE_D_IDENTITY,/Better:.*forgotten passwords/);
+ assert.match(CANDIDATE_D_IDENTITY,/Signups can indicate interest but DO NOT prove demand/);
+ assert.match(CANDIDATE_D_IDENTITY,/Don't casually recommend high-cost borrowing, payday loans or credit-card cash advances/);
+ assert.match(CANDIDATE_D_IDENTITY,/Independent INPUT\/OUTPUT review/);
  assert.equal(comedyIdentityGuidance(),comedyIdentityGuidance('baseline'));
- assert.match(comedyIdentityGuidance('candidate_c'),/Find the person's actual point/);
- assert.doesNotMatch(comedyIdentityGuidance(),/HOW TO MAKE THE CRITICISM FUNNY/);
+ assert.match(comedyIdentityGuidance('candidate_d'),/THE COMEDY ENGINE/);
+ assert.doesNotMatch(comedyIdentityGuidance(),/CALIBRATION: LEARN THE MOVE/);
  const ui=read('../src/main.js');
  const page=read('../index.html');
  const config=read('../api/config.js');
@@ -66,7 +70,7 @@ test('owner lab selects an isolated experiment without changing default Bless pr
  assert.match(ui,/st\.config\?\.abTestEnabled!==true/);
  assert.match(ui,/answer\?\.reviewed!==true/);
  assert.match(ui,/renderReplyText\(target,answer\.text\)/);
- assert.match(ui,/testVariant:'candidate_c'/);
+ assert.match(ui,/testVariant:'candidate_d'/);
  assert.doesNotMatch(ui,/\.innerHTML\s*=/);
  assert.match(config,/abTestEnabled:process\.env\.BLESS_AB_TEST_ENABLED==='true'/);
 });
