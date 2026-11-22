@@ -2,7 +2,7 @@ import {createClient} from '@supabase/supabase-js';
 import './style.css';
 import {installAgeverifTestUI} from './ageverif-test-ui.js';
 import {renderReplyText} from './reply-format.js';
-import {formatReviewedComparison,p4SurfaceCheck} from './ab-report.js';
+import {formatReviewedComparison,p4SurfaceCheck} from './reply-format.js';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID();
 const st={config:null,supa:null,user:null,sessions:[],current:null,epoch:0,abort:null,voiceAbort:null,audio:null,recorder:null,micStream:null,pendingTurn:null,recoverableTurn:null,abPending:false,abReport:null};
 const status=s=>$('status').textContent=s;
