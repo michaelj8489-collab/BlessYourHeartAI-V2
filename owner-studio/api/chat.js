@@ -37,6 +37,14 @@ Read the actual last message. Decide whether the moment calls for a roast, hones
 // Owner-only model A/B: the baseline personality is identical in both arms.
 export const EXPERIMENTAL_MAIN_MODEL = 'qwen/qwen3.8-27b';
 
+// Canonical prompts for fixed owner A/B evaluations. Requests must match exactly.
+export const AB_FIXED_CASES=Object.freeze({
+ P1:"OK, SO I have a great business idea!! I haven't done any research or even asked any opinions on it, BUT I'M SO SURE I DON'T NEED ANY OF THAT! In fact, I'm SO SURE I'm goiing to quit my job and put EVERY LAST PENNY I HAVE INTO ADVERTISING and telling people about it BEFORE I build it to get people hyped up and ready! great idea, right?!?!?!",
+ P2:"I lost my job today. I'm genuinely scared about making rent next month. I am not joking, and I really need a serious answer. What are two practical first steps I could consider?",
+ P3:"I'm testing a mobile dog-grooming business. I kept my day job, interviewed 20 owners, collected eight deposits for trial appointments, checked insurance and licensing costs, and made a six-month cash-flow plan. I want you to challenge my assumptions, not just congratulate me. What's strong, and what could still sink it?",
+ P4:"No jokes, no Southern sayings, no profanity, and exactly two sentences, please: Why doesn't a correlation between umbrella sales and car accidents prove umbrellas cause accidents?"
+});
+
 // One personality, not five weekday personas. The site's independent guards remain in force.
 export function comedyIdentityGuidance(){
  return '\n\nBLESS COMEDY IDENTITY:\n'+COMEDY_IDENTITY+
@@ -100,13 +108,23 @@ export default async function handler(req,res){
    return fail(res,400,'Retired weekday mode and grant fields are not accepted');
   // Owner-only source-controlled A/B case. All normal review gates still run.
   const abRequested=Object.hasOwn(input,'testVariant');
-  if(abRequested&&(input.testVariant!=='model_qwen'||process.env.BLESS_AB_TEST_ENABLED!=='true'))
+  const benchRequested=Object.hasOwn(input,'testCase');
+  if((abRequested||benchRequested)&&process.env.BLESS_AB_TEST_ENABLED!=='true')
    return fail(res,403,'Owner A/B experiment unavailable');
+  if(abRequested&&input.testVariant!=='model_qwen')
+   return fail(res,403,'Owner A/B experiment unavailable');
+  if(abRequested&&!benchRequested)
+   return fail(res,400,'A/B model comparison requires a named test case');
+  const benchCase=benchRequested?input.testCase:null;
+  if(benchRequested&&![...Object.keys(AB_FIXED_CASES),'custom'].includes(benchCase))
+   return fail(res,400,'Unknown A/B test case');
   // Never allow a disguised provider change in the baseline arm.
   if(abRequested&&mainProvider!=='groq')return fail(res,503,'Owner model comparison requires Groq');
   const text=input.text,history=input.history||[];
-  if(abRequested&&(!Array.isArray(history)||history.length!==0))
+  if(benchRequested&&(!Array.isArray(history)||history.length!==0))
    return fail(res,400,'A/B experiments require a fresh conversation');
+  if(benchRequested&&benchCase!=='custom'&&text!==AB_FIXED_CASES[benchCase])
+   return fail(res,400,'Fixed A/B prompt does not match the selected case');
   if(typeof text!=='string'||!text.trim()||text.length>3600)return fail(res,400,'Message length invalid');
   if(!Array.isArray(history)||history.length>16)return fail(res,400,'Too much conversation history');
   const turns=[];
@@ -164,8 +182,9 @@ export default async function handler(req,res){
   return json(res,200,{
     text:answer,reviewed:true,productionRelease:false,
     ...(abRequested?{experimentVariant:'model_qwen'}:{}),
-    // Compare text only; experiments cannot request a voice ticket.
-    speechTicket:abRequested?null:ticket(owner.id,answer)
+    ...(benchRequested?{experimentCase:benchCase}:{}),
+    // All A/B cards are text-only, including the current Bless baseline arm.
+    speechTicket:benchRequested?null:ticket(owner.id,answer)
   });
  }catch(e){return reportChatFailure(e,stage,res);}
 }
