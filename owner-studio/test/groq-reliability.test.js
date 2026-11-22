@@ -12,7 +12,7 @@ const keys=['BLESS_AB_TEST_ENABLED','MAIN_PROVIDER','OWNER_EMAIL','OWNER_LIVE_EN
  'HIGH_TONES_ENABLED','HIGH_TONES_REVIEW_APPROVED','AGE_ASSURANCE_VERIFIED'];
 function mock({rateStage=null,rateTimes=0,finish='stop',allowOutput=true}={}){
  const previous=Object.fromEntries(keys.map(k=>[k,process.env[k]])),oldFetch=global.fetch;
- Object.assign(process.env,{MAIN_PROVIDER:'groq',OWNER_EMAIL:'owner@example.test',OWNER_LIVE_ENABLED:'true',SUPABASE_URL:'https://unit.test',
+ Object.assign(process.env,{BLESS_AB_TEST_ENABLED:'false',MAIN_PROVIDER:'groq',OWNER_EMAIL:'owner@example.test',OWNER_LIVE_ENABLED:'true',SUPABASE_URL:'https://unit.test',
   SUPABASE_PUBLISHABLE_KEY:'fake',GROQ_API_KEY:'fake',SPEECH_SIGNING_SECRET:'test-'+('q'.repeat(64)),
   HIGH_TONES_ENABLED:'false',HIGH_TONES_REVIEW_APPROVED:'false',AGE_ASSURANCE_VERIFIED:'false'});
  let budget=rateTimes;const calls=[],payloads=[];
