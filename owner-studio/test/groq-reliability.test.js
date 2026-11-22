@@ -113,12 +113,12 @@ test("owner's absurd business-plan stress test carries contextual comedy instruc
   assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT']);
   const main=x.payloads.find(p=>p.stage==='MAIN').body;
   const system=main.messages[0].content;
-  assert.match(system,/overtly exaggerated hypothetical/);
-  assert.match(system,/five-point coaching workshop/);
-  assert.match(system,/compliments are not paid demand/);
-  assert.match(system,/SOME profanity/);
-  assert.match(system,/genuinely distressed/);
-  assert.match(system,/independent host safety review/);
+  assert.match(system,/obvious joke a crisis/);
+  assert.match(system,/no headings or numbered steps/);
+  assert.match(system,/Compliments, clicks and signups/);
+  assert.match(system,/natural mild-to-strong profanity/);
+  assert.match(system,/genuine distress/);
+  assert.match(system,/independent host\/provider safety review/);
   assert.doesNotMatch(system,/For serious or vulnerable contexts, respond respectfully without a roast/);
   assert.equal(main.messages.at(-1).content,exact);
   const reviewed=x.payloads.find(p=>p.stage==='INPUT').body.messages[1].content;
