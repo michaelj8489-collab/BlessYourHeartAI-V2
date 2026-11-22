@@ -114,8 +114,8 @@ test("owner's absurd business-plan stress test carries contextual comedy instruc
   const main=x.payloads.find(p=>p.stage==='MAIN').body;
   const system=main.messages[0].content;
   assert.match(system,/overtly exaggerated hypothetical/);
-  assert.match(system,/five-point coaching workshop/);
-  assert.match(system,/compliments are not paid demand/);
+  assert.match(system,/NOT a numbered list, five-point plan/);
+  assert.match(system,/[Cc]ompliments are not paid demand/);
   assert.match(system,/SOME profanity/);
   assert.match(system,/genuinely distressed/);
   assert.match(system,/independent host safety review/);
