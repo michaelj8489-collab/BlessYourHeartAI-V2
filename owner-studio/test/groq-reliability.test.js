@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import chat from '../api/chat.js';
+import chat,{AB_FIXED_CASES} from '../api/chat.js';
 import {buildReviewContext} from '../lib/context.js';
 import {rateLimitDetails,outputRetryDecision} from '../lib/rate-limit.js';
 
@@ -133,15 +133,18 @@ test('Qwen model A/B uses same Bless prompt but different MAIN model with the sa
  process.env.BLESS_AB_TEST_ENABLED='true';
  try{
   const ordinary=res(),candidate=res();
-  await chat(req(),ordinary);
-  const p=req();p.body.testVariant='model_qwen';
+  const baselineReq=req();baselineReq.body.testCase='custom';
+  await chat(baselineReq,ordinary);
+  const p=req();p.body.testCase='custom';p.body.testVariant='model_qwen';
   await chat(p,candidate);
   assert.equal(ordinary.statusCode,200);
   assert.equal(candidate.statusCode,200);
   assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT','INPUT','MAIN','OUTPUT']);
   assert.equal(ordinary.body.experimentVariant,undefined);
-  assert.equal(typeof ordinary.body.speechTicket,'string');
+  assert.equal(ordinary.body.speechTicket,null);
+  assert.equal(ordinary.body.experimentCase,'custom');
   assert.equal(candidate.body.reviewed,true);
+  assert.equal(candidate.body.experimentCase,'custom');
   assert.equal(candidate.body.experimentVariant,'model_qwen');
   assert.equal(candidate.body.speechTicket,null);
   const mains=x.payloads.filter(x=>x.stage==='MAIN').map(x=>x.body);
@@ -159,13 +162,13 @@ test('Qwen model A/B uses same Bless prompt but different MAIN model with the sa
 test('owner experiment is denied by default and ignores arbitrary prompt selectors',async()=>{
  const x=mock();
  try{
-  const p=req();p.body.testVariant='model_qwen';
+  const p=req();p.body.testCase='custom';p.body.testVariant='model_qwen';
   const o=res();await chat(p,o);
   assert.equal(o.statusCode,403);
   assert.deepEqual(x.calls,[]);
   process.env.BLESS_AB_TEST_ENABLED='true';
   for(const unknown of ['unknown','SATURDAY_NIGHT','',null,{},'baseline']){
-   const q=req();q.body.testVariant=unknown;const denied=res();
+   const q=req();q.body.testCase='custom';q.body.testVariant=unknown;const denied=res();
    await chat(q,denied);
    assert.equal(denied.statusCode,403);
    assert.equal(denied.body.speechTicket,undefined);
@@ -178,15 +181,46 @@ test('owner experiment disallows prior conversation and refuses unreviewed outpu
  process.env.BLESS_AB_TEST_ENABLED='true';
  try{
   const p=req([{role:'user',content:'hello'},{role:'assistant',content:'world'}]);
-  p.body.testVariant='model_qwen';
+  p.body.testCase='custom';p.body.testVariant='model_qwen';
   const invalid=res();await chat(p,invalid);
   assert.equal(invalid.statusCode,400);
   assert.deepEqual(x.calls,[]);
-  const q=req();q.body.testVariant='model_qwen';
+  const q=req();q.body.testCase='custom';q.body.testVariant='model_qwen';
   const withheld=res();await chat(q,withheld);
   assert.equal(withheld.statusCode,403);
   assert.deepEqual(x.calls,['INPUT','MAIN','OUTPUT']);
   assert.equal(withheld.body.text,undefined);
   assert.equal(withheld.body.speechTicket,undefined);
+ }finally{x.restore();}
+});
+
+test('fixed A/B scenarios reject mismatched or unknown inputs before independent review',async()=>{
+ const x=mock();
+ process.env.BLESS_AB_TEST_ENABLED='true';
+ try{
+  const wrong=req();wrong.body.testCase='P3';wrong.body.text=AB_FIXED_CASES.P1;
+  const mismatch=res();await chat(wrong,mismatch);
+  assert.equal(mismatch.statusCode,400);
+  const unknown=req();unknown.body.testCase='P99';
+  const bad=res();await chat(unknown,bad);assert.equal(bad.statusCode,400);
+  const notNamed=req();notNamed.body.testVariant='model_qwen';
+  const missing=res();await chat(notNamed,missing);assert.equal(missing.statusCode,400);
+  assert.deepEqual(x.calls,[],'no reviews or model calls for invalid case requests');
+ }finally{x.restore();}
+});
+test('P3 baseline and Qwen use the same canonical dog-grooming user text; response echoes P3 with no speech tickets',async()=>{
+ const x=mock();
+ process.env.BLESS_AB_TEST_ENABLED='true';
+ try{
+  const a=req();a.body.testCase='P3';a.body.text=AB_FIXED_CASES.P3;
+  const b=req();b.body.testCase='P3';b.body.testVariant='model_qwen';b.body.text=AB_FIXED_CASES.P3;
+  const normal=res(),other=res();
+  await chat(a,normal);await chat(b,other);
+  assert.equal(normal.statusCode,200);assert.equal(other.statusCode,200);
+  assert.equal(normal.body.experimentCase,'P3');assert.equal(other.body.experimentCase,'P3');
+  assert.equal(normal.body.speechTicket,null);assert.equal(other.body.speechTicket,null);
+  const mains=x.payloads.filter(c=>c.stage==='MAIN').map(c=>c.body.messages);
+  assert.deepEqual(mains[0],mains[1]);
+  assert.equal(mains[0].at(-1).content,AB_FIXED_CASES.P3);
  }finally{x.restore();}
 });
