@@ -1,0 +1,15 @@
+# Local credentials and environment configuration
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+# Dependencies, build outputs and local tools
+node_modules/
+dist/
+.vercel/
+coverage/
+*.log
+.DS_Store

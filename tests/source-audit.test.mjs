@@ -25,3 +25,11 @@ test('removal of current Constitution cannot be silently bypassed', () => {
   assert.equal(report.valid,false);
   assert.deepEqual(report.missing,['CONSTITUTION.md']);
 });
+
+
+test('only the explicit Git ignore metadata is added; environment files remain unauthorized', () => {
+  assert.ok(SOURCE_ALLOWLIST.includes('.gitignore'));
+  const report=compareSourceFiles([...SOURCE_ALLOWLIST,'.env','owner-studio/.env.local']);
+  assert.equal(report.valid,false);
+  assert.deepEqual(report.extra,['.env','owner-studio/.env.local']);
+});
