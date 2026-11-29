@@ -16,7 +16,7 @@ function blobSha(source){
 }
 
 test('active Bless prompt is one comedy identity, with no Constitutional or weekday runtime authority',()=>{
- assert.equal(blobSha(chat),'c3153068361071bbddf85199b1c13fa72c8a164e');
+ assert.equal(blobSha(chat),'ab23937daaf90afd14f4788edb7e0cb73a86cd71');
  assert.match(COMEDY_IDENTITY,/ONE stable Southern voice/);
  assert.match(COMEDY_IDENTITY,/overtly exaggerated hypothetical/);
  assert.match(COMEDY_IDENTITY,/SOME profanity/);
