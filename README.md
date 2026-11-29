@@ -1,3 +1,50 @@
+# BlessYourHeartAI V2
+
+**Challenge the Reasoning. Value the Person.**
+
+An independently developed conversational AI research and engineering project focused on constructive disagreement, intellectual honesty, evidence-based reasoning, and user autonomy rather than automatic agreement.
+
+## What this repository demonstrates
+
+| Area | Implementation and evidence |
+| --- | --- |
+| Behavioral evaluation | [Adversarial principles tests](tests/adversarial-principles.test.mjs), [blind model evaluation and Owner Studio](owner-studio/README.md) |
+| Reasoning and evidence | [Self-cross-examination protocol](docs/SELF_CROSS_EXAMINATION_PROTOCOL.md), [offline evidence provenance contract](docs/OFFLINE_EVIDENCE_PROVENANCE_CONTRACT.md) |
+| Governance | [Constitution](CONSTITUTION.md), [decision trace](docs/DECISION_TRACE.md), [release gates](docs/RELEASE_GATES.md) |
+| Software engineering | [Source inventory](tools/source-audit.mjs), [reproducible packaging](tools/reproducible-package-audit.mjs), [CI workflow](.github/workflows/source-only-ci.yml) |
+| Experimental application | [Owner Studio](owner-studio/README.md): authenticated model comparisons, consent and age-verification implementation, speech and transcription integrations |
+
+The development process combines human-directed design, AI-assisted implementation, adversarial review, regression testing, and explicit release decisions. The test fixtures and simulated reviewers demonstrate specific engineering mechanisms; they are not proof of real-world semantic safety.
+
+## Technology
+
+JavaScript / ECMAScript modules, Node.js, Vite, Supabase, Vercel, GitHub Actions, Groq, Gemini, and ElevenLabs.
+
+## Explore the offline candidate
+
+With Node.js 20 or newer, from a clean checkout:
+
+```sh
+npm test
+npm run audit:source
+npm run audit:imports
+npm run audit:package-repeatability
+npm run demo:cross-exam
+npm run demo:premises
+```
+
+These are offline checks and fixture-based demonstrations, not a public chatbot. The experimental Owner Studio is separately documented and requires authorized access and configuration.
+
+## Status and permissions
+
+Active research and development. The packaged offline runtime remains fail-closed; public repository visibility is not authorization for live deployment, public beta access, or reuse under an open-source license. See the release gates for the current governance requirements. No open-source license is granted by this overview.
+
+## Engineering history
+
+The following original development journal is retained for traceability. Its branch-specific and dated statements describe the historical milestones at which they were written, not a single current release status.
+
+---
+
 ## CURRENT DRAFT — ARGON NOV 9 AUDIT RECONCILIATION (NOT MERGED OR LIVE)
 
 This branch preserves the exact owner-ratified Constitution (SHA-256 `fbfa386386fdbd766780b8cd7d142cb58b3d7a7091a65174ad7a0fccbd174c0c`) and ports the governance record from separate unmerged PR #9 onto the stacked engineering source from unmerged PR #16. It addresses Argon's four offline findings: authority-state divergence, Ed25519 signature payload field ordering, load-bearing premise adjudication, and missing npm demo aliases. A new review and green CI are required for this changed source. Nothing merged, deployed, or given live model or tester access. Ten complete beta gates remain OPEN.
