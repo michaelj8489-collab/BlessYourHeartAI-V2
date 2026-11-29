@@ -10,7 +10,6 @@ import { fileURLToPath } from 'node:url';
 export const SOURCE_ALLOWLIST = Object.freeze([
   '.gitignore',
   '.github/workflows/source-only-ci.yml',
-  '.github/workflows/one-time-branch-prune.yml',
   'CONSTITUTION.md',
   'README.md',
   'package.json',
